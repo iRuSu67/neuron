@@ -1,0 +1,228 @@
+// Run after npm run build, alongside the existing npm run smoke suite.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+
+const url = pathToFileURL(resolve("dist/index.html")).href;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ["--disable-webgl"],
+});
+const options = {
+  offline: true,
+  viewport: { width: 1366, height: 768 },
+  reducedMotion: "reduce",
+};
+async function open(extra = {}) {
+  const p = await browser.newPage({ ...options, ...extra });
+  p.setDefaultTimeout(12000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(String(e)));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  p.on("request", (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url());
+  });
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const link = (name) => p.getByRole("link", { name, exact: true });
+  const score = async (selector, expected) => {
+    await p.locator(selector).waitFor({ state: "attached" });
+    assert.equal(await p.locator(selector).textContent(), expected);
+  };
+  const fits = async () =>
+    assert.equal(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+      `Overflow on ${p.url()} at ${p.viewportSize().width}`,
+    );
+  const finish = async () => {
+    await p.close();
+    assert.deepEqual(errors, []);
+  };
+  return { p, button, link, score, fits, finish };
+}
+try {
+  {
+    const { p, button, link, score, fits, finish } = await open();
+    await p.goto(url);
+    const guess = ".ds-evidence strong";
+    await score(guess, "4");
+    await button("Play lights").waitFor();
+    await button("Switch off one neuron").press("Enter");
+    await score(guess, "8");
+    await p.keyboard.press("Space");
+    await score(guess, "4");
+    await button("Explore six experiments").press("Enter");
+    await p.locator(".ds-hub").waitFor();
+    assert.equal(await p.locator(".ds-directory a").count(), 6);
+    for (const choice of await p.locator(".ds-directory a").all()) {
+      await choice.focus();
+      assert.ok((await choice.getAttribute("class")).includes("is-chosen"));
+    }
+    await p.goto(url);
+    await p.reload();
+    await link("Replay intro").press("Enter");
+    await button("Switch off highlighted neuron").press("Enter");
+    await score(guess, "8");
+    await button("Replay").press("Enter");
+    await score(guess, "4");
+    await link("Skip intro").press("Enter");
+    await p.locator(".ds-directory a[href='#digits']").press("Enter");
+    await button("Mute two neurons").press("Enter");
+    await score(".score b", "3");
+    await p.locator(".dg-bars .best").press("ArrowLeft");
+    await p.locator('.dg-bars button[aria-pressed="true"]').waitFor();
+    assert.equal(await p.locator(".dg-bars button:focus").innerText(), "2");
+    await button("See signal path").press("Enter");
+    await link("Trace this drawing in Atlas").press("Enter");
+    await score(".bp-result strong", "3");
+    await p.locator('.bp-viewport[data-renderer="Canvas"]').waitFor();
+    await button("Restore 2 muted").press("Enter");
+    await score(".bp-result strong", "7");
+    await p.keyboard.press("g");
+    await button("Play").waitFor();
+    await button("Next stop").press("Enter");
+    await p.waitForFunction(
+      () =>
+        +document.querySelector('[aria-label="Journey progress"]').value > 400,
+    );
+    await p.getByLabel("Journey progress").press("End");
+    await button("Replay").waitFor();
+    await button("Previous stop").press("Enter");
+    const before = await p.locator(".bp-journey").boundingBox();
+    await button("Signal math").click();
+    const after = await p.locator(".bp-journey").boundingBox();
+    assert.equal(Math.round(before.height), Math.round(after.height));
+    await button("Finish").click();
+    await button("Replay").waitFor();
+    await p.keyboard.press("Escape");
+    await button("Follow signal").waitFor();
+    await p.keyboard.press("t");
+    await button("Next stop").click();
+    await p.getByText("Finding patterns", { exact: true }).waitFor();
+    await button("Exit journey").click();
+    await p.keyboard.press("f");
+    await button("Forward").waitFor({ state: "attached" });
+    await p.keyboard.press("w");
+    await p.keyboard.press("r");
+    await button("Inspect highlighted unit").waitFor();
+    await link("Digit lab").click();
+    await score(".score b", "3");
+    await button("Play animation").waitFor();
+    await fits();
+    await finish();
+    console.log(
+      "Offline keyboard, replay, persistence, transfer, reduced motion and Atlas journeys passed",
+    );
+  }
+  {
+    const { p, button, link, score, fits, finish } = await open({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await p.addInitScript(() =>
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("unavailable", "SecurityError");
+        },
+      }),
+    );
+    await p.goto(url);
+    await button("Switch off highlighted neuron").tap();
+    await score(".ds-evidence strong", "8");
+    await button("Turn it back on").tap();
+    await link("Draw your own").tap();
+    await button("Clear").tap();
+    const pad = p.locator(".pad svg");
+    await pad.scrollIntoViewIfNeeded();
+    const r = await pad.boundingBox();
+    const cdp = await p.context().newCDPSession(p);
+    const touch = (type, points) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    const point = (x, y) => ({ x: r.x + x * r.width, y: r.y + y * r.height });
+    await touch("touchStart", [point(0.16, 0.12)]);
+    await touch("touchMove", [point(0.85, 0.12)]);
+    await touch("touchMove", [point(0.4, 0.9)]);
+    await touch("touchEnd", []);
+    await score(".score b", "7");
+    // End the synthetic drag before tapping a different target. Chromium
+    // sometimes consumes the immediate next tap as part of the gesture.
+    await p.waitForTimeout(400);
+    await button("See signal path").tap();
+    await p.locator(".dg-next h2:focus").waitFor();
+    const transfer = link("Trace this drawing in Atlas");
+    await transfer.scrollIntoViewIfNeeded();
+    await p.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    await transfer.tap();
+    await p.waitForURL(url + "#brain");
+    await score(".bp-result strong", "7");
+    const area = await p.locator(".bp-viewport").boundingBox();
+    const contacts = (g) =>
+      [-g, g].map((dx, id) => ({
+        id,
+        x: area.width / 2 + dx,
+        y: area.y + area.height * 0.43,
+      }));
+    await touch("touchStart", contacts(30));
+    await touch("touchMove", contacts(55));
+    await touch("touchEnd", []);
+    await p.waitForTimeout(400);
+    await button("Reset view").tap();
+    await button("Follow signal").tap();
+    await button("Next stop").tap();
+    await fits();
+    await button("Exit journey").tap();
+    await link("Digit lab").tap();
+    await button("Undo stroke").tap();
+    await score(".score b", "–");
+    await link("Academy").tap();
+    await p.getByLabel("Signal weight").press("End");
+    for (let i = 0; i < 10; i++) await p.keyboard.press("ArrowLeft");
+    await button("Check answer").tap();
+    await p.getByText("Solved.", { exact: true }).waitFor();
+    await button("Next lesson").tap();
+    await button("4").tap();
+    await fits();
+    await link("Explore").tap();
+    await link("Replay intro").tap();
+    await p.locator(".ds-spot").waitFor();
+    for (const [width, height] of [
+      [320, 640],
+      [375, 667],
+      [820, 1080],
+      [1024, 768],
+      [844, 390],
+      [1280, 720],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate(
+        () =>
+          new Promise((res) =>
+            requestAnimationFrame(() => requestAnimationFrame(res)),
+          ),
+      );
+      await fits();
+      const spot = await p.locator(".ds-spot span").boundingBox();
+      assert.ok(
+        spot.x > 0 && spot.x + spot.width <= width,
+        "Intro label should fit at " + width,
+      );
+    }
+    await finish();
+    console.log(
+      "Offline touch, pinch, drawing, storage denial, resizing and tablet layout passed",
+    );
+  }
+} finally {
+  await browser.close();
+}

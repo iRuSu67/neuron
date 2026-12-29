@@ -41,13 +41,18 @@ function paint(
           .applyAxisAngle(new Vector3(0, 1, 0), 0.62);
       } else if (l === 1 || l === 2) {
         const n = arr.length;
-        const phi = (i * 2 * Math.PI) / n + (l === 1 ? 0.043 : 0.091);
+        // Leave room between adjacent units at the ends of each ring,
+        // especially Hidden 2 units 01 and 16 in the pair experiment.
+        const phi = (i * 2 * Math.PI) / n + (l === 1 ? 0.043 : 0.2);
         pos.set(
-          Math.sin(phi) * w * (l === 1 ? 0.091 : 0.073),
+          Math.sin(phi) * w * (l === 1 ? 0.091 : small ? 0.097 : 0.08),
           Math.cos(phi) * h * (l === 1 ? 0.42 : 0.36),
           0,
         );
-        pos.applyAxisAngle(new Vector3(0, 1, 0), 0.94);
+        pos.applyAxisAngle(
+          new Vector3(0, 1, 0),
+          small && l === 2 ? 0.47 : 0.94,
+        );
       } else pos.y = (i - 4.5) * Math.min(h * 0.084, 48);
       pos.x += ([0.139, 0.405, 0.656, 0.88][l] - 0.5) * w;
       pos.applyAxisAngle(new Vector3(0, 1, 0), yaw);
@@ -209,6 +214,7 @@ export function Network({
     const canvas = surface.current!,
       overlay = light.current!;
     let raf = 0;
+    let visible = false;
     function draw() {
       if (!canvas.clientWidth || !canvas.clientHeight) {
         cancelAnimationFrame(raf);
@@ -245,12 +251,21 @@ export function Network({
           ctx.fill();
         }
       }
-      if (playing && lines.length) raf = requestAnimationFrame(frame);
+      if (playing && visible && !document.hidden && lines.length)
+        raf = requestAnimationFrame(frame);
     }
     const observer = new ResizeObserver(draw);
     observer.observe(root.current!);
-    draw();
+    const view = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) draw();
+      else cancelAnimationFrame(raf);
+    });
+    view.observe(root.current!);
+    document.addEventListener("visibilitychange", draw);
     return () => {
+      view.disconnect();
+      document.removeEventListener("visibilitychange", draw);
       observer.disconnect();
       cancelAnimationFrame(raf);
     };
