@@ -1,0 +1,959 @@
+.arena-page {
+  --kestrel: #036c82;
+  --vesper: #b0520b;
+  --ar-cyan: var(--kestrel);
+  --ar-rule: var(--edge);
+  --ar-quiet: var(--soft);
+  --ar-gap: 16px;
+  padding: 30px 0 38px;
+  font-variant-numeric: tabular-nums;
+}
+.arena-page button {
+  white-space: nowrap;
+  min-height: 38px;
+  font-weight: 650;
+}
+.arena-page button svg,
+.arena-page .ar-label svg,
+.arena-page .ar-hud svg,
+.arena-page .ar-steps svg {
+  height: 16px;
+  width: 16px;
+  flex-shrink: 0;
+}
+.arena-page .ar-intro,
+.arena-page .ar-row,
+.arena-page .ar-sub,
+.arena-page .ar-hud,
+.arena-page .ar-guide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.arena-page .ar-intro {
+  margin-bottom: 23px;
+}
+.arena-page .ar-intro p {
+  margin-top: 7px;
+  letter-spacing: -0.15px;
+}
+.arena-page p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.arena-page .ar-modes,
+.arena-page .ar-speed {
+  display: flex;
+  gap: 3px;
+  border-radius: 11px;
+  background: var(--tile);
+  border: 1px solid var(--ar-rule);
+  padding: 4px;
+}
+.arena-page .ar-modes button,
+.arena-page .ar-speed button {
+  background: transparent;
+  color: var(--secondary);
+  border: 1px solid transparent;
+  padding: 9px 18px;
+}
+.arena-page .ar-modes button:hover,
+.arena-page .ar-speed button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.arena-page .ar-modes button[aria-pressed="true"],
+.arena-page .ar-speed button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.arena-page .ar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(327px, 27vw, 395px);
+  gap: var(--ar-gap);
+}
+.arena-page section {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--ar-rule);
+  border-radius: 16px;
+}
+.arena-page .ar-field,
+.arena-page .ar-side {
+  display: flex;
+  flex-direction: column;
+}
+.arena-page .ar-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: clamp(380px, 30.5vw, 472px);
+  background: #0d1e33;
+  color: #f2fafc;
+  overflow: hidden;
+}
+.arena-page .ar-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.arena-page .ar-hud,
+.arena-page .ar-readout,
+.arena-page .ar-warming,
+.arena-page .ar-runner {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+}
+.arena-page .ar-hud {
+  top: 20px;
+}
+.arena-page .ar-hud span,
+.arena-page .ar-readout span,
+.arena-page .ar-runner,
+.arena-page .ar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arena-page .ar-hud span:first-child {
+  font:
+    500 16px Space,
+    sans-serif;
+}
+.arena-page .ar-hud span:last-child {
+  font:
+    13px Mono,
+    monospace;
+}
+.arena-page .ar-hud svg,
+.arena-page .ar-label svg {
+  color: var(--ar-cyan);
+}
+.arena-page .ar-hud em,
+.arena-page .ar-readout em {
+  font:
+    12px Mono,
+    monospace;
+  color: #b5c8da;
+}
+.arena-page .ar-hud em:first-of-type {
+  margin-left: 1px;
+}
+.arena-page .ar-warming {
+  bottom: 20px;
+  text-align: center;
+  font:
+    13px Mono,
+    monospace;
+}
+.arena-page .ar-readout {
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.arena-page .ar-readout span:first-child,
+.arena-page .ar-runner {
+  font:
+    600 17px Space,
+    sans-serif;
+  letter-spacing: -0.3px;
+}
+.arena-page .ar-readout em {
+  border-left: 1px solid #425466;
+  padding-left: 14px;
+}
+.arena-page .ar-readout button {
+  min-height: 28px;
+  padding: 4px 7px;
+  font:
+    12px Mono,
+    monospace;
+}
+.arena-page .ar-readout strong {
+  font:
+    500 18px Mono,
+    monospace;
+}
+.arena-page .ar-steps {
+  font:
+    12px Mono,
+    monospace;
+  color: #becfe0;
+  margin-left: auto;
+  margin-right: 6px;
+}
+.arena-page .ar-runner {
+  right: auto;
+  font-size: 14px;
+  top: 18%;
+  padding: 6px 11px;
+  border-radius: 7px;
+  background: #08121de6;
+  gap: 6px;
+}
+.arena-page .ar-runner svg {
+  width: 18px;
+  height: 18px;
+}
+.arena-page .ar-runner b {
+  font:
+    12px Mono,
+    monospace;
+  color: white;
+  margin-left: 4px;
+}
+.arena-page .ar-runner.ar-lane1 {
+  top: 57%;
+}
+.arena-page .ar-clock {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #203344;
+}
+.arena-page .ar-clock div {
+  height: 100%;
+  background: var(--ar-cyan);
+}
+.arena-page .ar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+}
+.arena-page .ar-controls button {
+  height: 42px;
+}
+.arena-page .ar-primary {
+  background: var(--action);
+  color: white;
+  border: 1px solid var(--action);
+  font-weight: 800;
+}
+.arena-page .ar-controls .ar-primary {
+  min-width: 113px;
+  font-size: 14px;
+}
+.arena-page .ar-primary:hover {
+  background: var(--action-hover);
+}
+.arena-page .ar-primary svg {
+  fill: currentColor;
+}
+.arena-page .ar-speed {
+  margin-left: auto;
+  background: var(--tile);
+  padding: 3px;
+  border-radius: 9px;
+}
+.arena-page .ar-speed button {
+  padding: 5px 11px;
+  font:
+    13px Mono,
+    monospace;
+  border-radius: 6px;
+  height: 34px;
+  min-height: 0;
+}
+.arena-page .ar-reset {
+  padding: 10px 12px;
+}
+.arena-page .ar-row h2 {
+  font:
+    600 18px Space,
+    sans-serif;
+}
+.arena-page .ar-sidehead {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--ar-rule);
+}
+.arena-page .ar-sidehead button {
+  padding: 7px 10px;
+  font-size: 12px;
+  min-height: 33px;
+}
+.arena-page .ar-sub {
+  padding: 17px 20px 0;
+}
+.arena-page .ar-sub strong {
+  font:
+    600 22px Space,
+    sans-serif;
+  letter-spacing: -0.8px;
+}
+.arena-page .ar-sub span {
+  font:
+    12px Mono,
+    monospace;
+  color: var(--ar-quiet);
+}
+.arena-page .ar-chartbox {
+  padding: 18px 21px 12px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 11px;
+}
+.arena-page .ar-label {
+  font:
+    600 13px Manrope,
+    sans-serif;
+  color: var(--secondary);
+}
+.arena-page .ar-chart {
+  width: 100%;
+  max-height: 155px;
+  overflow: visible;
+}
+.arena-page .ar-chart text {
+  fill: var(--soft);
+  font:
+    11px Mono,
+    monospace;
+}
+.arena-page .ar-empty {
+  padding: 24px 0;
+  font:
+    13px/1.6 Manrope,
+    sans-serif;
+}
+.arena-page .ar-teams {
+  display: grid;
+  gap: 7px;
+  padding: 0 18px;
+}
+.arena-page .ar-lineage,
+.arena-page .ar-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--tile);
+  padding: 10px 13px;
+  color: var(--ink);
+  font:
+    500 16px Space,
+    sans-serif;
+}
+.arena-page .ar-lineage[aria-pressed="true"] {
+  background: var(--selection);
+  border-color: var(--kestrel);
+}
+.arena-page .ar-lineage:nth-child(2)[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--vesper);
+}
+.arena-page .ar-lineage:hover {
+  background: var(--hover);
+}
+.arena-page .ar-lineage svg:first-child,
+.arena-page .ar-entry svg {
+  width: 22px;
+  height: 22px;
+}
+.arena-page .ar-lineage svg:last-child {
+  margin-left: 3px;
+  color: var(--soft);
+}
+.arena-page .ar-lineage[aria-pressed="false"] svg:last-child {
+  opacity: 0.25;
+}
+.arena-page .ar-lineage b,
+.arena-page .ar-entry b {
+  margin-left: auto;
+  font:
+    15px Mono,
+    monospace;
+}
+.arena-page .ar-replays {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  padding: 16px 18px 19px;
+  gap: 9px;
+}
+.arena-page .ar-replays button {
+  padding: 10px;
+}
+.arena-page .ar-rank .ar-sub {
+  margin-bottom: 15px;
+}
+.arena-page .ar-rank .ar-sub span {
+  color: var(--ink);
+}
+.arena-page .ar-rank .ar-sub .ar-result {
+  background: var(--selection);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.arena-page .ar-lineage small {
+  font-size: 11px;
+  color: var(--soft);
+}
+.arena-page .ar-lineage[aria-pressed="true"] svg:last-child {
+  color: var(--ink);
+}
+.arena-page .ar-entry {
+  padding: 10px 20px;
+  background: var(--tile);
+}
+.arena-page .ar-entry + .ar-entry {
+  background: var(--tile);
+}
+.arena-page .ar-entry span {
+  font:
+    12px Mono,
+    monospace;
+  color: var(--ar-quiet);
+}
+.arena-page .ar-breakdown,
+.arena-page .ar-racedata {
+  padding: 13px 18px 17px;
+  display: grid;
+  align-content: space-evenly;
+  flex: 1;
+  gap: 11px;
+}
+.arena-page .ar-breakdown p,
+.arena-page .ar-racedata p,
+.arena-page .ar-guide p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.arena-page table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font:
+    12px Mono,
+    monospace;
+}
+.arena-page th,
+.arena-page td {
+  padding: 10px 1px;
+  border-bottom: 1px solid var(--edge);
+}
+.arena-page th {
+  font:
+    600 12px Manrope,
+    sans-serif;
+  color: var(--soft);
+}
+.arena-page th:first-child,
+.arena-page td:first-child {
+  text-align: left;
+  font:
+    600 12px Manrope,
+    sans-serif;
+}
+.arena-page tr[aria-current] {
+  color: var(--ar-cyan);
+  background: var(--selection);
+}
+.arena-page table small {
+  font-size: 10px;
+}
+.arena-page .ar-guide {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1.2fr;
+  gap: 16px 26px;
+  margin-top: var(--ar-gap);
+  padding: 19px 22px 0;
+}
+.arena-page .ar-guide h2,
+.arena-page .ar-signals .ar-label {
+  font:
+    600 16px Space,
+    sans-serif;
+  color: var(--ink);
+  line-height: 24px;
+  margin: 0 0 6px;
+}
+.arena-page .ar-signals .ar-label svg {
+  width: 19px;
+  height: 19px;
+}
+.arena-page .ar-signals {
+  border-right: 1px solid var(--ar-rule);
+  padding-right: 26px;
+}
+.arena-page .ar-motors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(12px, 2.1vw, 36px);
+  margin-top: 12px;
+}
+.arena-page .ar-motors span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font:
+    12px Mono,
+    monospace;
+  color: var(--secondary);
+}
+.arena-page .ar-motors i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #415365;
+}
+.arena-page .ar-motors i[data-on="true"] {
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+.arena-page .ar-meter {
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--hover) 49%,
+    var(--soft) 49% 51%,
+    var(--hover) 51%
+  );
+}
+.arena-page .ar-meter div {
+  position: relative;
+  background: currentColor;
+  height: 100%;
+}
+.arena-page details {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--ar-rule);
+  margin: 0;
+}
+.arena-page .ar-guide summary {
+  padding: 13px 0;
+  font-weight: 600;
+  color: var(--secondary);
+  list-style: none;
+}
+.arena-page summary svg {
+  width: 16px;
+  height: 16px;
+}
+.arena-page details[open] svg {
+  transform: rotate(180deg);
+}
+.arena-page details div {
+  display: grid;
+  gap: 12px;
+  max-width: 100ch;
+  padding: 4px 0 20px;
+}
+.arena-page details b {
+  color: var(--ink);
+}
+.arena-page dialog {
+  width: min(470px, 94vw);
+  padding: 22px;
+  color: inherit;
+  max-height: 92dvh;
+}
+.arena-page dialog h2 {
+  font-size: 23px;
+  margin: 0;
+}
+.arena-page dialog p {
+  font-size: 13px;
+  margin: 12px 0 18px;
+}
+.arena-page dialog button {
+  float: none;
+  padding: 9px 14px;
+}
+.arena-page dialog fieldset {
+  display: flex;
+  gap: 14px;
+  margin: 12px 0;
+  border-radius: 9px;
+  border: 1px solid var(--ar-rule);
+  padding: 12px;
+  min-width: 0;
+}
+.arena-page dialog legend {
+  font:
+    600 16px Space,
+    sans-serif;
+}
+.arena-page dialog label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--secondary);
+  min-width: 0;
+  flex: 1;
+}
+.arena-page input,
+.arena-page select {
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--tile);
+  font:
+    14px Mono,
+    monospace;
+  border: 1px solid var(--edge);
+  width: 100%;
+  color: var(--ink);
+  min-width: 0;
+}
+.arena-page input:focus-visible {
+  outline: 2px solid var(--ar-cyan);
+}
+.arena-page .ar-budget {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 19px;
+}
+.arena-page .ar-budget select {
+  width: 95px;
+}
+.arena-page .ar-guide > div:only-of-type {
+  grid-column: 1/-1;
+}
+.arena-page .ar-guide > div:only-of-type p {
+  max-width: 100ch;
+}
+.arena-page .ar-trials {
+  min-width: 0;
+  padding-right: 26px;
+  border-right: 1px solid var(--ar-rule);
+}
+.arena-page .ar-trials h2 small {
+  font:
+    11px Mono,
+    monospace;
+  margin-left: auto;
+}
+.arena-page .ar-trials > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.arena-page .ar-trials select {
+  font:
+    12px Mono,
+    monospace;
+  cursor: pointer;
+}
+.arena-page .ar-trials button {
+  padding: 7px 12px;
+}
+@media (max-width: 1200px) {
+  .arena-page .ar-guide {
+    grid-template-columns: 1fr 1fr;
+  }
+  .arena-page .ar-trials {
+    border: 0;
+    padding: 0;
+  }
+  .arena-page .ar-guide > div:last-of-type {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 1080px) {
+  .arena-page .ar-modes button {
+    padding-inline: 12px;
+  }
+  .arena-page .ar-controls {
+    gap: 7px;
+    padding: 12px;
+  }
+  .arena-page .ar-controls button {
+    padding-inline: 10px;
+  }
+  .arena-page .ar-controls .ar-speed button {
+    padding-inline: 7px;
+  }
+  .arena-page .ar-sub strong {
+    font-size: 20px;
+  }
+  .arena-page .ar-controls .ar-primary {
+    min-width: 92px;
+    font-size: 13px;
+  }
+  .arena-page .ar-stage {
+    min-height: 344px;
+  }
+  .arena-page .ar-signals {
+    border-right: none;
+    padding-right: 0;
+  }
+}
+@media (max-width: 900px) {
+  .arena-page {
+    --ar-gap: 12px;
+    padding-top: 20px;
+  }
+  .arena-page .ar-grid {
+    grid-template-columns: 1fr;
+  }
+  .arena-page .ar-intro {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+    margin-bottom: 14px;
+  }
+  .arena-page .ar-modes button {
+    flex: 1;
+  }
+  .arena-page .ar-stage {
+    min-height: clamp(294px, 54vw, 394px);
+  }
+  .arena-page .ar-side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .arena-page .ar-sidehead {
+    grid-column: 1/-1;
+    padding: 12px 16px;
+  }
+  .arena-page .ar-chartbox {
+    grid-column: 1;
+    grid-row: 3/5;
+  }
+  .arena-page .ar-teams {
+    grid-column: 2;
+    grid-row: 2/4;
+    align-self: end;
+  }
+  .arena-page .ar-replays {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  .arena-page .ar-guide {
+    padding: 15px 17px 0;
+  }
+  .arena-page .ar-stage.ar-paired {
+    min-height: 366px;
+  }
+}
+@media (max-width: 750px) {
+  .arena-page .ar-guide {
+    grid-template-columns: 1fr;
+  }
+  .arena-page .ar-guide .ar-signals {
+    padding: 0;
+  }
+  .arena-page .ar-readout .ar-steps {
+    display: none;
+  }
+}
+@media (max-width: 675px) {
+  .arena-page {
+    padding-top: 17px;
+  }
+  .arena-page h1 {
+    font-size: 32px;
+    margin: 6px 0;
+  }
+  .arena-page .ar-kicker {
+    font-size: 10px;
+  }
+  .arena-page .ar-intro p {
+    font-size: 13px;
+  }
+  .arena-page .ar-modes button {
+    font-size: 12px;
+    padding: 8px;
+    gap: 6px;
+  }
+  .arena-page .ar-stage {
+    min-height: clamp(255px, 72vw, 340px);
+  }
+  .arena-page .ar-hud,
+  .arena-page .ar-readout,
+  .arena-page .ar-runner {
+    left: 13px;
+  }
+  .arena-page .ar-hud,
+  .arena-page .ar-readout {
+    right: 13px;
+  }
+  .arena-page .ar-hud {
+    top: 14px;
+  }
+  .arena-page .ar-hud span:first-child {
+    font-size: 14px;
+  }
+  .arena-page .ar-hud span:last-child,
+  .arena-page .ar-hud em {
+    font-size: 11px;
+  }
+  .arena-page .ar-readout {
+    bottom: 12px;
+    gap: 9px;
+  }
+  .arena-page .ar-readout span:first-child {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .arena-page .ar-readout em {
+    font-size: 11px;
+    padding-left: 8px;
+  }
+  .arena-page .ar-readout strong {
+    margin-left: auto;
+    font-size: 14px;
+  }
+  .arena-page .ar-side {
+    display: flex;
+  }
+  .arena-page .ar-teams {
+    align-self: stretch;
+  }
+  .arena-page .ar-controls {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    padding: 10px;
+    gap: 6px;
+  }
+  .arena-page .ar-controls button,
+  .arena-page .ar-controls .ar-primary {
+    min-width: 0;
+    padding: 7px 9px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .arena-page .ar-controls .ar-speed {
+    gap: 0;
+  }
+  .arena-page .ar-controls .ar-speed button {
+    padding-inline: 6px;
+    min-width: 31px;
+  }
+  .arena-page .ar-next svg {
+    display: none;
+  }
+  .arena-page .ar-stage.ar-paired {
+    min-height: clamp(312px, 80vw, 370px);
+  }
+  .arena-page .ar-runner {
+    top: 14%;
+    font-size: 12px;
+    padding: 3px 6px;
+  }
+  .arena-page .ar-runner.ar-lane1 {
+    top: 55%;
+  }
+  .arena-page .ar-motors span {
+    font-size: 11px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 480px) {
+  .arena-page .ar-modes button {
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 450px) {
+  .arena-page .ar-stage.ar-paired + .ar-controls {
+    grid-template-columns: 1fr auto auto;
+  }
+  .arena-page .ar-stage.ar-paired + .ar-controls .ar-speed {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-self: stretch;
+    margin: 0;
+  }
+  .arena-page .ar-stage.ar-paired + .ar-controls .ar-speed button {
+    flex: 1;
+  }
+  .arena-page dialog {
+    padding: 14px;
+  }
+  .arena-page dialog fieldset {
+    padding: 10px;
+    gap: 8px;
+  }
+  .arena-page dialog input,
+  .arena-page dialog select {
+    font:
+      13px Manrope,
+      sans-serif;
+  }
+}
+@media (max-width: 380px) {
+  .arena-page .ar-controls {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .arena-page .ar-controls button,
+  .arena-page .ar-controls .ar-primary {
+    padding-inline: 6px;
+  }
+  .arena-page .ar-controls .ar-speed button {
+    padding-inline: 3px;
+    min-width: 27px;
+  }
+  .arena-page .ar-intro button svg,
+  .arena-page .ar-controls .ar-primary svg {
+    display: none;
+  }
+  .arena-page .ar-motors {
+    gap: 6px;
+  }
+  .arena-page .ar-lineage {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .arena-page .ar-lineage small {
+    font-size: 10px;
+  }
+  .arena-page .ar-rank .ar-sub .ar-result {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .arena-page .ar-replays button,
+  .arena-page dialog button {
+    padding: 7px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-page button {
+    transition: none;
+  }
+}
+
+:root[data-theme="night"] .arena-page,
+.arena-page .ar-stage {
+  --kestrel: #70eaf2;
+  --vesper: #ffbc79;
+}
+.arena-page .ar-stage {
+  --ar-cyan: var(--kestrel);
+}
+.arena-page .ar-stage .ar-runner b {
+  color: white;
+}
+.arena-page .ar-stage .ar-readout button {
+  background: #101c2c;
+  border-color: #456481;
+  color: #fff;
+}
+.arena-page .ar-stage .ar-readout button:enabled:hover {
+  background: #264155;
+}
+.arena-page .ar-primary:enabled:hover {
+  background: var(--action-hover);
+}
+.arena-page .ar-chart text {
+  fill: var(--soft);
+}
+.arena-page .ar-speed button[aria-pressed="true"]:enabled:hover,
+.arena-page .ar-modes button[aria-pressed="true"]:enabled:hover {
+  background: var(--tint);
+}

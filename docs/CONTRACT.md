@@ -23,6 +23,10 @@ The first visit computes 80 real updates with seed 42. Reset returns to epoch ze
 
 The decision map shows a signed logit, scaled by tanh(logit / 6). The 2D probe reports sigmoid probabilities. Selecting a hidden unit replaces the map with its activation scaled by tanh for display. The diagram shows actual weights by sign and magnitude. Its nodes show responses to the current probe. The 3D surface uses a sampled grid and projects it onto a canvas. Colored marks denote labeled training data.
 
+In the 3D decision map, the light contour interpolates the zero crossings of the sampled grid. Tapping a projected point or using the up and down arrows selects an actual training example. The readout compares the label to the prediction for that example at the current epoch. Orbit buttons and left and right arrows rotate the camera. In 2D the arrow keys move the probe by 0.05.
+
+Changing a dataset or architecture or resetting a run keeps one undo snapshot in memory. Undo restores the previous run, learning rate, checkpoint and selected unit. The day or night theme is a separate local preference.
+
 ## Digit microscope
 
 The Rust weight export reads the same parameters as inference. Unit input products use the preceding layer after masking, sorted by absolute magnitude. The displayed sum includes the selected bias, before ReLU and any mask on that unit. Browser arithmetic may differ from float32 inference in the final decimals.
@@ -50,3 +54,11 @@ The device shelf holds at most 20 recipes in local storage. JSON file import acc
 ## Academy
 
 Five independent challenges evaluate the numerical response of a ReLU, validation accuracy after 100 XOR updates, loss after a weight perturbation, a two-unit intervention on the bundled Wasm classifier, and validation loss across seven checkpoints. The last challenge flips every fifth training label starting at index 1 and keeps the validation data clean. The epochs plotted are individual candidates in order, spaced equally. Only the completed challenge indices are stored. Exercises do not mutate the open training run or digit drawing.
+
+## Neural atlas
+
+The [atlas](BRAIN.md) runs a separate instance of the digit engine. Interventions affect only the open experiment. Pulses illustrate signal direction. The brain shape is a spatial layout of a classifier. Large mode computes with all 4,509,696 generated weights and draws a subset of fibers. Switching between WebGL 2 and Canvas changes rendering detail only.
+
+## Walker arena
+
+The [arena](ARENA.md) evolves two seeded populations of 24 recurrent controllers. Only the training course contributes to selection. The race and tournament evaluate copies of the champions on separate courses. Both teams encounter identical terrain. Ranking uses summed integer centimetres, with ties preserved. Leaving the arena pauses the session and returning retains its results until reload or reset.

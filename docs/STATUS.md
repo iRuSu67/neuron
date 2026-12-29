@@ -1,24 +1,26 @@
 # NEURON · Release progress
 
-Ten of the fourteen goals below are implemented. Each goal counts once. This is a feature checklist, with no estimate of hours remaining.
+Version 1.0 implements all 14 goals in the original seven areas. Each column describes an interaction you can try in the [live lab](https://irusu67.github.io/neuron/).
 
 | Area | First goal | Second goal |
 | --- | --- | --- |
-| Brain | Done — Follow active units and rotate the digit model | Planned — Fly through large networks with level-of-detail rendering |
-| Laboratory | Done — Edit layers and train on four datasets | Done — Explore decision regions, validation and individual features in 2D and 3D |
-| Playground | Done — Evolve neural drivers on three tracks | Planned — Evolve articulated walkers |
-| Arena | Planned — Race independently configured models head to head | Planned — Compare tournament results across unseen tasks |
-| Microscope | Done — Inspect weights and disable units during inference | Done — Trace individual gradients and apply the predicted optimizer update |
-| Timeline | Done — Scrub, replay, checkpoint and branch a training run | Done — Persist, export, share, reopen and compare epochs |
-| Academy | Done — Reproduce experiments with field guides | Done — Complete five graded experiments with device-local progress |
+| Brain | Inspect active units in the rotating digit model | [Fly through the atlas](BRAIN.md) with adaptive detail and an optional large network |
+| Laboratory | Edit layers and train on four datasets | Probe individual features and compare validation results in 2D and 3D |
+| Playground | Evolve neural drivers on three tracks | [Train two populations of articulated walkers](ARENA.md) |
+| Arena | Race independently configured models head to head | Compare tournament results across five held-out courses |
+| Microscope | Inspect weights and disable units during inference | Trace individual gradients and apply the predicted optimizer update |
+| Timeline | Scrub, replay, checkpoint and branch a training run | Save, export, share, reopen and compare epochs |
+| Academy | Reproduce experiments with field guides | Complete five graded experiments with device-local progress |
 
-## Next milestone
+## Next check
 
-Integrate the network explorer and the walker arena. Check that leaving either view stops animation and simulation. Run the offline browser suite at both phone and desktop widths, including with hardware acceleration unavailable.
+Measure interaction latency, frame rate and touch usability on physical low-end phones, including a device that uses the Canvas fallback.
 
 ## Known limits
 
-- Use **Saved runs** to keep a timeline. The temporary checkpoint disappears on reset or reload. Clearing site data removes saved runs and progress. Private browsing and file URLs can limit storage.
+- Use **Saved runs** to keep a timeline. Undo can recover the most recent reset. Reloading discards temporary checkpoints. Clearing site data removes saved runs and progress. Private browsing and file URLs can limit storage.
 - The digit model learned from synthetic handwriting. Large, centered digits work best.
 - The driving simulation uses point cars with no car-to-car impacts. Results on a circuit demonstrate adaptation to that track only.
+- Large atlas mode uses generated weights. The fibers shown are a subset of the connections used for inference.
+- The arena simulates planar motion with massless leg links. Tournament results measure performance on the five specified courses.
 - Browser viewport tests do not establish physical phone or low-end GPU performance.

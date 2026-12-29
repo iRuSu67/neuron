@@ -255,13 +255,9 @@ export function Circuit({ active }: { active: boolean }) {
   const shown = history.slice(-36);
   const best = Math.max(driver.fitness, r.history.at(-1)?.best ?? 0);
   return (
-    <main className="wrap experiment">
+    <main className="wrap experiment driverLab">
       <div className="intro">
         <div>
-          <div className="eyebrow">
-            <i />
-            NEUROEVOLUTION
-          </div>
           <h1>Evolution circuit</h1>
           <p>
             Watch 24 neural drivers learn a circuit through selection and

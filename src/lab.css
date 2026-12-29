@@ -1,363 +1,8 @@
-[hidden] {
-  display: none !important;
-}
-button:disabled {
-  opacity: 0.48;
-  cursor: default;
-}
-button:disabled:hover {
-  background: #161d28;
-}
-button.primary {
-  background: var(--cyan);
-  color: #071820;
-  border: 1px solid #acf6ff;
-  font-weight: 800;
-}
-button.primary:hover:not(:disabled) {
-  background: #a4f6fa;
-}
-button[aria-pressed="true"] {
-  color: var(--cyan);
-  border-color: #346674;
-  background: #12303b;
-}
-a:focus-visible,
-select:focus-visible,
-canvas:focus-visible,
-summary:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 2px;
-}
-nav,
-nav a,
-.commands,
-.panelHead,
-.patterns,
-.timehead,
-.numbers,
-.adjust,
-.stepper,
-.selects,
-.spread,
-.playback,
-.trackchoices,
-.probe,
-.legend,
-.weights,
-.stats,
-.scan,
-.fitness,
-.fitness > div {
-  display: flex;
-  align-items: center;
-}
-nav {
-  gap: 5px;
-  margin-left: 24px;
-}
-nav a {
-  gap: 8px;
-  text-decoration: none;
-  font: 500 14px Space;
-  padding: 10px 15px;
-  border-radius: 8px;
-  color: #a7b7cd;
-}
-nav a:hover {
-  color: white;
-}
-nav a[aria-current] {
-  background: #122730;
-  color: var(--cyan);
-}
-.nav {
-  height: 66px;
-}
-.intro {
-  margin: 25px 0 21px;
-  gap: 10px;
-}
-h1 {
-  font-size: clamp(31px, 3vw, 42px);
-  margin: 7px 0;
-}
-.commands {
-  gap: 8px;
-}
-.commands svg,
-.playback svg,
-.stepper svg {
-  width: 16px;
-  height: 16px;
-}
-.commands button {
-  min-height: 40px;
-}
-.experiment {
-  padding-bottom: 30px;
-}
-.experiment p,
-.micro p {
-  font-size: 14px;
-}
-.labgrid,
-.racegrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.52fr) minmax(352px, 1fr);
-  gap: 16px;
-}
-.mapBox,
-.builder,
-.field,
-.telemetry,
-.racetrack {
-  display: flex;
-  flex-direction: column;
-}
-.mapBox {
-  gap: 12px;
-  min-width: 0;
-}
-.patterns {
-  gap: 8px;
-}
-.patterns button {
-  flex: 1;
-  min-width: 0;
-  background: #111822;
-  padding: 8px;
-}
-.patterns button[aria-pressed="true"] {
-  background: #10303a;
-  border-color: #458592;
-  box-shadow: inset 0 0 12px #2bc7f210;
-}
-.field,
-.road,
-.sensor {
-  flex: 1;
-}
-.panelHead,
-.adjust,
-.timehead,
-.spread {
-  justify-content: space-between;
-}
-.panelHead {
-  padding: 0 20px;
-  min-height: 52px;
-}
-.panelHead h2,
-.timehead h2 {
-  font-size: 16px;
-}
-.small {
-  padding: 5px 10px;
-}
-.legend,
-.weights {
-  font: 11px Mono;
-  gap: 18px;
-  color: #acbdd3;
-}
-.legend span:before,
-.weights span:not(:last-child):before {
-  display: inline-block;
-  content: "";
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--cyan);
-  margin-right: 7px;
-}
-.legend span + span:before {
-  background: var(--orange);
-  border-radius: 2px;
-}
-.field canvas {
-  display: block;
-  touch-action: pan-y;
-  cursor: crosshair;
-  width: 100%;
-  height: 0;
-  flex: 1;
-  min-height: clamp(328px, 38vh, 490px);
-  border-block: 1px solid var(--edge);
-}
-.probe {
-  height: 44px;
-  padding: 0 20px;
-  gap: 10px;
-  color: #abbdd4;
-  font: 12px Mono;
-}
-.probe b {
-  margin-left: auto;
-  font-weight: 400;
-  color: var(--cyan);
-}
-.diagram {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  border-block: 1px solid var(--edge);
-  padding: 9px 19px 14px;
-  background:
-    radial-gradient(ellipse, #121e33, transparent 70%),
-    radial-gradient(#203043 0.7px, transparent 1px) center/16px 16px,
-    #0b111b;
-}
-.graph svg {
-  display: block;
-  max-width: 100%;
-  width: 100%;
-  height: clamp(160px, 21vh, 250px);
-  font: 12px Mono;
-}
-.graph g[role="button"] {
-  cursor: pointer;
-}
-.graph g[role="button"]:hover circle,
-.graph g:focus-visible circle {
-  stroke: white;
-  stroke-width: 3;
-}
-.weights {
-  gap: 15px;
-}
-.weights span:not(:last-child):before {
-  width: 14px;
-  height: 2px;
-  vertical-align: middle;
-}
-.weights span:nth-child(2):before {
-  background: #bc94ff;
-}
-.weights span:last-child {
-  margin-left: auto;
-}
-.controls {
-  display: grid;
-  gap: 7px;
-  padding: 12px 20px 16px;
-  font-size: 13px;
-}
-.controls strong {
-  font: 500 15px Space;
-}
-.adjust label {
-  color: #bfccdd;
-}
-.stepper {
-  gap: 8px;
-  min-width: 99px;
-  justify-content: space-between;
-  font: 13px Mono;
-}
-.stepper button {
-  padding: 4px 8px;
-  border-radius: 6px;
-}
-.selects {
-  gap: 12px;
-  margin: 4px 0;
-}
-.selects label {
-  flex: 1;
-  display: grid;
-  gap: 5px;
-  color: #c1cee0;
-}
-select {
-  padding: 7px 9px;
-  background: #171f2c;
-  border: 1px solid #303c4f;
-  border-radius: 7px;
-  font: 13px Mono;
-  color: white;
-}
-.timeline {
-  padding: 16px 21px;
-  margin-top: 16px;
-}
-.numbers {
-  gap: clamp(18px, 3vw, 44px);
-}
-.numbers b,
-.stats strong {
-  display: block;
-  font: 500 20px Space;
-  font-variant-numeric: tabular-nums;
-}
-.numbers > div:last-child b,
-.stats > div:first-child strong {
-  color: var(--cyan);
-}
-.scrub {
-  position: relative;
-  margin: 10px 4px;
-  height: 54px;
-  background: repeating-linear-gradient(
-    to right,
-    #253344 0 1px,
-    transparent 1px 5%
-  );
-  border-bottom: 1px solid #405065;
-}
-.scrub svg,
-.scrub input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-}
-.scrub div {
-  position: absolute;
-  inset-block: 0;
-  width: 2px;
-  background: var(--cyan);
-}
-.scrub div:before {
-  content: "";
-  position: absolute;
-  bottom: -4px;
-  left: -4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--cyan);
-}
-.scrub input {
-  opacity: 0;
-  cursor: ew-resize;
-}
-.scrub:focus-within {
-  outline: 1px solid #437381;
-}
-.playback {
-  gap: 7px;
-  flex-wrap: wrap;
-  margin: 15px 0 9px;
-}
-.playback button {
-  font-size: 12px;
-  padding: 7px 10px;
-}
-.timeline .playback button:nth-child(5),
-.racetrack .trackchoices {
-  margin-left: auto;
-}
-.timeline p {
-  margin: 15px 0;
-}
 .micro {
   border-top: 1px solid var(--edge);
   margin: 0;
   padding: 14px 22px;
-  color: #c6d4e6;
+  color: var(--secondary);
 }
 .micro p {
   color: var(--soft);
@@ -412,7 +57,7 @@ select {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 15px 6px;
-  background: #0b111b;
+  background: var(--tile);
   border-block: 1px solid var(--edge);
   padding: 18px;
 }
@@ -438,18 +83,18 @@ select {
   height: 84px;
   display: flex;
   align-items: flex-end;
-  background: #223048;
+  background: var(--hover);
   margin-bottom: 7px;
   border-radius: 5px;
 }
 .scan i {
   width: 100%;
-  background: linear-gradient(#72eee0, #219aaf);
+  background: var(--positive);
   border-radius: 5px;
 }
 .steer {
   height: 4px;
-  background: #30435d;
+  background: var(--edge);
   border-radius: 3px;
   margin: 24px 0 10px;
   position: relative;
@@ -489,186 +134,78 @@ select {
   left: 50%;
   transform: translate(-50%, 3px);
 }
+
+.racegrid {
+  display: grid;
+  gap: 18px;
+}
+.telemetry,
+.racetrack {
+  display: flex;
+  flex-direction: column;
+}
+.road,
+.sensor {
+  flex: 1;
+}
+.racetrack .trackchoices {
+  margin-left: auto;
+}
+.driverLab .timeline {
+  padding: 18px 20px;
+  margin-top: 18px;
+}
+.driverLab .timeline p {
+  font-size: 14px;
+  margin: 14px 0;
+}
+.stats strong {
+  display: block;
+  font: 600 25px Space;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+.stats > div:first-child strong {
+  color: var(--positive);
+}
+.fitness {
+  gap: 5px;
+}
 @media (max-width: 960px) {
-  nav {
-    margin-left: 0;
-  }
-  nav a {
-    padding: 9px;
-  }
-  .commands button {
-    font-size: 12px;
-    padding: 9px;
-  }
-  .labgrid {
-    grid-template-columns: minmax(0, 1fr) 330px;
-  }
-  .patterns button {
-    gap: 4px;
-    font-size: 12px;
-  }
-  .weights {
-    gap: 10px;
-    font-size: 10px;
-  }
-  .controls {
-    padding-inline: 15px;
-  }
-  .panelHead {
-    padding-inline: 15px;
-  }
   .racegrid {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) 258px;
+    gap: 12px;
   }
   .racegrid h2 svg {
     display: none;
   }
   .stats {
-    padding: 12px;
+    padding: 14px;
+  }
+  .racegrid .panelHead {
+    padding-inline: 14px;
   }
 }
 @media (max-width: 800px) {
-  .nav {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px 0;
-  }
-  nav {
-    order: 3;
-    flex-basis: 100%;
-  }
-  nav a {
-    flex: 1;
-    justify-content: center;
-  }
-  .labgrid,
   .racegrid {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-  }
-  .experiment .intro {
-    align-items: start;
-    flex-direction: column;
-  }
-  .commands {
-    width: 100%;
-    margin-top: 4px;
-  }
-  .commands .primary {
-    flex: 1;
-  }
-  .intro {
-    margin: 18px 0;
-  }
-  .field canvas {
-    min-height: clamp(235px, 55vw, 356px);
-  }
-  .builder {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .builder .panelHead {
-    grid-column: 1/-1;
-  }
-  .diagram {
-    border-bottom: 0;
-    padding: 10px;
-  }
-  .controls {
-    border-top: 1px solid var(--edge);
-  }
-  .timeline {
-    padding: 14px;
-    margin-top: 12px;
-  }
-  .timeline .playback button:nth-child(5) {
-    margin-left: 0;
   }
   .fitness > div:nth-child(2n) small {
     display: none;
   }
-  .controls > small,
-  .timeline > small {
-    line-height: 1.65;
+  .driverLab .timeline {
+    margin-top: 12px;
   }
 }
 @media (max-width: 620px) {
-  .experiment p {
-    font-size: 13px;
-  }
-  .builder {
-    display: flex;
-  }
-  .diagram {
-    padding: 12px 16px;
-  }
-  .graph svg {
-    height: auto;
-    max-height: 194px;
-  }
-  .nav {
-    gap: 6px;
-  }
-  nav a {
-    gap: 5px;
-    font-size: 12px;
-    padding: 9px 2px;
-  }
-  .patterns {
-    gap: 5px;
-  }
-  .patterns button {
-    font-size: 11px;
-    padding: 7px 1px;
-  }
-  .field .panelHead {
-    padding-inline: 12px;
-  }
-  .legend {
-    gap: 9px;
-    font-size: 10px;
-  }
-  .probe {
-    padding-inline: 10px;
-    gap: 5px;
-    font-size: 10px;
-  }
-  .probe span {
-    display: none;
-  }
-  .primary {
-    white-space: nowrap;
-  }
-  .timehead {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .numbers {
-    width: 100%;
-    justify-content: space-between;
-    gap: 4px;
-  }
-  .numbers b {
-    font-size: 16px;
-  }
-  .numbers small {
-    font-size: 10px;
-  }
-  .playback button {
-    padding: 8px 9px;
-  }
   .racetrack .panelHead,
   .racetrack .playback {
-    padding-inline: 9px;
+    padding-inline: 10px;
   }
-  .trackchoices button {
+  .racetrack .playback button {
     font-size: 11px;
-    padding: 6px;
-  }
-  .trackchoices {
-    gap: 3px;
+    padding: 6px 8px;
   }
   .stats {
     padding: 14px 20px;
@@ -677,7 +214,7 @@ select {
     height: 55px;
   }
   .micro {
-    padding: 12px;
+    padding: 14px;
   }
   .micro table {
     font-size: 11px;
@@ -688,88 +225,17 @@ select {
   .fitness > div:nth-child(2n + 1):not(:nth-child(4n + 1)) small {
     display: none;
   }
-}
-@media (max-width: 390px) {
-  nav a svg,
-  .patterns svg {
+  .driverLab .timeline {
+    padding: 16px;
+  }
+  .driverLab .timehead h2 svg {
     display: none;
   }
-  .legend span:before {
-    margin-right: 3px;
+  .driverLab .timehead h2 {
+    font-size: 15px;
   }
-  .panelHead h2 {
-    font-size: 14px;
-  }
-  .commands button {
-    padding: 8px 6px;
-    gap: 4px;
-  }
-}
-.field canvas.surface {
-  background:
-    radial-gradient(ellipse, #12304b, transparent 68%),
-    radial-gradient(#203247 0.8px, transparent 1px) center / 18px 18px,
-    #09101c;
-  cursor: grab;
-}
-.field canvas.surface:active {
-  cursor: grabbing;
-}
-.field canvas {
-  contain: size;
-}
-.field .panelHead {
-  gap: 13px;
-}
-.field .panelHead .legend,
-.field .panelHead > .small {
-  margin-left: auto;
-}
-@media (max-width: 520px) {
-  .field .panelHead {
-    gap: 6px;
-  }
-  .field .small {
-    font-size: 10px;
-    padding: 5px;
-    gap: 2px;
-  }
-  .field .legend {
-    gap: 6px;
-  }
-  .field h2 svg {
-    display: none;
-  }
-}
-@media (max-width: 365px) {
-  .field .legend {
-    font-size: 9px;
-  }
-  .field .trackchoices button {
-    padding: 6px 4px;
-  }
-}
-.graph svg {
-  margin-bottom: 9px;
-  overflow: visible;
-}
-@media (min-width: 801px) {
-  .mapBox {
-    height: 100%;
-    min-height: 0;
-  }
-  .field {
-    min-height: 0;
-  }
-  .field canvas {
-    flex-basis: 0;
-    min-height: 0;
-    aspect-ratio: auto;
-  }
-  .labgrid {
-    grid-template-rows: minmax(480px, auto);
-  }
-  .diagram {
-    min-height: 206px;
+  .driverLab .timehead {
+    gap: 8px;
+    flex-wrap: wrap;
   }
 }

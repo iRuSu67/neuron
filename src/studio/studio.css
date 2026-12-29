@@ -1,16 +1,3 @@
-.repoLink {
-  color: var(--soft);
-  text-decoration: none;
-}
-.repoLink:hover {
-  color: white;
-}
-.training-buttons {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 7px;
-  align-items: flex-end;
-}
 .toolrow,
 .sheetTitle,
 .entry,
@@ -28,23 +15,21 @@
   height: 16px;
   width: 16px;
 }
-.training-buttons .toolrow button,
 .hintButton {
   border: 0;
   background: transparent;
-  color: #acc6da;
+  color: var(--secondary);
   padding: 6px 8px;
 }
-.training-buttons .toolrow button:hover,
 .hintButton:hover {
-  background: #1d2a3c;
+  background: var(--hover);
   color: var(--cyan);
 }
 .sheet {
   width: min(620px, 95vw);
   padding: 22px;
   max-height: 91dvh;
-  box-shadow: 0 16px 140px #03050a;
+  box-shadow: 0 16px 140px #03050a30;
 }
 .sheet button {
   float: none;
@@ -74,21 +59,21 @@
   margin: 18px 0;
   padding: 16px;
   border-radius: 12px;
-  background: #0a101b;
-  border: 1px solid #253047;
+  background: var(--tile);
+  border: 1px solid var(--edge);
 }
 .sheet label,
 .activity label {
   display: block;
-  color: #bbcae2;
+  color: var(--secondary);
   font: 13px Manrope;
 }
 .currentRun input:not([hidden]) {
   padding: 9px 12px;
-  color: white;
-  background: #151e2e;
+  color: var(--ink);
+  background: var(--panel);
   font: 15px Space;
-  border: 1px solid #32435b;
+  border: 1px solid var(--edge);
   border-radius: 6px;
   display: block;
   width: 100%;
@@ -111,7 +96,7 @@
 .emptyRun {
   padding: 25px;
   text-align: center;
-  border: 1px dashed #3b526b;
+  border: 1px dashed var(--edge);
   border-radius: 10px;
 }
 .traceTop {
@@ -159,14 +144,14 @@
   font: 15px Mono;
   display: block;
   margin-block: 3px;
-  color: #d8f5ff;
+  color: var(--ink);
 }
 .derivatives {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: #0a101b;
+  background: var(--tile);
   border-radius: 10px;
-  border: 1px solid #29364a;
+  border: 1px solid var(--edge);
   padding: 14px;
   gap: 10px;
 }
@@ -203,7 +188,7 @@
 .progressLine {
   margin: 14px 0 22px;
   height: 4px;
-  background: #26344a;
+  background: var(--hover);
   border-radius: 8px;
 }
 .progressLine i {
@@ -228,8 +213,8 @@
   padding: 12px;
 }
 .lessonLink[aria-current] {
-  border-color: #315766;
-  background: #132b37;
+  border-color: var(--accent);
+  background: var(--tint);
 }
 .lessonLink span {
   display: grid;
@@ -237,7 +222,7 @@
   min-width: 28px;
   min-height: 28px;
   border-radius: 50%;
-  background: #0b121f;
+  background: var(--hover);
   color: var(--cyan);
   font: 12px Mono;
 }
@@ -247,8 +232,7 @@
 }
 .lesson {
   padding: clamp(20px, 3vw, 38px);
-  background:
-    radial-gradient(ellipse at 80% 0%, #152939, transparent 52%), #10151f;
+  background: var(--panel);
 }
 .lesson h2 {
   font-size: clamp(24px, 3vw, 36px);
@@ -286,7 +270,7 @@
   margin-bottom: 18px;
 }
 .feedback {
-  color: #ccdaed;
+  color: var(--secondary);
   line-height: 1.5;
   font-size: 14px;
 }
@@ -348,26 +332,7 @@
   color: var(--orange);
   font: 24px Space;
 }
-@media (max-width: 990px) {
-  .lab-header nav {
-    margin-left: 0;
-    gap: 3px;
-  }
-  .lab-header nav a {
-    font-size: 13px;
-    padding: 8px;
-  }
-}
 @media (max-width: 800px) {
-  .training-buttons {
-    width: 100%;
-    align-items: start;
-    gap: 1px;
-  }
-  .training-buttons .toolrow {
-    width: 100%;
-    justify-content: space-between;
-  }
   .academyGrid {
     grid-template-columns: 1fr;
   }
@@ -392,13 +357,6 @@
   }
 }
 @media (max-width: 580px) {
-  .lab-header nav a {
-    padding: 9px 3px;
-    font-size: 12px;
-  }
-  .lab-header nav a svg {
-    display: none;
-  }
   .sheet {
     padding: 16px;
   }
@@ -527,14 +485,6 @@
   color: var(--cyan);
 }
 @media (max-width: 520px) {
-  .training-buttons .toolrow button {
-    font-size: 12px;
-    gap: 5px;
-    padding: 8px 1px;
-  }
-  .training-buttons .toolrow {
-    gap: 2px;
-  }
   .compareSliders strong {
     float: none;
     display: block;
@@ -555,8 +505,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border: 1px solid #2f5168;
-  background: #112532;
+  border: 1px solid var(--edge);
+  background: var(--selection);
   border-radius: 9px;
   padding: 6px 12px;
   margin-bottom: 14px;
@@ -564,4 +514,133 @@
 }
 .sharedLink {
   margin-top: 14px;
+}
+
+.lessonLink[aria-current] span {
+  color: white;
+  background: var(--action);
+}
+.lessonLink[aria-current] small {
+  color: var(--accent);
+}
+.lessonLink[aria-current]:hover {
+  background: var(--tint);
+}
+.lesson h2 {
+  letter-spacing: -1.4px;
+}
+.lesson .eyebrow {
+  font-size: 11px;
+}
+.progressLine i {
+  background: var(--brand);
+}
+.activity {
+  --ink: #f7f8f9;
+  --panel: #17212f;
+  --edge: #344457;
+  --secondary: #c4cfdd;
+  --hover: #24344c;
+  --soft: #a2b3c8;
+  --tile: #141e2b;
+  --cyan: #77ecff;
+  --orange: #ffb060;
+  --tint: #184057;
+  --accent: #81eaff;
+  --focus: #98e6ff;
+  color: var(--ink);
+}
+.activity label {
+  color: var(--secondary);
+}
+.sheet input:not([type="range"]) {
+  color: var(--ink);
+}
+.contributions .legend span:first-child:before {
+  background: #35b4cc;
+}
+.contributions .legend span + span:before {
+  background: #f99745;
+}
+.sheet .splitScene svg {
+  background: #eeeff3;
+}
+@media (max-width: 800px) {
+  .academyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lessonResult {
+  scroll-margin-block: 20px;
+}
+.lesson h2 {
+  scroll-margin-block: 60px;
+}
+.lesson h2:focus {
+  outline: none;
+}
+.lessonResult .feedback {
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+}
+.lessonResult .feedback + .hintButton {
+  margin-top: 8px;
+}
+.lessonResult .feedback button {
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  .academyGrid {
+    gap: 12px;
+  }
+  .curriculum .lessons {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    overflow: visible;
+    margin: 10px 0;
+  }
+  .curriculum .lessonLink {
+    min-width: 0;
+    justify-content: center;
+    min-height: 41px;
+    gap: 0;
+    padding: 0;
+    background: var(--tile);
+  }
+  .curriculum .lessonLink[aria-current] {
+    background: var(--tint);
+  }
+  .curriculum .lessonLink span {
+    background: none;
+    color: var(--ink);
+    font: 14px Mono;
+  }
+  .curriculum .lessonLink[aria-current] span {
+    color: var(--accent);
+  }
+  .curriculum .lessonLink > div {
+    display: none;
+  }
+  .curriculum .hintButton {
+    padding: 3px;
+    min-height: 30px;
+    font-size: 11px;
+    margin-left: auto;
+  }
+  .curriculum > small {
+    font-size: 10px;
+  }
+  .curriculum {
+    padding: 13px 14px 9px;
+  }
+  .curriculum .progressLine {
+    margin: 10px 0;
+  }
+  .curriculum .lessonLink:focus-visible {
+    outline-offset: 0;
+  }
+  .lesson .activity input[type="range"] {
+    min-height: 32px;
+  }
 }

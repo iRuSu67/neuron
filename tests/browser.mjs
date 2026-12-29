@@ -43,6 +43,36 @@ try {
     await epoch.waitFor();
     assert.equal(await epoch.inputValue(), "80");
     await snap("training");
+    await press("Use dark theme");
+    await snap("dark");
+    await page.reload();
+    await press("Use light theme");
+    await press("Rotate map left");
+    await press("Reset view");
+    await press("Expand map");
+    assert.equal(await page.locator(".builder").isVisible(), false);
+    await page.keyboard.press("Escape");
+    await page.locator(".builder").waitFor();
+    const map = page.locator(".field canvas");
+    await map.press("ArrowUp");
+    await page.getByText(/Point 1 · Class/).waitFor();
+    await map.press("ArrowUp");
+    await page.getByText(/Point 2 · Class/).waitFor();
+    await snap("point");
+    await press("Close point");
+    await page
+      .getByLabel("Inspect neuron", { exact: true })
+      .selectOption("1-0");
+    await page.getByRole("heading", { name: "Feature map" }).waitFor();
+    await press("Back to output");
+    await press("Moons");
+    assert.equal(await epoch.inputValue(), "0");
+    await press("Undo model change");
+    assert.equal(await epoch.inputValue(), "80");
+    await page
+      .getByRole("button", { name: "Spirals", pressed: true })
+      .waitFor();
+
     await press("Compare");
     await snap("comparison");
     await page.getByLabel("Reveal left surface").press("End");
@@ -60,6 +90,8 @@ try {
     await press("Watch training");
     await press("Pause");
     assert.ok(Number(await epoch.inputValue()) < 80);
+    await press("Resume replay");
+    await press("Pause");
     await press("Reset training");
     await press("Step");
     assert.equal(await epoch.inputValue(), "1");
@@ -135,6 +167,13 @@ try {
       ),
     );
 
+    await press("Mute two neurons");
+    assert.equal(await score(), "3");
+    await press("Restore pair");
+    assert.equal(await score(), "7");
+    await press("Rotate network left");
+    await press("Rotate network right");
+    await press("Reset rotation");
     await press("Disable");
     await press("Restore all");
     await press("Next neuron");
@@ -237,6 +276,9 @@ try {
     };
     await press("Check answer");
     await page.getByText("Try again.").waitFor();
+    await press("Show hint");
+    await page.getByText(/To undo the bias/).waitFor();
+    await press("Hide hint");
     const w = page.getByLabel("Signal weight");
     await w.press("End");
     for (let i = 0; i < 10; i++) await w.press("ArrowLeft");
@@ -262,6 +304,50 @@ try {
     await press("Reset progress");
     await press("Clear results");
     await page.getByText("0 / 5", { exact: true }).waitFor();
+
+    await go("Arena");
+    await page.getByRole("heading", { name: "Walker arena" }).waitFor();
+    await page
+      .locator(".ar-warming")
+      .waitFor({ state: "hidden", timeout: 30000 });
+    await page.getByText("Generation 8", { exact: true }).first().waitFor();
+    await snap("arena");
+    await press("Setup");
+    await page.getByLabel("Kestrel seed").waitFor();
+    await press("Close setup");
+    await press("Watch Vesper");
+    await press("Race");
+    await press("Finish Race");
+    await press("Tournament");
+    await press("Finish Tournament");
+    const results = page.locator(".ar-breakdown tbody tr");
+    await results.first().waitFor();
+    const standings = await results.allTextContents();
+    assert.equal(standings.length, 5);
+    await snap("tournament");
+
+    await go("Neural atlas");
+    await page.locator(".bp-tag").waitFor();
+    await snap("atlas");
+    const prediction = () => page.locator(".bp-result strong").textContent();
+    assert.equal(await prediction(), "4");
+    await press("Inspect highlighted unit");
+    await press("Mute unit");
+    assert.equal(await prediction(), "8");
+    await snap("atlas-muted");
+    await press("Restore unit");
+    assert.equal(await prediction(), "4");
+    await press("Close inspector");
+    await press("Follow signal");
+    await page.getByLabel("Journey progress").waitFor();
+    await press("Exit journey");
+    await press("Network and display settings");
+    await page.getByRole("button", { name: /Large network/ }).click();
+    await page.locator(".bp-generated").waitFor({ state: "attached" });
+    await go("Arena");
+    await page.getByRole("heading", { name: "Walker arena" }).waitFor();
+    await results.first().waitFor();
+    assert.deepEqual(await results.allTextContents(), standings);
     assert.deepEqual(errors, []);
     await page.close();
     console.log(width + "px offline browser test passed");

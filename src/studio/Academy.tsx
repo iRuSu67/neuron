@@ -316,6 +316,10 @@ function Lesson({
     null,
   );
   const [hint, reveal] = useState(false);
+  const details = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result || hint) details.current?.scrollIntoView({ block: "nearest" });
+  }, [result, hint]);
   const item = lessons[id];
   const grade: Grade = (pass, why) => {
     setResult({ pass, why });
@@ -326,7 +330,7 @@ function Lesson({
       <div className="eyebrow">
         0{id + 1} / {item.tag}
       </div>
-      <h2>{item.name}</h2>
+      <h2 tabIndex={-1}>{item.name}</h2>
       <p>{item.explain}</p>
       <h3>{item.goal}</h3>
       <div
@@ -346,28 +350,31 @@ function Lesson({
           <OverfitTask grade={grade} />
         )}
       </div>
-      {result ? (
-        <div className="feedback" role="status">
-          <strong>{result.pass ? "Solved. " : "Try again. "}</strong>
-          {result.pass ? item.insight : result.why}
-          {result.pass && (
-            <button onClick={next}>
-              {id === lessons.length - 1 ? "Explore the lab" : "Next lesson"}
-              <ArrowRight size={15} />
-            </button>
-          )}
-        </div>
-      ) : (
-        <button
-          className="hintButton"
-          aria-expanded={hint}
-          onClick={() => reveal(!hint)}
-        >
-          <Lightbulb size={16} />
-          {hint ? "Hide hint" : "Show hint"}
-        </button>
-      )}
-      {hint && !result && <p>{item.hint}</p>}
+      <div className="lessonResult" ref={details}>
+        {result && (
+          <div className="feedback" role="status">
+            <strong>{result.pass ? "Solved. " : "Try again. "}</strong>
+            {result.pass ? item.insight : result.why}
+            {result.pass && (
+              <button onClick={next}>
+                {id === lessons.length - 1 ? "Explore the lab" : "Next lesson"}
+                <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
+        )}
+        {!result?.pass && (
+          <button
+            className="hintButton"
+            aria-expanded={hint}
+            onClick={() => reveal(!hint)}
+          >
+            <Lightbulb size={16} />
+            {hint ? "Hide hint" : "Show hint"}
+          </button>
+        )}
+        {hint && !result?.pass && <p>{item.hint}</p>}
+      </div>
     </section>
   );
 }
@@ -382,8 +389,17 @@ export function Academy({ model }: { model: Model }) {
   const [saved, persist] = useState(true);
   const [clearing, ask] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
+  const lastId = useRef(id);
   const [resetId, reset] = useState(0);
   useEffect(() => {
+    if (lastId.current !== id) {
+      lastId.current = id;
+      const header = strip.current
+        ?.closest(".academyGrid")
+        ?.querySelector<HTMLElement>(".lesson h2");
+      header?.focus({ preventScroll: true });
+      header?.scrollIntoView({ block: "nearest" });
+    }
     const row = strip.current!,
       active = row.children[id] as HTMLElement;
     if (row.scrollWidth > row.clientWidth) {
@@ -412,10 +428,6 @@ export function Academy({ model }: { model: Model }) {
     <main className="wrap experiment academy">
       <div className="intro">
         <div>
-          <div className="eyebrow">
-            <i />
-            LEARNING PATH
-          </div>
           <h1>Academy</h1>
           <p>
             Five experiments to understand what happens between input and
@@ -439,6 +451,14 @@ export function Academy({ model }: { model: Model }) {
             {lessons.map((l, i) => (
               <button
                 className="lessonLink"
+                aria-label={
+                  "Lesson " +
+                  (i + 1) +
+                  ", " +
+                  l.name +
+                  (done.includes(i) ? ", complete" : "")
+                }
+                title={l.name}
                 key={i}
                 aria-current={id === i ? "step" : undefined}
                 onClick={() => move(i)}

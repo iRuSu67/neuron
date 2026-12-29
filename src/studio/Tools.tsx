@@ -1,17 +1,8 @@
 import { surface } from "../surface";
-import { ChevronsLeftRight, Columns2, Link2 } from "lucide-react";
+import { ChevronsLeftRight, Link2 } from "lucide-react";
 import { compareFrames } from "./trace";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  ArrowRight,
-  Download,
-  FolderOpen,
-  Microscope,
-  Save,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { ArrowRight, Download, Save, Trash2, Upload, X } from "lucide-react";
 import { maxEpoch, type Run } from "../learning";
 import { coordinates, trace } from "./trace";
 import {
@@ -423,12 +414,6 @@ export function Trace({
     </Sheet>
   );
 }
-export const tools = [
-  { id: "archive", title: "Saved runs", Icon: FolderOpen },
-  { id: "gradient", title: "Trace gradient", Icon: Microscope },
-  { id: "compare", title: "Compare", Icon: Columns2 },
-] as const;
-
 function Layer({ run, index, cut }: { run: Run; index: number; cut?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {

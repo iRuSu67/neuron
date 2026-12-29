@@ -1,15 +1,20 @@
-import { Archive, Trace, Compare, tools } from "./studio/Tools";
+import { Archive, Trace, Compare } from "./studio/Tools";
 import { rates, parseShared, openRun, sharedPrefix } from "./studio/archive";
-import { surface } from "./surface";
+import { surface, type Pin } from "./surface";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
-  ChartSpline,
+  Maximize2,
+  Minimize2,
+  FolderOpen,
+  Microscope,
+  Columns2,
+  Undo2,
+  RotateCw,
   ChevronLeft,
   ChevronRight,
   Crosshair,
   FastForward,
-  Layers,
   Minus,
   Pause,
   Play,
@@ -41,7 +46,13 @@ const presets: Shape[] = ["Spirals", "XOR", "Rings", "Moons"];
 const unitName = ({ layer, index }: Unit) => "L" + layer + " · N" + (index + 1);
 const pct = (v: number) => (v * 100).toFixed(1) + "%";
 const color = (v: number) => (v >= 0.5 ? "#ffb565" : "#55edff");
-const tone = (v: number) => (v >= 0 ? "#6be7f2" : "#ba99ff");
+const tone = (v: number) => (v >= 0 ? "var(--positive)" : "var(--negative)");
+const instructions: Record<Shape, string> = {
+  Spirals: "Teach a network to separate two interlocking spirals.",
+  Moons: "Train a network to tell two crescent shapes apart.",
+  XOR: "Find a boundary that groups opposite corners together.",
+  Rings: "Train a network to distinguish the inner ring from the outer one.",
+};
 function drawField(
   c: HTMLCanvasElement,
   run: Run,
@@ -127,6 +138,8 @@ function drawField(
   ctx.stroke();
 }
 function Field({
+  expanded,
+  onExpand,
   run,
   f,
   unit,
@@ -134,6 +147,8 @@ function Field({
   setProbe,
   inspect,
 }: {
+  expanded: boolean;
+  onExpand: () => void;
   run: Run;
   f: Frame;
   unit: Unit | null;
@@ -144,14 +159,74 @@ function Field({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [three, dim] = useState(true);
   const [angle, turn] = useState(-2.42);
-  const drag = useRef<{ x: number; a: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; a: number } | null>(null);
+  const projected = useRef<Pin[]>([]);
+  const [pinned, lock] = useState<number | null>(null);
+  const [hovered, hover] = useState<number | null>(null);
+  const [compact, small] = useState(false);
+  const [target, track] = useState<Pin | undefined>();
+  const point = pinned ?? hovered;
   useEffect(() => {
-    if (three) surface(canvas.current!.getContext("2d")!, run, f, unit, angle);
+    const el = canvas.current!;
+    const ro = new ResizeObserver(() => small(el.clientWidth < 550));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    lock(null);
+    hover(null);
+  }, [run, three]);
+  const flatProbe = three ? null : probe;
+  useEffect(() => {
+    if (three)
+      projected.current = surface(
+        canvas.current!.getContext("2d")!,
+        run,
+        f,
+        unit,
+        angle,
+        compact,
+      );
     else drawField(canvas.current!, run, f, unit, probe);
-  }, [run, f, unit, probe, angle, three]);
+  }, [run, f, unit, flatProbe, angle, three, compact]);
+  useEffect(() => {
+    track(
+      point === null
+        ? undefined
+        : projected.current.find((p) => p.index === point),
+    );
+  }, [point, run, f, unit, angle, three, compact]);
+  function nearest(e: React.PointerEvent<HTMLCanvasElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    let near: number | null = null,
+      best = e.pointerType === "touch" ? 22 : 13;
+    for (const p of projected.current) {
+      const dist = Math.hypot(
+        (p.x * r.width) / 1000 - e.clientX + r.left,
+        (p.y * r.height) / 620 - e.clientY + r.top,
+      );
+      if (dist <= best) {
+        best = dist;
+        near = p.index;
+      }
+    }
+    return near;
+  }
+  function selectPoint(i: number | null) {
+    lock(i);
+    hover(null);
+    if (i !== null) {
+      const { x, y } = run.data[i];
+      setProbe({ x, y });
+    }
+  }
   const score = scratch(run.net);
   forward(run.net, f.w, probe.x, probe.y, score);
   const value = score.at(-1)![0];
+  const sample = point === null ? null : run.data[point];
+  const response = sample ? scratch(run.net) : null;
+  if (response && sample) forward(run.net, f.w, sample.x, sample.y, response);
+  const prob = response?.at(-1)?.[0] ?? 0;
   const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     setProbe({
@@ -160,67 +235,108 @@ function Field({
     });
   };
   return (
-    <section className="field">
-      <div className="panelHead">
-        <h2>
-          <Crosshair />
-          {unit ? "Feature map" : "Decision map"}
-        </h2>
-        <div className="trackchoices">
-          {[false, true].map((v) => (
-            <button
-              key={String(v)}
-              aria-pressed={v === three}
-              onClick={() => dim(v)}
-            >
-              {v ? "3D" : "2D"}
+    <section className={three ? "field" : "field flat"}>
+      <div className="plotHeader">
+        <div className="mapTitle">
+          <h2>{unit ? "Feature map" : "Decision map"}</h2>
+          {unit ? (
+            <button className="backMap" onClick={() => inspect(null)}>
+              Back to output <X size={14} />
             </button>
-          ))}
+          ) : (
+            <div className="legend">
+              <span>Class A</span>
+              <span>Class B</span>
+            </div>
+          )}
         </div>
-        {unit ? (
-          <button className="small" onClick={() => inspect(null)}>
-            Back to output <X size={14} />
-          </button>
-        ) : (
-          <div className="legend">
-            <span>Class A</span>
-            <span>Class B</span>
+        <div className="viewTools">
+          <div className="trackchoices" role="group" aria-label="Projection">
+            {[false, true].map((v) => (
+              <button
+                key={String(v)}
+                aria-pressed={v === three}
+                onClick={() => dim(v)}
+              >
+                {v ? "3D" : "2D"}
+              </button>
+            ))}
           </div>
-        )}
+          <button
+            title={expanded ? "Exit focus (Esc)" : "Expand map"}
+            aria-label={expanded ? "Exit focus" : "Expand map"}
+            aria-pressed={expanded}
+            onClick={onExpand}
+          >
+            {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          </button>
+        </div>
       </div>
       <canvas
         ref={canvas}
         className={three ? "surface" : ""}
+        style={{ cursor: three && hovered !== null ? "pointer" : undefined }}
         aria-label={
           three
-            ? "3D field. Drag or use left and right to orbit."
+            ? "3D field. Drag or use left and right to orbit. Tap a sample or press up and down to inspect. Escape clears selection."
             : "Decision field. Tap a point or use arrow keys to move the probe."
         }
         tabIndex={0}
-        width="1000"
-        height="620"
+        width={three ? 1400 : 1000}
+        height={three ? 868 : 620}
         onPointerDown={(e) => {
           if (!three) {
             pick(e);
             return;
           }
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, a: angle };
+          drag.current = { x: e.clientX, y: e.clientY, a: angle };
+        }}
+        onPointerUp={(e) => {
+          if (
+            three &&
+            drag.current &&
+            Math.hypot(e.clientX - drag.current.x, e.clientY - drag.current.y) <
+              5
+          ) {
+            const i = nearest(e);
+            selectPoint(pinned === i ? null : i);
+          }
+        }}
+        onPointerLeave={() => hover(null)}
+        onPointerCancel={() => {
+          drag.current = null;
+          hover(null);
         }}
         onLostPointerCapture={() => (drag.current = null)}
         onPointerMove={(e) => {
           if (!three && e.buttons === 1) pick(e);
-          if (three && drag.current)
-            turn(drag.current.a + (e.clientX - drag.current.x) * 0.008);
+          if (three && drag.current) {
+            if (Math.abs(e.clientX - drag.current.x) > 3) {
+              hover(null);
+              turn(drag.current.a + (e.clientX - drag.current.x) * 0.008);
+            }
+          } else if (three && e.pointerType === "mouse" && pinned === null)
+            hover(nearest(e));
         }}
         onKeyDown={(e) => {
+          if (three && e.key === "Escape" && point !== null) {
+            e.stopPropagation();
+            selectPoint(null);
+            return;
+          }
           const x =
               Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft"),
             y = Number(e.key === "ArrowUp") - Number(e.key === "ArrowDown");
           if (x || y) {
             e.preventDefault();
             if (three) {
-              turn((v) => v + (x || y) * 0.14);
+              if (y)
+                selectPoint(
+                  ((point ?? (y > 0 ? -1 : 0)) + y + run.data.length) %
+                    run.data.length,
+                );
+              else turn((v) => v + x * 0.14);
               return;
             }
             const clamp = (v: number) => Math.max(-1, Math.min(1, v));
@@ -231,12 +347,77 @@ function Field({
           }
         }}
       />
+      {three && target && point !== null && response && sample && (
+        <div className="pointInfo" role="status">
+          <i style={{ left: target.x / 10 + "%", top: target.y / 6.2 + "%" }} />
+          <div
+            style={{
+              left: "clamp(98px," + target.x / 10 + "%,100% - 98px)",
+              top: target.y / 6.2 + "%",
+            }}
+            className={target.y < 245 ? "below" : ""}
+          >
+            <b>
+              Point {point + 1} · Class {sample.label ? "B" : "A"}
+            </b>
+            <span>
+              {unit
+                ? unitName(unit) +
+                  " = " +
+                  response[unit.layer][unit.index].toFixed(3)
+                : "Predicts " +
+                  (prob >= 0.5 ? "B" : "A") +
+                  " · " +
+                  pct(Math.max(prob, 1 - prob))}
+            </span>
+            {pinned !== null && (
+              <button
+                aria-label="Close point"
+                onClick={() => selectPoint(null)}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {three ? (
         <div className="probe">
-          <span>Drag to orbit ·</span>
-          {unit ? "Scaled activation" : "Scaled logit"}{" "}
+          <div className="orbitTools">
+            <button
+              aria-label="Rotate map left"
+              title="Rotate left"
+              onClick={() => turn((v) => v - 0.25)}
+            >
+              <RotateCcw size={16} />
+            </button>
+            <button
+              aria-label="Rotate map right"
+              title="Rotate right"
+              onClick={() => turn((v) => v + 0.25)}
+            >
+              <RotateCw size={16} />
+            </button>
+          </div>
+          <span>
+            Drag to orbit
+            <span className="longHint"> · Tap a point to inspect</span>
+          </span>
+          <button
+            className="resetAngle"
+            onClick={() => turn(-2.42)}
+            disabled={angle === -2.42}
+          >
+            Reset view
+          </button>
           <b>
-            Epoch {f.epoch} · {pct(f.accuracy)} train
+            {unit ? (
+              unitName(unit) + " · activation"
+            ) : (
+              <>
+                <span className="longHint">Height · </span>Scaled logit
+              </>
+            )}
           </b>
         </div>
       ) : (
@@ -291,20 +472,18 @@ function Diagram({
             f.w[net.offsets[n.l - 1] + n.i * (a[n.l - 1].length + 1) + j];
           const selected = active(n.l, n.i) || active(n.l - 1, j);
           return (
-            <line
+            <path
+              fill="none"
               key={n.l + "-" + n.i + "-" + j}
-              x1={x(n.l - 1)}
-              y1={y(n.l - 1, j)}
-              x2={n.x}
-              y2={n.y}
+              d={`M${x(n.l - 1)} ${y(n.l - 1, j)} C${x(n.l - 1) * 0.56 + n.x * 0.44} ${y(n.l - 1, j)} ${x(n.l - 1) * 0.44 + n.x * 0.56} ${n.y} ${n.x} ${n.y}`}
               stroke={tone(v)}
-              strokeWidth={Math.min(3.4, 0.45 + Math.abs(v) * 1.2)}
+              strokeWidth={Math.min(2.8, 0.6 + Math.abs(v) * 0.8)}
               opacity={
                 selected
                   ? 0.96
                   : unit
                     ? 0.075
-                    : Math.min(0.68, 0.17 + Math.abs(v) * 0.28)
+                    : Math.min(0.65, 0.135 + Math.abs(v) * 0.23)
               }
             />
           );
@@ -313,7 +492,7 @@ function Diagram({
   return (
     <div className="graph">
       <svg
-        viewBox="0 0 420 200"
+        viewBox="0 0 420 204"
         aria-label="Current network weights and activations"
       >
         {edges}
@@ -323,7 +502,13 @@ function Diagram({
           const activate = () =>
             inspect(selected ? null : { layer: n.l, index: n.i });
           const stroke =
-            n.l === 0 ? "#dce6f8" : !hidden ? color(n.v) : tone(n.v);
+            n.l === 0
+              ? "var(--ink)"
+              : !hidden
+                ? n.v >= 0.5
+                  ? "var(--negative)"
+                  : "var(--positive)"
+                : tone(n.v);
           return (
             <g
               key={n.l + "-" + n.i}
@@ -353,8 +538,8 @@ function Diagram({
               </title>
               <circle
                 r={hidden ? 9 : 14}
-                fill="#0b111f"
-                stroke={selected ? "white" : stroke}
+                fill="var(--panel)"
+                stroke={selected ? "var(--ink)" : stroke}
                 strokeWidth={selected ? 3 : 1.5}
               />
               <circle
@@ -363,7 +548,7 @@ function Diagram({
                 opacity={Math.min(1, Math.abs(n.v))}
               />
               {n.l === 0 && (
-                <text x="-25" y="4" fill="#acbbcc">
+                <text x="-25" y="4" fill="var(--secondary)">
                   {n.i ? "y" : "x"}
                 </text>
               )}
@@ -386,7 +571,9 @@ export function Training({ active }: { active: boolean }) {
   );
   const [welcome, greet] = useState(true);
   const [, refresh] = useState(0);
-  const [mode, setMode] = useState<"idle" | "train" | "play">("idle");
+  const [mode, setMode] = useState<"idle" | "train" | "play" | "pausedReplay">(
+    "idle",
+  );
   const [speed, setSpeed] = useState(1);
   const [rate, setRate] = useState(settings.rate);
   const [unit, inspect] = useState<Unit | null>(null);
@@ -395,7 +582,36 @@ export function Training({ active }: { active: boolean }) {
     null,
   );
   const [notice, notify] = useState("");
+  const [expanded, expand] = useState(false);
+  const [undo, remember] = useState<null | {
+    run: Run;
+    rate: number;
+    unit: Unit | null;
+    bookmark: typeof bookmark;
+    welcome: boolean;
+  }>(null);
+  useEffect(() => {
+    if (!expanded || !active) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+        expand(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [expanded, active]);
+  function undoReset() {
+    if (!undo) return;
+    replaceRun(undo.run, undo.rate);
+    save(undo.bookmark);
+    inspect(undo.unit);
+    greet(undo.welcome);
+    remember(null);
+  }
+  const [rollover, at] = useState<number | null>(null);
+
   function replaceRun(r: Run, lr: number) {
+    remember(null);
+    at(null);
     setPanel(null);
     setMode("idle");
     greet(false);
@@ -429,6 +645,8 @@ export function Training({ active }: { active: boolean }) {
   );
   const update = () => refresh((n) => n + 1);
   function restart(patch: Partial<Config> = {}) {
+    at(null);
+    remember({ run, rate, unit, bookmark, welcome });
     notify("");
     greet(false);
     setMode("idle");
@@ -452,10 +670,11 @@ export function Training({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active) {
       setPanel(null);
+      expand(false);
       setMode("idle");
       return;
     }
-    if (mode === "idle") return;
+    if (mode === "idle" || mode === "pausedReplay") return;
     const t = setInterval(() => {
       if (mode === "train") train(run, speed, rate);
       else {
@@ -483,80 +702,91 @@ export function Training({ active }: { active: boolean }) {
     jump(run.history.length - 1);
     setRate(bookmark.rate);
   }
-  const playing = mode !== "idle";
+  const playing = mode === "play" || mode === "train";
   const loc = (100 * cursor) / (last || 1);
   const replay = () => {
     if (cursor === last) jump(0);
     setMode("play");
   };
   return (
-    <main className="wrap experiment">
+    <main
+      className={"wrap experiment trainingLab" + (expanded ? " wideMap" : "")}
+    >
       <div className="intro">
         <div>
-          <div className="eyebrow">
-            <i />
-            SUPERVISED LEARNING
-          </div>
           <h1>Training lab</h1>
-          <p>
-            Teach a network to separate two classes. Rewind to see how it
-            learned.
-          </p>
+          <p>{instructions[config.shape]}</p>
         </div>
-        <div className="training-buttons">
-          <div className="toolrow">
-            {tools.map(({ id, Icon, title }) => (
-              <button
-                key={id}
-                onClick={() => {
-                  setMode("idle");
-                  setPanel(id);
-                }}
-              >
-                <Icon />
-                {title}
-              </button>
-            ))}
-          </div>
-          <div className="commands">
+        <div className="commands">
+          <button
+            className="shelfButton"
+            aria-label="Saved runs"
+            title="Saved runs"
+            onClick={() => {
+              setMode("idle");
+              setPanel("archive");
+            }}
+          >
+            <FolderOpen />
+            <span>Saved runs</span>
+          </button>
+          {undo ? (
             <button
-              aria-label="Reset training"
-              title="Reset training"
-              onClick={() => restart()}
+              onClick={undoReset}
+              title="Undo last model change"
+              aria-label="Undo model change"
             >
-              <RotateCcw />
-              Reset
+              <Undo2 />
+              <span className="undoWord">Undo</span>
             </button>
-            <button disabled={cursor === maxEpoch} onClick={step}>
-              <StepForward />
-              Step
-            </button>
-            <button
-              className="primary"
-              disabled={!playing && cursor === maxEpoch}
-              onClick={() =>
-                welcome ? replay() : setMode(playing ? "idle" : "train")
-              }
-            >
-              {playing ? (
-                <>
-                  <Pause />
-                  Pause
-                </>
-              ) : (
-                <>
-                  <Play />
-                  {welcome
-                    ? "Watch training"
+          ) : null}
+          <button
+            aria-label="Reset training"
+            title="Reset training"
+            onClick={() => restart()}
+          >
+            <RotateCcw />
+            <span className="resetWord">Reset</span>
+          </button>
+          <button disabled={cursor === maxEpoch} onClick={step}>
+            <StepForward />
+            Step
+          </button>
+          <button
+            className="primary"
+            disabled={!playing && cursor === maxEpoch}
+            onClick={() =>
+              welcome || mode === "pausedReplay"
+                ? replay()
+                : setMode(
+                    mode === "play"
+                      ? "pausedReplay"
+                      : playing
+                        ? "idle"
+                        : "train",
+                  )
+            }
+          >
+            {playing ? (
+              <>
+                <Pause />
+                Pause
+              </>
+            ) : (
+              <>
+                <Play />
+                {welcome
+                  ? "Watch training"
+                  : mode === "pausedReplay"
+                    ? "Resume replay"
                     : cursor === 0
                       ? "Train"
                       : cursor === maxEpoch
                         ? "Trained"
                         : "Continue training"}
-                </>
-              )}
-            </button>
-          </div>
+              </>
+            )}
+          </button>
         </div>
       </div>
       {notice && (
@@ -588,7 +818,8 @@ export function Training({ active }: { active: boolean }) {
         />
       )}
       <div className="labgrid">
-        <div className="mapBox">
+        <section className="dataChoices">
+          <h2>Dataset</h2>
           <div className="patterns" role="group" aria-label="Training dataset">
             {presets.map((shape) => (
               <button
@@ -598,14 +829,19 @@ export function Training({ active }: { active: boolean }) {
                   if (config.shape !== shape) restart({ shape });
                 }}
               >
-                <svg width="24" height="22" viewBox="-1.1 -1.1 2.2 2.2">
-                  {dataset(shape, 42, 32).map((p, i) => (
+                <svg
+                  width="46"
+                  height="38"
+                  aria-hidden="true"
+                  viewBox="-1.05 -1.05 2.1 2.1"
+                >
+                  {dataset(shape, config.seed, 44).map((p, i) => (
                     <circle
                       key={i}
                       cx={p.x}
                       cy={-p.y}
-                      r=".086"
-                      fill={color(p.label)}
+                      r=".071"
+                      fill={tone(p.label ? -1 : 1)}
                     />
                   ))}
                 </svg>
@@ -613,21 +849,20 @@ export function Training({ active }: { active: boolean }) {
               </button>
             ))}
           </div>
-          <Field
-            run={run}
-            f={f}
-            unit={unit}
-            probe={probe}
-            setProbe={setProbe}
-            inspect={inspect}
-          />
-        </div>
+        </section>
+        <Field
+          expanded={expanded}
+          onExpand={() => expand(!expanded)}
+          run={run}
+          f={f}
+          unit={unit}
+          probe={probe}
+          setProbe={setProbe}
+          inspect={inspect}
+        />
         <section className="builder">
           <div className="panelHead">
-            <h2>
-              <Layers />
-              Network builder
-            </h2>
+            <h2>Network builder</h2>
             <small>{f.w.length} parameters</small>
           </div>
           <div className="diagram">
@@ -639,16 +874,50 @@ export function Training({ active }: { active: boolean }) {
               probe={probe}
             />
             <div className="weights">
-              <span>+ weight</span>
-              <span>− weight</span>
+              <span>Positive</span>
+              <span>Negative</span>
               <span>
-                {unit
-                  ? unitName(unit)
-                  : widths.length
-                    ? "Select a neuron"
-                    : "Linear model"}
+                {widths.length ? (
+                  <select
+                    aria-label="Inspect neuron"
+                    value={unit ? unit.layer + "-" + unit.index : ""}
+                    onChange={(e) => {
+                      const [layer, index] = e.target.value
+                        .split("-")
+                        .map(Number);
+                      inspect(layer ? { layer, index } : null);
+                    }}
+                  >
+                    <option value="">Select a neuron</option>
+                    {widths.map((n, l) => (
+                      <optgroup key={l} label={"Layer " + (l + 1)}>
+                        {Array.from({ length: n }, (_, j) => (
+                          <option key={j} value={l + 1 + "-" + j}>
+                            {unitName({ layer: l + 1, index: j })}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                ) : (
+                  "Linear model"
+                )}
               </span>
             </div>
+            {unit && (
+              <button
+                className="toMap"
+                onClick={() => {
+                  const map = document.querySelector<HTMLCanvasElement>(
+                    ".trainingLab .field canvas",
+                  );
+                  map?.focus({ preventScroll: true });
+                  map?.scrollIntoView({ block: "center" });
+                }}
+              >
+                Show feature map ↑
+              </button>
+            )}
           </div>
           <div className="controls">
             <div className="adjust">
@@ -729,128 +998,187 @@ export function Training({ active }: { active: boolean }) {
                 </select>
               </label>
             </div>
-            <small>Changing data or architecture restarts training.</small>
+            <div className="insightRow">
+              <small>Changing the model restarts training.</small>
+              <button
+                onClick={() => {
+                  setMode("idle");
+                  setPanel("gradient");
+                }}
+              >
+                <Microscope size={16} />
+                Trace gradient
+              </button>
+            </div>
           </div>
         </section>
-      </div>
-      <section className="timeline">
-        <div className="timehead">
-          <h2>
-            <ChartSpline />
-            Training history
-          </h2>
-          <div className="numbers">
-            <div>
-              <small>Epoch</small>
-              <b>
-                {cursor} <small>/ {last}</small>
-              </b>
+        <section className="timeline" aria-label="Training history">
+          <div className="timehead">
+            <div className="numbers">
+              <div>
+                <small>Epoch</small>
+                <b>
+                  {cursor} <small>/ {last}</small>
+                </b>
+              </div>
+              <div>
+                <small>Loss</small>
+                <b>{f.loss.toFixed(4)}</b>
+              </div>
+              <div>
+                <small>Training</small>
+                <b>{pct(f.accuracy)}</b>
+              </div>
+              <div>
+                <small>Validation</small>
+                <b>{pct(validation)}</b>
+              </div>
             </div>
-            <div>
-              <small>Loss</small>
-              <b>{f.loss.toFixed(4)}</b>
-            </div>
-            <div>
-              <small>Train</small>
-              <b>{pct(f.accuracy)}</b>
-            </div>
-            <div>
-              <small>Validation</small>
-              <b>{pct(validation)}</b>
-            </div>
+            <button
+              className="compareButton"
+              onClick={() => {
+                setMode("idle");
+                setPanel("compare");
+              }}
+            >
+              <Columns2 size={15} />
+              Compare
+            </button>
           </div>
-        </div>
-        <div className="scrub">
-          <svg
-            viewBox="0 0 1000 60"
-            preserveAspectRatio="none"
-            aria-label="Training loss by epoch"
-          >
-            <defs>
-              <linearGradient id="loss" x2="0" y2="1">
-                <stop stopColor="#67e6fa" stopOpacity=".28" />
-                <stop offset="1" stopColor="#67e6fa" stopOpacity=".01" />
-              </linearGradient>
-            </defs>
-            {last > 0 && (
-              <>
-                <polygon
-                  points={"0,60 " + points + " 1000,60"}
-                  fill="url(#loss)"
-                />
-                <polyline
-                  points={points}
-                  stroke="var(--cyan)"
-                  fill="none"
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </>
-            )}
-            <rect
-              x={loc * 10}
-              width={1000 - loc * 10}
-              height="60"
-              fill="#0b0e16aa"
-            />
-          </svg>
-          <div style={{ left: loc + "%" }} />
-          <input
-            aria-label="Training epoch"
-            type="range"
-            min={0}
-            max={last}
-            value={cursor}
-            onChange={(e) => jump(Number(e.target.value))}
-          />
-        </div>
-        <div className="playback">
-          <button disabled={!last} onClick={replay}>
-            <SkipBack /> {cursor === last ? "Replay" : "Play history"}
-          </button>
-          <button
-            disabled={!cursor}
-            aria-label="Previous epoch"
-            onClick={() => jump(cursor - 1)}
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            disabled={cursor === last}
-            aria-label="Next epoch"
-            onClick={() => jump(cursor + 1)}
-          >
-            <ChevronRight />
-          </button>
-          <button
-            aria-label="Cycle speed"
-            onClick={() => setSpeed(speed === 1 ? 4 : speed === 4 ? 10 : 1)}
-          >
-            <FastForward />
-            {speed}×
-          </button>
-          <button
-            onClick={() => {
-              setMode("idle");
-              save({ frames: history.slice(0, cursor + 1), rate });
+          <div
+            className="scrub"
+            onPointerMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              at(
+                Math.min(
+                  last,
+                  Math.max(
+                    0,
+                    Math.round(((e.clientX - r.left) * last) / r.width),
+                  ),
+                ),
+              );
+            }}
+            onPointerLeave={() => at(null)}
+            onPointerUp={(e) => {
+              if (e.pointerType !== "mouse") at(null);
             }}
           >
-            <Bookmark />
-            Checkpoint
-          </button>
-          <button disabled={!bookmark} onClick={restore}>
-            <RotateCcw /> Restore
-            {bookmark ? " " + (bookmark.frames.length - 1) : ""}
-          </button>
-        </div>
-        <small>
-          {cursor < last
-            ? "Training here replaces later epochs. Save a checkpoint to keep a branch."
-            : cursor === maxEpoch
-              ? "Reached 600 epochs. Rewind or reset to train again."
-              : "Drag the loss curve to rewind. A checkpoint stays in this tab until you reset."}
-        </small>
-      </section>
+            <svg
+              viewBox="0 0 1000 60"
+              preserveAspectRatio="none"
+              aria-label="Training loss by epoch"
+            >
+              <defs>
+                <linearGradient id="loss" x2="0" y2="1">
+                  <stop stopColor="var(--positive)" stopOpacity=".28" />
+                  <stop
+                    offset="1"
+                    stopColor="var(--positive)"
+                    stopOpacity=".01"
+                  />
+                </linearGradient>
+              </defs>
+              {last > 0 && (
+                <>
+                  <polygon
+                    points={"0,60 " + points + " 1000,60"}
+                    fill="url(#loss)"
+                  />
+                  <polyline
+                    points={points}
+                    stroke="var(--positive)"
+                    fill="none"
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </>
+              )}
+              <rect
+                x={loc * 10}
+                width={1000 - loc * 10}
+                height="60"
+                fill="var(--fade)"
+              />
+            </svg>
+            <div style={{ left: loc + "%" }} />
+            {rollover !== null && history[rollover] && (
+              <output
+                className="lossTip"
+                style={{
+                  left:
+                    "clamp(91px," +
+                    (100 * rollover) / (last || 1) +
+                    "%,100% - 91px)",
+                }}
+              >
+                Epoch {rollover} · Loss {history[rollover].loss.toFixed(4)}
+              </output>
+            )}
+            <input
+              aria-valuetext={"Epoch " + cursor + ", loss " + f.loss.toFixed(4)}
+              aria-label="Training epoch"
+              type="range"
+              min={0}
+              max={last}
+              value={cursor}
+              onChange={(e) => jump(Number(e.target.value))}
+            />
+          </div>
+          <div className="playback">
+            <div className="transport">
+              <button disabled={!last} onClick={replay}>
+                <SkipBack /> {cursor === last ? "Replay" : "Play history"}
+              </button>
+              <button
+                disabled={!cursor}
+                aria-label="Previous epoch"
+                onClick={() => jump(cursor - 1)}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                disabled={cursor === last}
+                aria-label="Next epoch"
+                onClick={() => jump(cursor + 1)}
+              >
+                <ChevronRight />
+              </button>
+              <button
+                aria-label="Cycle speed"
+                onClick={() => setSpeed(speed === 1 ? 4 : speed === 4 ? 10 : 1)}
+              >
+                <FastForward />
+                {speed}×
+              </button>
+            </div>
+            <div className="checkpoints">
+              <button
+                onClick={() => {
+                  setMode("idle");
+                  save({ frames: history.slice(0, cursor + 1), rate });
+                }}
+              >
+                <Bookmark />
+                Checkpoint
+              </button>
+              <button disabled={!bookmark} onClick={restore}>
+                <RotateCcw /> Restore
+                {bookmark ? " " + (bookmark.frames.length - 1) : ""}
+              </button>
+            </div>
+          </div>
+          <small>
+            {cursor < last
+              ? "Training here replaces later epochs. Save a checkpoint to keep a branch."
+              : cursor === maxEpoch
+                ? "Reached 600 epochs. Rewind or reset to train again."
+                : !last
+                  ? "Start training to record the loss curve."
+                  : "Drag the loss curve to rewind. Save a checkpoint before changing the learning rate."}
+          </small>
+        </section>
+      </div>
       <footer>
         <span>128 training points · 256 validation points</span>
         <span>Adam · Seed {config.seed}</span>

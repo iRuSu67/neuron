@@ -7,10 +7,9 @@ import {
   ArrowLeft,
   BookOpen,
   Box,
-  GitBranch,
-  GraduationCap,
-  Route,
-  PenTool,
+  Moon,
+  Sun,
+  ArrowUpRight,
   CircleHelp,
   Pause,
   Play,
@@ -32,6 +31,9 @@ import "./style.css";
 import "./lab.css";
 import { Academy } from "./studio/Academy";
 import "./studio/studio.css";
+import "./workbench.css";
+import { Arena } from "./arena/Arena";
+import { Brain } from "./brain/Brain";
 
 const root = createRoot(document.getElementById("root")!);
 const model = await loadModel().catch(() => null);
@@ -44,10 +46,12 @@ if (!model)
 else root.render(<Lab />);
 
 const routes = [
-  { id: "training", title: "Training lab", Icon: GitBranch },
-  { id: "digits", title: "Digit lab", Icon: PenTool },
-  { id: "circuit", title: "Evolution", Icon: Route },
-  { id: "academy", title: "Academy", Icon: GraduationCap },
+  { id: "training", title: "Training lab", short: "Train" },
+  { id: "brain", title: "Neural atlas", short: "Atlas" },
+  { id: "digits", title: "Digit lab", short: "Digits" },
+  { id: "circuit", title: "Evolution", short: "Cars" },
+  { id: "arena", title: "Arena", short: "Arena" },
+  { id: "academy", title: "Academy", short: "Learn" },
 ];
 function route() {
   if (location.hash.startsWith("#training/run/"))
@@ -55,6 +59,22 @@ function route() {
   return routes.find((r) => location.hash === "#" + r.id) ?? routes[0];
 }
 function Lab() {
+  const [night, setNight] = useState(() => {
+    try {
+      return localStorage.getItem("neuron.theme") === "night";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = night ? "night" : "day";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", night ? "#171819" : "#f6f6f3");
+    try {
+      localStorage.setItem("neuron.theme", night ? "night" : "day");
+    } catch {}
+  }, [night]);
   const [current, navigate] = useState(route);
   const view = current.id;
   const guide = useRef<HTMLDialogElement>(null);
@@ -75,60 +95,66 @@ function Lab() {
     <>
       <header className="lab-header">
         <div className="nav wrap">
-          <div className="brand">
-            <svg
-              width="36"
-              height="36"
-              viewBox="-20 -20 40 40"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            >
-              {[0, 45, 90, 135].map((d) => (
-                <ellipse
-                  key={d}
-                  rx="7.2"
-                  ry="18"
-                  transform={"rotate(" + d + ")"}
+          <a href="#training" className="brand" aria-label="Neuron home">
+            <svg viewBox="0 0 44 38" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => (
+                <path
+                  key={i}
+                  d="M2 32 C6 32 6 6 11 6 S20 32 24 32 S29 6 32 6"
+                  transform={`translate(${i * 2.5} 0)`}
+                  stroke="currentColor"
+                  fill="none"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
                 />
               ))}
-              <circle r="3" fill="currentColor" />
             </svg>
-            NEURON
-          </div>
+            Neuron
+          </a>
           <nav aria-label="Experiments">
-            {routes.map(({ id, title, Icon }) => (
+            {routes.map(({ id, title, short }) => (
               <a
                 key={id}
+                aria-label={title}
                 href={"#" + id}
                 aria-current={view === id ? "page" : undefined}
               >
-                <Icon size={16} />
-                {title}
+                <span>{title}</span>
+                <span>{short}</span>
               </a>
             ))}
           </nav>
-          {guided ? (
-            <button
-              className="guide"
-              onClick={() => {
-                const d = guide.current!;
-                d.showModal();
-                d.scrollTop = 0;
-              }}
-            >
-              <BookOpen size={16} /> Field guide
-            </button>
-          ) : (
+          <div className="utilities">
+            {guided && (
+              <button
+                className="guide"
+                onClick={() => {
+                  const d = guide.current!;
+                  d.showModal();
+                  d.scrollTop = 0;
+                }}
+              >
+                <BookOpen size={17} /> Field guide
+              </button>
+            )}
             <a
-              className="guide repoLink"
+              className="sourceLink"
               href="https://github.com/iRuSu67/neuron"
               rel="noopener"
               target="_blank"
+              aria-label="View source on GitHub"
             >
-              GitHub ↗
+              GitHub <ArrowUpRight size={15} />
             </a>
-          )}
+            <button
+              className="themeToggle"
+              title={night ? "Light theme" : "Dark theme"}
+              aria-label={night ? "Use light theme" : "Use dark theme"}
+              onClick={() => setNight(!night)}
+            >
+              {night ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
         </div>
       </header>
       {guided && view !== "digits" && (
@@ -145,16 +171,19 @@ function Lab() {
               <h2 id="topic">How a network learns</h2>
               <p>
                 The opening spiral has already trained for 80 epochs in this
-                browser. Press Replay to see those steps again or Reset to start
-                at zero.
+                browser. Choose Watch training to see those steps again or Reset
+                to start at zero.
               </p>
               <h3>Read the map</h3>
               <p>
                 Blue circles and orange squares are examples. The background
                 shows the model’s prediction across the plane. In 3D, taller
                 regions favor B and lower ones favor A. Height scales the raw
-                output (logit) so sharp transitions fit on screen. Drag to
-                orbit. Switch to 2D and tap the map to test a point. Select a
+                output (logit) so sharp transitions fit on screen. Drag or use
+                the rotation buttons to orbit. Expand the map for a closer look.
+                Press Escape to return. Tap a marker in 3D to see its class and
+                prediction. Use the up and down arrows to inspect the samples.
+                Switch to 2D and tap anywhere to test a new point. Select a
                 hidden unit to see where it fires.
               </p>
               <h3>Try a straight line</h3>
@@ -175,8 +204,10 @@ function Lab() {
               <p>
                 Save a checkpoint, drag the history to an early epoch, change
                 the learning rate and train again. Restore returns to your saved
-                branch. A checkpoint is temporary. Use Saved runs to keep the
-                full history on this device or export a portable JSON file.
+                branch. A checkpoint is temporary. Use Undo to recover the
+                previous model after a reset or dataset change. Use Saved runs
+                to keep the full history on this device or export a portable
+                JSON file.
               </p>
               <h3>Inspect one update</h3>
               <p>
@@ -221,6 +252,8 @@ function Lab() {
           </details>
         </dialog>
       )}
+      <Brain active={view === "brain"} />
+      <Arena active={view === "arena"} />
       {view === "academy" && <Academy model={model!} />}
       <div hidden={view !== "training"}>
         <Training active={view === "training"} />
@@ -266,6 +299,12 @@ function Digits({
       ((e.clientY - r.top) * 12) / r.height,
     ].map((n) => Math.min(12, Math.max(0, n)));
   };
+  const paired = muted.includes(32) && muted.includes(47);
+  const togglePair = () => {
+    const others = muted.filter((n) => n !== 32 && n !== 47);
+    mute(paired ? others : [...others, 32, 47]);
+    select(47);
+  };
   const demo = () => {
     setSample(7);
     setInk(examples[7]);
@@ -292,22 +331,35 @@ function Digits({
   }, [ink]);
   return (
     <>
-      <main className="wrap">
+      <main className="wrap digitsLab">
         <div className="intro">
           <div>
-            <div className="eyebrow">
-              <i /> INFERENCE
-            </div>
             <h1>Digit recognition</h1>
-            <p>Draw a digit and follow its signal through the network.</p>
+            <p>
+              {paired
+                ? "Units 01 and 16 in Hidden 2 are silent."
+                : "Draw a digit and follow its signal through the network."}
+            </p>
           </div>
-          <button
-            className="reset"
-            aria-label="Reset experiment"
-            onClick={reset}
-          >
-            <RotateCcw size={15} /> Reset experiment
-          </button>
+          <div className="commands">
+            <button
+              className="reset"
+              aria-label="Reset experiment"
+              onClick={reset}
+            >
+              <RotateCcw size={15} /> Reset experiment
+            </button>
+
+            <button
+              className="primary"
+              onClick={togglePair}
+              disabled={blank && !paired}
+              title="Toggle units 01 and 16 in Hidden 2"
+            >
+              <Power size={16} />
+              {paired ? "Restore pair" : "Mute two neurons"}
+            </button>
+          </div>
         </div>
         <div className="workspace">
           <section className="visual">
@@ -321,6 +373,22 @@ function Digits({
                 {blank ? "Idle" : "Live"}
               </span>
               <div className="actions">
+                <button
+                  aria-label="Rotate network left"
+                  title="Rotate left"
+                  disabled={yaw <= -0.55}
+                  onClick={() => rotate(Math.max(-0.55, yaw - 0.2))}
+                >
+                  <ArrowLeft />
+                </button>
+                <button
+                  aria-label="Rotate network right"
+                  title="Rotate right"
+                  disabled={yaw >= 0.45}
+                  onClick={() => rotate(Math.min(0.45, yaw + 0.2))}
+                >
+                  <ArrowRight />
+                </button>
                 <button
                   title={
                     playing ? "Pause signal animation" : "Play signal animation"

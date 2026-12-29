@@ -59,7 +59,8 @@ export function Microscope({
                       <td>{w.toFixed(3)}</td>
                       <td
                         style={{
-                          color: product < 0 ? "#c4a3ff" : "var(--cyan)",
+                          color:
+                            product < 0 ? "var(--negative)" : "var(--cyan)",
                         }}
                       >
                         {product.toFixed(3)}

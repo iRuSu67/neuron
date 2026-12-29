@@ -1,0 +1,1042 @@
+/* Workspace order keeps the data directly above its model, and the history
+   immediately below the surface it controls. */
+.labgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 29vw, 423px);
+  grid-template-areas: "map data" "map model" "time model";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px 20px;
+}
+.commands .shelfButton {
+  background: none;
+  border-color: transparent;
+  margin-right: 8px;
+  color: var(--secondary);
+}
+.shelfButton svg {
+  width: 18px;
+  height: 18px;
+}
+.trainingLab .commands .primary {
+  min-width: 168px;
+}
+.dataChoices {
+  grid-area: data;
+  padding: 18px 20px 17px;
+}
+.patterns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 13px;
+}
+.patterns button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-color: transparent;
+  background: var(--tile);
+  padding: 8px 0 9px;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 12px;
+}
+.patterns button[aria-pressed="true"] {
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 0.5px var(--accent);
+  color: var(--ink);
+}
+.builder {
+  grid-area: model;
+  display: flex;
+  flex-direction: column;
+}
+.builder .panelHead {
+  min-height: 51px;
+}
+.builder .panelHead small {
+  font-size: 11px;
+}
+.diagram {
+  padding: 4px 20px 15px;
+  border-bottom: 1px solid var(--line);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.graph {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.graph svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+  max-height: 205px;
+  min-height: 149px;
+  font: 14px Mono;
+}
+.graph g[role="button"] {
+  cursor: pointer;
+}
+.graph g:hover[role="button"] circle:first-of-type,
+.graph g:focus-visible circle:first-of-type {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+.weights {
+  gap: 15px;
+  font-size: 10.5px;
+  letter-spacing: -0.2px;
+  color: var(--soft);
+  margin-top: 12px;
+}
+.weights span:not(:last-child):before {
+  width: 11px;
+  height: 2px;
+  vertical-align: middle;
+  border-radius: 0;
+  margin-right: 5px;
+}
+
+.weights span:nth-child(2):before {
+  background: var(--negative);
+}
+.weights span:last-child {
+  margin-left: auto;
+}
+.weights select {
+  font: 11px/1.3 Manrope;
+  font-weight: 650;
+  min-height: 31px;
+  letter-spacing: -0.1px;
+  padding: 4px 3px;
+  border: none;
+  color: var(--secondary);
+  background: var(--tile);
+}
+.toMap {
+  display: none;
+}
+@media (max-width: 800px) {
+  .toMap {
+    display: flex;
+    margin-top: 6px;
+    min-height: 36px;
+  }
+}
+
+.controls {
+  padding: 14px 20px 15px;
+  font-size: 13px;
+}
+.adjust {
+  min-height: 39px;
+}
+.adjust label {
+  color: var(--secondary);
+}
+.adjust small {
+  font: inherit;
+}
+.stepper {
+  min-width: 109px;
+  justify-content: space-between;
+  font: 13px Mono;
+  gap: 5px;
+}
+.stepper button {
+  padding: 0;
+  min-height: 30px;
+  min-width: 33px;
+  border-radius: 6px;
+}
+.selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.selects label {
+  display: grid;
+  gap: 6px;
+  color: var(--secondary);
+  font-weight: 550;
+}
+select {
+  color: var(--ink);
+  font: 13px Mono;
+  padding: 8px 10px;
+  min-height: 38px;
+}
+.insightRow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 15px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.insightRow button {
+  white-space: nowrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.insightRow small,
+.trainingLab .timeline > small {
+  font: 12px/1.45 Manrope;
+}
+.insightRow small {
+  margin-right: auto;
+  max-width: 185px;
+}
+/* A single plotting surface. The legend, projection and camera stay
+   in the same locations through camera changes and feature inspection. */
+.field,
+.splitScene {
+  --cyan: #6bd9ff;
+  --orange: #ff976b;
+  --focus: #95e6ff;
+  background: #11161e;
+}
+.field {
+  grid-area: map;
+  position: relative;
+  min-width: 0;
+  min-height: clamp(446px, 50vh, 575px);
+  border: 0;
+  color: #fafbfd;
+  isolation: isolate;
+}
+.field canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.field canvas:focus-visible {
+  outline-offset: -5px;
+}
+.field canvas.surface,
+.splitScene canvas {
+  background:
+    radial-gradient(ellipse at 49% 47%, #192534, transparent 68%), #10151e;
+  cursor: grab;
+}
+.field canvas.surface:active {
+  cursor: grabbing;
+}
+.plotHeader,
+.probe {
+  position: absolute;
+  display: flex;
+  justify-content: space-between;
+  left: 0;
+  right: 0;
+  padding: 0 22px;
+  z-index: 1;
+  pointer-events: none;
+  gap: 9px;
+}
+.plotHeader {
+  top: 19px;
+  align-items: flex-start;
+}
+.field button {
+  pointer-events: auto;
+  color: #f2f6fc;
+}
+.field button:hover:enabled {
+  background: #394253;
+}
+.mapTitle {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 36px;
+}
+.mapTitle h2 {
+  letter-spacing: -0.35px;
+  font-size: 17px;
+  color: white;
+}
+.mapTitle .legend {
+  font-size: 11px;
+  gap: 14px;
+  color: #c5cfdc;
+}
+.mapTitle .legend span:before {
+  width: 8px;
+  height: 8px;
+}
+.viewTools,
+.orbitTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.viewTools .trackchoices {
+  border-radius: 7px;
+  border: 1px solid #ffffff27;
+  padding: 2px;
+  gap: 2px;
+  background: #0e131acc;
+}
+.viewTools .trackchoices button {
+  min-height: 30px;
+  min-width: 40px;
+  padding: 0;
+  font: 13px Mono;
+  letter-spacing: -0.1px;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  color: #d4dbe2;
+}
+.viewTools .trackchoices button[aria-pressed="true"] {
+  background: #f9f9fa;
+  color: #12181f;
+}
+.viewTools > button,
+.orbitTools button,
+.backMap {
+  border: 1px solid #ffffff25;
+  background: #1b222dd9;
+  padding: 0;
+  width: 36px;
+  min-height: 36px;
+}
+.field .backMap {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.probe {
+  bottom: 17px;
+  justify-content: flex-start;
+  color: #c0cad8;
+  font-size: 12px;
+}
+.orbitTools {
+  gap: 5px;
+  margin-right: 3px;
+}
+.probe .resetAngle {
+  padding: 6px;
+  border: none;
+  background: none;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #e9f1ff;
+}
+.resetAngle:disabled {
+  visibility: hidden;
+}
+.probe b {
+  font: 11px Mono;
+  color: #b2bdcd;
+  margin-left: auto;
+}
+/* Timeline */
+.trainingLab .timeline {
+  grid-area: time;
+  min-width: 0;
+  padding: 18px 21px 15px;
+}
+.numbers {
+  gap: clamp(22px, 3.7vw, 60px);
+}
+.numbers small {
+  font: 550 12px Manrope;
+  color: var(--soft);
+  display: block;
+}
+.numbers b {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 3px;
+  font: 600 clamp(22px, 1.95vw, 30px) Space;
+  letter-spacing: -1.35px;
+  font-variant-numeric: tabular-nums;
+}
+.numbers b small {
+  font: 14px Mono;
+  letter-spacing: -0.7px;
+}
+.numbers > div:last-child b {
+  color: var(--positive);
+}
+.compareButton {
+  font-size: 12px;
+  min-height: 35px;
+}
+.scrub {
+  position: relative;
+  margin: 13px 5px 0;
+  height: 45px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--line) 0 1px,
+    transparent 1px 5%
+  );
+  border-bottom: 1px solid var(--edge);
+}
+.scrub svg,
+.scrub input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.scrub div {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: var(--positive);
+}
+.scrub div:before {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--panel);
+  border-radius: 50%;
+  background: var(--positive);
+}
+.scrub input {
+  opacity: 0;
+  cursor: ew-resize;
+}
+.scrub:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.lossTip {
+  position: absolute;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--panel);
+  font: 11px Mono;
+  transform: translateX(-50%);
+  border-radius: 5px;
+  padding: 6px 9px;
+  top: -22px;
+  pointer-events: none;
+}
+.transport,
+.checkpoints {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.trainingLab .playback {
+  margin: 16px 0 9px;
+  flex-wrap: wrap;
+}
+.checkpoints {
+  margin-left: auto;
+}
+.trainingLab .playback button {
+  font-size: 12px;
+  min-height: 34px;
+}
+.trainingLab .transport button:is(:nth-child(2), :nth-child(3)) {
+  padding: 7px;
+  min-width: 34px;
+}
+.trainingLab .checkpoints button {
+  padding-inline: 8px;
+  background: none;
+  border-color: transparent;
+}
+.trainingLab .checkpoints button:enabled:hover {
+  background: var(--hover);
+}
+.trainingLab .timeline > small {
+  display: block;
+}
+.wideMap .labgrid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "map" "time";
+  grid-template-rows: auto auto;
+}
+.wideMap .builder,
+.wideMap .dataChoices {
+  display: none;
+}
+.wideMap .field {
+  min-height: clamp(430px, 55vw, 75vh);
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  .trainingLab .intro {
+    margin: 19px 0;
+  }
+  .dataChoices {
+    padding-block: 13px;
+  }
+  .patterns {
+    margin-top: 8px;
+  }
+  .patterns button {
+    padding-block: 6px;
+    gap: 3px;
+  }
+  .controls {
+    padding-block: 11px;
+  }
+  .adjust {
+    min-height: 35px;
+  }
+  .builder .panelHead {
+    min-height: 44px;
+  }
+  .graph svg {
+    max-height: 152px;
+  }
+  .trainingLab .timeline {
+    padding-block: 13px;
+  }
+  .field {
+    min-height: 395px;
+  }
+  .diagram {
+    padding-block: 0 12px;
+  }
+  .weights {
+    margin-top: 7px;
+  }
+  .insightRow {
+    padding-top: 11px;
+    margin-top: 10px;
+  }
+  .trainingLab .scrub {
+    height: 36px;
+  }
+}
+@media (max-width: 1100px) {
+  .labgrid {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 336px;
+  }
+  .dataChoices,
+  .builder .panelHead,
+  .controls,
+  .diagram {
+    padding-inline: 15px;
+  }
+  .weights {
+    gap: 10px;
+    font-size: 10px;
+  }
+  .trainingLab .commands button {
+    padding-inline: 10px;
+  }
+  .commands .shelfButton {
+    margin-right: 0;
+  }
+  .numbers {
+    gap: 22px;
+  }
+  .trainingLab .playback button {
+    padding-inline: 8px;
+  }
+  .trainingLab .timeline {
+    padding-inline: 15px;
+  }
+  .plotHeader,
+  .probe {
+    padding-inline: 16px;
+  }
+  .mapTitle {
+    gap: 14px;
+  }
+  .mapTitle .legend {
+    gap: 10px;
+  }
+  .insightRow {
+    gap: 10px;
+  }
+}
+@media (max-width: 975px) {
+  .commands .shelfButton span,
+  .commands:has([aria-label="Undo model change"]) .resetWord {
+    display: none;
+  }
+  .commands .shelfButton {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+  }
+  .trainingLab .commands .primary {
+    min-width: 142px;
+  }
+  .mapTitle {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .numbers {
+    gap: 14px;
+  }
+  .numbers b {
+    font-size: 20px;
+  }
+  .trainingLab .playback button {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .checkpoints {
+    margin-left: auto;
+  }
+  .trainingLab .timeline {
+    position: relative;
+  }
+  .compareButton {
+    padding: 6px 8px;
+  }
+  .compareButton svg {
+    display: none;
+  }
+  .timehead {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .probe .resetAngle {
+    font-size: 11px;
+  }
+}
+@media (max-width: 800px) {
+  .labgrid {
+    display: grid;
+    grid-template-areas: "data" "map" "time" "model";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    gap: 12px;
+  }
+  .trainingLab .intro {
+    margin-bottom: 12px;
+  }
+  .dataChoices {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+  .dataChoices h2 {
+    font-size: 15px;
+  }
+  .patterns {
+    margin: 0;
+    flex: 1;
+  }
+  .patterns button {
+    flex-direction: row;
+    gap: 7px;
+    font-size: 12px;
+    padding: 7px 4px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+  }
+  .patterns svg {
+    width: 28px;
+    height: 28px;
+  }
+  .field {
+    min-height: clamp(305px, 68vw, 440px);
+  }
+  .wideMap .field {
+    min-height: 60svh;
+  }
+  .builder {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .builder .panelHead {
+    grid-column: 1/-1;
+  }
+  .diagram {
+    padding-top: 0;
+    border: 0;
+  }
+  .controls {
+    padding-top: 0;
+  }
+  .trainingLab .timeline {
+    padding: 15px;
+  }
+  .numbers {
+    gap: clamp(24px, 6.3vw, 60px);
+  }
+  .numbers b {
+    font-size: 24px;
+  }
+  .checkpoints {
+    margin-left: auto;
+  }
+  .trainingLab .playback button {
+    min-height: 38px;
+  }
+  .trainingLab .commands .primary {
+    min-width: 0;
+  }
+  .commands .shelfButton {
+    min-width: 40px;
+  }
+  .insightRow {
+    gap: 5px;
+  }
+  .insightRow small {
+    font-size: 11px;
+  }
+  .scrub {
+    height: 38px;
+  }
+}
+@media (max-width: 620px) {
+  .builder {
+    display: flex;
+  }
+  .dataChoices h2 {
+    display: none;
+  }
+  .patterns {
+    gap: 6px;
+  }
+  .patterns button {
+    gap: 3px;
+    font-size: 11.5px;
+    padding-inline: 1px;
+  }
+  .patterns svg {
+    width: 21px;
+    height: 22px;
+  }
+  .plotHeader {
+    top: 14px;
+  }
+  .plotHeader,
+  .probe {
+    padding-inline: 13px;
+  }
+  .mapTitle h2 {
+    font-size: 16px;
+  }
+  .mapTitle .legend {
+    font-size: 10px;
+  }
+  .viewTools {
+    gap: 6px;
+  }
+  .viewTools .trackchoices button {
+    min-width: 32px;
+  }
+  .probe {
+    bottom: 13px;
+    gap: 7px;
+    font-size: 11px;
+  }
+  .probe b {
+    font-size: 10px;
+  }
+  .probe .resetAngle {
+    font-size: 0;
+    position: absolute;
+    left: 100px;
+  }
+  .probe .resetAngle:not(:disabled) {
+    background: #171f2b;
+    font-size: 11px;
+    min-width: 78px;
+    left: 95px;
+  }
+  .probe:has(.resetAngle:enabled) span {
+    visibility: hidden;
+  }
+  .orbitTools {
+    gap: 5px;
+  }
+  .numbers {
+    width: 100%;
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .numbers small {
+    font-size: 11px;
+  }
+  .numbers b {
+    font-size: 21px;
+    letter-spacing: -1px;
+  }
+  .numbers b small {
+    font: 11px Mono;
+  }
+  .trainingLab .playback {
+    gap: 5px;
+    margin: 13px 0 8px;
+    padding-right: 0;
+  }
+  .checkpoints {
+    margin-left: auto;
+  }
+
+  .trainingLab .timeline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "meter meter" "plot plot" "buttons compare" "book book" "desc desc";
+    gap: 8px 4px;
+  }
+  .trainingLab .timehead,
+  .trainingLab .playback {
+    display: contents;
+  }
+  .numbers {
+    grid-area: meter;
+  }
+  .scrub {
+    grid-area: plot;
+    margin: 2px 4px 5px;
+  }
+  .transport {
+    grid-area: buttons;
+    gap: 4px;
+  }
+  .compareButton {
+    grid-area: compare;
+    min-height: 38px;
+  }
+  .trainingLab .checkpoints {
+    grid-area: book;
+    margin: 0;
+    justify-content: space-between;
+  }
+  .trainingLab .timeline > small {
+    grid-area: desc;
+  }
+  .trainingLab .checkpoints button {
+    margin-top: 1px;
+    min-height: 32px;
+  }
+
+  .trainingLab .transport button:nth-child(4) svg {
+    display: none;
+  }
+  .stepper button {
+    min-width: 40px;
+    min-height: 36px;
+  }
+  .adjust {
+    min-height: 44px;
+  }
+  .insightRow {
+    gap: 13px;
+  }
+  .insightRow small {
+    font-size: 12px;
+  }
+  .diagram {
+    padding: 2px 18px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .controls {
+    padding-top: 12px;
+  }
+  .weights {
+    font-size: 11px;
+  }
+}
+@media (max-width: 390px) {
+  .trainingLab .commands button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .insightRow small {
+    font-size: 11px;
+  }
+  .patterns button {
+    font-size: 11px;
+  }
+  .weights {
+    gap: 9px;
+    font-size: 10px;
+  }
+  .probe b {
+    font-size: 9px;
+  }
+  .numbers b {
+    font-size: 19px;
+  }
+  .numbers {
+    gap: 4px;
+  }
+  .numbers b small {
+    display: none;
+  }
+  .trainingLab .timeline {
+    padding: 12px;
+  }
+  .compareButton {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .trainingLab .playback button {
+    font-size: 11px;
+  }
+  .trainingLab .playback button:first-child {
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .patterns svg {
+    display: none;
+  }
+  .trainingLab .commands:has([aria-label="Undo model change"]) .resetWord {
+    display: none;
+  }
+  .trainingLab .commands button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .trainingLab .transport button:first-child svg {
+    display: none;
+  }
+  .numbers b {
+    font-size: 17px;
+  }
+  .compareButton {
+    font-size: 11px;
+  }
+}
+
+.field.flat canvas {
+  top: 68px;
+  height: calc(100% - 122px);
+}
+.field.flat .probe {
+  bottom: 0;
+  height: 54px;
+}
+.pointInfo {
+  pointer-events: none;
+}
+.pointInfo i,
+.pointInfo > div {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.pointInfo i {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0006;
+}
+.pointInfo > div {
+  transform: translate(-50%, calc(-100% - 16px));
+  background: #f6f7f9;
+  color: #101722;
+  padding: 10px 31px 10px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  box-shadow: 0 4px 16px #03081066;
+  white-space: nowrap;
+}
+.pointInfo > div.below {
+  transform: translate(-50%, 16px);
+}
+.pointInfo span {
+  display: block;
+  margin-top: 3px;
+  font: 11px Mono;
+}
+.field .pointInfo button {
+  position: absolute;
+  right: 5px;
+  top: 3px;
+  min-height: 28px;
+  width: 26px;
+  padding: 0;
+  color: #17191b;
+  background: none;
+  border: none;
+  pointer-events: auto;
+}
+.field .pointInfo button:hover:enabled {
+  background: #dedfe6;
+}
+@media (max-width: 975px) {
+  .field.flat canvas {
+    top: 80px;
+    height: calc(100% - 134px);
+  }
+  .longHint {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 1020px) {
+  .trainingLab .playback {
+    justify-content: space-between;
+  }
+  .trainingLab .checkpoints button {
+    padding-inline: 3px;
+  }
+  .trainingLab .transport button:nth-child(4) svg,
+  .trainingLab .checkpoints svg {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .trainingLab .playback button:nth-child(4) svg {
+    display: none;
+  }
+  .trainingLab .transport button {
+    gap: 4px;
+  }
+  .weights select {
+    font-size: 11.5px;
+    min-height: 36px;
+  }
+  .probe .resetAngle {
+    left: 95px;
+  }
+}
+@media (max-width: 390px) {
+  .trainingLab .undoWord {
+    display: none;
+  }
+  .trainingLab .playback .transport button {
+    min-width: 30px;
+    padding: 6px;
+  }
+  .transport {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .weights {
+    font-size: 9px;
+    gap: 6px;
+  }
+  .weights select {
+    font-size: 11px;
+  }
+  .trainingLab .commands button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .trainingLab .commands .primary svg {
+    display: none;
+  }
+}

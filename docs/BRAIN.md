@@ -1,0 +1,34 @@
+# Neural atlas
+
+[Open Neural atlas](https://irusu67.github.io/neuron/#brain). The atlas lives in `src/brain/Brain.tsx`. It loads its own copy of the bundled Wasm engine on first activation. A hidden page keeps its experiment and camera, cancels animation and releases keyboard input. Unmounting disposes the graphics resources, observers and listeners. Styles are scoped to `.brain-page`.
+
+## First experiment
+
+1. Open the highlighted **H2 · 08** unit on the opening sample 4. Press **Mute unit**. The softmax winner changes to 8. **Restore unit** recovers the original result.
+2. Choose **Follow signal**. The camera follows a chain of actual connections. Scrub the timeline to compare each upstream activation, weight and product. Scrubbing pauses playback.
+3. Open **Input** to draw or choose a new sample. The first stroke replaces a sample. **Use input** runs inference and clears interventions. The model menu also offers **Reset experiment**.
+
+| Control | Action |
+| --- | --- |
+| Drag or arrows | Orbit, or look around in Fly |
+| Scroll, pinch or + / − | Zoom, or move forward and back in Fly |
+| O / F / T / G | Orbit, Fly, Tour, Follow signal |
+| W S / A D / E Q | Travel, strafe, rise and descend in Fly. Hold Shift for speed |
+| Touch in Fly | Hold Forward or Backward and drag to steer |
+| Tap a point, layer name or I | Inspect. Switch layers, enter a unit number, step through units or center the view |
+| Space on the viewport / R | Pause or resume motion / reset the camera |
+| Model menu | Choose classifier, generated large network or low-power rendering |
+
+## Computation and display
+
+The trained view follows [the digit model contract](CONTRACT.md). Each visible fiber has real endpoints in adjacent layers and reads the corresponding matrix entry. Raw activations stay in the inspector. Brightness scales within a layer. Muting masks a hidden unit after ReLU and recomputes downstream scores. Connections in the inspector are sorted by absolute input × weight. The comparison reports the largest change in probability units.
+
+The profile and its folds are a spatial arrangement. Pulses illustrate direction and have no timing or anatomical meaning. The trace walks backward from the winner, choosing the largest strictly positive product at each step, and then plays those edges forward. If no positive input exists the path ends there. This local trace does not measure causal attribution. A unit mask tests an actual intervention.
+
+Large mode uses 144 → 2,048 → 2,048 → 10. Seed 731 generates perturbed copies of trained channels. Each incoming weight receives uniform jitter in [−0.06, 0.06) before division by the source replication factor. Each bias receives jitter in [−0.03, 0.03). These generated parameters have no separate training or accuracy claim. All 4,509,696 weights participate in dense inference regardless of display detail.
+
+Three.js supplies the camera, curves and transforms. WebGL 2 draws screen-space fibers and luminous points. A separate Canvas layer carries moving signals so the stationary graph can be reused. Zooming in resolves more units and fibers. In large mode the renderer samples up to 8,778 background connections, with the selected unit, strongest links and traced path handled separately. Moving cameras shed detail under load. The Canvas fallback shares the 3D layout, projection, controls and inference, with a lower frame cap and fewer fibers. Context loss also triggers this fallback. Reduced motion starts paused.
+
+## Verification
+
+Run `npm test`, `npm run build` and `npm run smoke`. The tests check inference and geometry. The offline browser suite opens the highlighted unit at desktop and phone widths, checks the 4 → 8 → 4 intervention, starts a signal journey and switches to the generated network. To check the Canvas fallback, repeat with WebGL disabled.
