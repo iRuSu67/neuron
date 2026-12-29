@@ -47,3 +47,8 @@ pub extern "C" fn predict(mask_a: u32, mask_b: u32) {
         *x /= total;
     }
 }
+
+#[no_mangle]
+pub extern "C" fn weight(index: usize) -> f32 {
+    param(index)
+}

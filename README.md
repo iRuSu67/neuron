@@ -1,24 +1,31 @@
 # NEURON
 
-An interactive lab for exploring what happens inside a neural network. Draw a digit, watch the hidden layers light up, then turn off a bright neuron and see whether the prediction changes.
+**[Open the live lab](https://irusu67.github.io/neuron/)** · [Model internals](docs/CONTRACT.md) · [Roadmap](docs/STATUS.md)
 
-## First experiment
+Train a network, change a prediction and watch a population of cars learn to steer. The whole lab runs in one HTML file with no account, external fonts, API keys or inference service. Your drawings and training checkpoints stay in memory in the current tab.
 
-The browser turns each stroke into a 12 × 12 grid and passes it through two hidden layers. Select a unit to inspect its activation. Disable several units, check the scores for all ten digits and use **Restore all** to compare against the original network.
+## Three experiments
 
-NEURON runs from a single HTML file. It needs no account, API key, hosted inference service or external font requests. Drawings stay in memory on the visitor’s device.
+| Experiment | Try this | What to watch |
+| --- | --- | --- |
+| [Training lab](https://irusu67.github.io/neuron/#training) | Select **Watch training** and drag the 3D surface. Switch to 2D and probe a point. | The model bends its decision boundary around two intertwined spirals. |
+| [Digit lab](https://irusu67.github.io/neuron/#digits) | Open the field guide and run the two-neuron experiment. Then restore both units. | The same drawing changes from a 7 to a 3 and back. Inspect the incoming weights to see what reaches each neuron. |
+| [Evolution circuit](https://irusu67.github.io/neuron/#circuit) | Choose Harbor and press **Evolve**. Turn on the first-generation trail for comparison. | New drivers inherit variations of successful steering and throttle policies. |
 
 ## How it works
 
 | Component | Implementation |
 | --- | --- |
-| Interface | React and TypeScript |
-| Network view | Three.js vector projection and two Canvas layers |
-| Inference | Rust compiled to WebAssembly, 5,338 parameters |
-| Model fitting | Python, NumPy and scikit-learn, during development |
-| Delivery | Vite single-file build with offline browser checks |
+| Training | TypeScript dense network, manual backpropagation and Adam, verified with central differences |
+| Time travel | Immutable weights and optimizer states, scrubbing, replay and branching |
+| Inference | Rust compiled to WebAssembly, 5,338 parameters in the digit classifier |
+| Visualization | React, SVG, Three.js vectors, Canvas and depth-sorted surface rendering |
+| Driving | Fixed simulation steps, five range sensors per agent and evolutionary selection |
+| Delivery | Single-file Vite build with offline browser checks and GitHub Pages deployment |
 
-The model learned from 12,000 procedurally varied examples drawn from original stroke templates. It recognized 1,993 of 2,000 additional generated examples in the initial training run. Those examples share the generator and templates. This measures performance on synthetic strokes only. Softmax scores can be high even for incorrect answers.
+The training lab starts with 80 epochs computed on the device. Reset to build a model from scratch. For a simple comparison, select XOR, remove all hidden layers and train. Repeat with a hidden layer. Compare performance on the 256 held-out points.
+
+The separate digit model learned from 12,000 procedurally varied examples drawn from original stroke templates. It recognized 1,993 of 2,000 additional generated examples in the initial training run. Those examples share the generator and templates. This measures performance on synthetic strokes only. Softmax scores can be high even for incorrect answers.
 
 ## Reproduce in a development checkout
 
@@ -38,6 +45,6 @@ To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown targe
 
 ## Release
 
-The workflow checks the committed engine against a clean Rust build, tests inference, builds the page and exercises the offline experience. To enable publishing for a repository, select GitHub Actions as the Pages source and set the repository variable PAGES_ENABLED to true. A successful main run can then publish the artifact.
+The workflow checks the committed engine against a clean Rust build, tests inference, builds the page and exercises all three experiments offline at desktop and mobile widths. A successful main run deploys the tested artifact to GitHub Pages when GitHub Actions is the Pages source and the PAGES_ENABLED repository variable is true.
 
 See [the computation contract](docs/CONTRACT.md), [current limits and next milestone](docs/STATUS.md) and [contributor roles](AGENTS.md).

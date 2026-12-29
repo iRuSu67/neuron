@@ -210,6 +210,10 @@ export function Network({
       overlay = light.current!;
     let raf = 0;
     function draw() {
+      if (!canvas.clientWidth || !canvas.clientHeight) {
+        cancelAnimationFrame(raf);
+        return;
+      }
       cancelAnimationFrame(raf);
       const {
         nodes: points,

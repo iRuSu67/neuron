@@ -14,3 +14,21 @@ The model contains 5,338 little-endian float32 parameters. For each dense layer,
 Call buffer() for the byte offset. Write 144 values then call predict(maskA, maskB). A set bit suppresses the corresponding unit after ReLU. IDs 0 through 31 map to mask A. IDs 32 through 47 map to mask B from its low bit. Copy outputs before calling again. One instance runs synchronously.
 
 The inspector uses one-based unit numbers within each layer. Its values are raw activations. Brightness divides by the larger of 1 and the maximum in that layer. Edges are sampled for clarity. Traveling dots illustrate the forward direction. The graph does not claim causal attribution or depict elapsed computation time.
+
+## Training lab
+
+A seeded generator produces 128 training and 256 independent validation examples of the same shape. Inputs occupy a square from −1 to 1 on each axis. One epoch is one full-batch update with binary cross-entropy from logits and Adam (β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸). The network takes x and y, has zero to three hidden layers of one to ten units each and a single sigmoid output. The validation set never contributes gradients. Its displayed accuracy uses the same threshold of 0.5 as training accuracy.
+
+The first visit computes 80 real updates with seed 42. Reset returns to epoch zero. Frames store the weight vector, gradient at those weights, prior Adam moments, step, learning rate and metrics. The history limit is 600 updates. Selecting a frame leaves future frames intact until a new update branches from that frame. Checkpoints share immutable frames with the original run. Restoring a checkpoint restores its prefix and selected learning rate. Data and architecture changes create a different model and invalidate previous history.
+
+The decision map shows a signed logit, scaled by tanh(logit / 6). The 2D probe reports sigmoid probabilities. Selecting a hidden unit replaces the map with its activation scaled by tanh for display. The diagram shows actual weights by sign and magnitude. Its nodes show responses to the current probe. The 3D surface uses a sampled grid and projects it onto a canvas. Colored marks denote labeled training data.
+
+## Digit microscope
+
+The Rust weight export reads the same parameters as inference. Unit input products use the preceding layer after masking, sorted by absolute magnitude. The displayed sum includes the selected bias, before ReLU and any mask on that unit. Browser arithmetic may differ from float32 inference in the final decimals.
+
+## Evolution circuit
+
+Each of 24 cars observes five forward range fractions (maximum 150 world units). Its 42 genes encode a 5 → 5 → 2 network with tanh units. Outputs drive steering and throttle. Each simulation tick integrates speed, heading and position, then measures progress relative to the closest centerline segment. A car stops at the track edge, after prolonged lack of progress, a large reverse movement, a completed lap or 1,260 ticks. A heat ends when all cars stop or the tick limit is reached.
+
+Fitness is the furthest forward lap fraction or 1 plus the fraction of unused ticks for finishers. Two elites survive unchanged. Each other car copies one of the best four and independently mutates each gene with probability 0.28. Mutation scales vary by offspring. Speed controls only how many ticks run per display update. Seeds are 4 for Harbor and 107 for the other tracks. The dashed trail follows the first heat winner. The simulation stores no personal data.

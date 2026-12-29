@@ -1,11 +1,24 @@
-# Experiment 01 · Digit recognition
+# NEURON · Halfway milestone
 
-The first release contains a pretrained synthetic digit model, live browser inference, a rotating network view and reversible neuron interventions. It does not yet train in the browser. No user data is stored.
+This is a scope checklist for the seven planned areas. Each area has two goals of equal weight for tracking. Seven of fourteen work in this build. The count measures delivered features. It does not estimate remaining engineering hours.
 
-## Next experiment
+| Area | First goal | Second goal |
+| --- | --- | --- |
+| Brain | Done — Follow active units and rotate the digit model | Planned — Fly through large networks with level-of-detail rendering |
+| Laboratory | Done — Edit layers and train on four datasets | Done — Explore decision regions, validation and individual features in 2D and 3D |
+| Playground | Done — Evolve neural drivers on three tracks | Planned — Evolve articulated walkers |
+| Arena | Planned — Race independently configured models head to head | Planned — Compare tournament results across unseen tasks |
+| Microscope | Done — Inspect weights and disable units during inference | Planned — Trace individual gradients through a training step |
+| Timeline | Done — Scrub, replay, save a checkpoint and branch a training run | Planned — Persist, export and reopen runs |
+| Academy | Done — Reproduce guided experiments on all three screens | Planned — Interactive lessons with graded challenges and saved progress |
 
-Show learning in real time on a tiny two-dimensional classification task. Start with a seeded XOR dataset, plot a live decision boundary, expose a single train step, and let the visitor restore a checkpoint. Verify gradients with finite differences and compare resumed versus uninterrupted runs before adding more datasets.
+## What to try next
+
+Build a gradient inspector using the current full-batch gradient. For a selected weight show the contribution of each point, its aggregate derivative and the exact Adam update. Confirm the displayed derivative by a numerical perturbation. Keep the existing replay deterministic.
 
 ## Known limitations
 
-Synthetic handwriting varies less than real handwriting. Large centered digits work best. Mobile layout checks cover browser viewports. Physical phone and low-end GPU performance still need measurement.
+- Training runs and the single checkpoint live in memory. Reloading starts over.
+- The digit model learned from synthetic handwriting. Large, centered digits work best.
+- The driving simulation uses point cars with no car-to-car impacts. Results on a circuit demonstrate adaptation to that track only.
+- Browser viewport tests do not establish physical phone or low-end GPU performance.

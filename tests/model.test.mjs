@@ -37,3 +37,20 @@ test("the sample 7 becomes a 3 when two hidden units are disabled", () => {
   predict(1 << 31, 0);
   assert.equal(values[175], 0);
 });
+test("microscope reconstructs each activation from incoming weights", () => {
+  const input = ref.inputs[7].map((x, i) => (x + ref.inputs[3][i]) / 2);
+  values.set(input);
+  predict(0, 0);
+  const w = instance.exports.weight;
+  for (const [offset, src, width, count] of [
+    [0, 0, 144, 32],
+    [4640, 144, 32, 16],
+  ]) {
+    for (let n = 0; n < count; n++) {
+      let sum = w(offset + width * count + n);
+      for (let i = 0; i < width; i++)
+        sum += values[src + i] * w(offset + n * width + i);
+      assert.ok(Math.abs(Math.max(0, sum) - values[src + width + n]) < 0.00001);
+    }
+  }
+});

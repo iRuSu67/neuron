@@ -34,13 +34,14 @@ export async function loadModel() {
   const { instance } = await WebAssembly.instantiate(
     await (await fetch(wasmUrl)).arrayBuffer(),
   );
-  const { memory, buffer, predict } = instance.exports as {
+  const { memory, buffer, predict, weight } = instance.exports as {
     memory: WebAssembly.Memory;
+    weight: (index: number) => number;
     buffer: () => number;
     predict: (a: number, b: number) => void;
   };
   const values = new Float32Array(memory.buffer, buffer(), 202);
-  return (ink: Drawing, disabled: number[]): Signal => {
+  const infer = (ink: Drawing, disabled: number[]): Signal => {
     values.fill(0);
     values.set(raster(ink));
     const blank = !values.some(Boolean);
@@ -60,4 +61,5 @@ export async function loadModel() {
       disabled,
     };
   };
+  return Object.assign(infer, { weight });
 }

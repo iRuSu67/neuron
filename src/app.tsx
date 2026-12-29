@@ -7,7 +7,9 @@ import {
   ArrowLeft,
   BookOpen,
   Box,
-  ChevronRight,
+  GitBranch,
+  Route,
+  PenTool,
   CircleHelp,
   Pause,
   Play,
@@ -22,7 +24,11 @@ import {
 } from "lucide-react";
 import { examples, loadModel, type Drawing } from "./model";
 import { Network } from "./Network";
+import { Training } from "./Training";
+import { Circuit } from "./Circuit";
+import { Microscope } from "./Microscope";
 import "./style.css";
+import "./lab.css";
 
 const root = createRoot(document.getElementById("root")!);
 const model = await loadModel().catch(() => null);
@@ -34,7 +40,182 @@ if (!model)
   );
 else root.render(<Lab />);
 
+const routes = [
+  { id: "training", title: "Training lab", Icon: GitBranch },
+  { id: "digits", title: "Digit lab", Icon: PenTool },
+  { id: "circuit", title: "Evolution", Icon: Route },
+];
+function route() {
+  return routes.find((r) => location.hash === "#" + r.id) ?? routes[0];
+}
 function Lab() {
+  const [current, navigate] = useState(route);
+  const view = current.id;
+  const guide = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const change = () => {
+      guide.current?.close();
+      navigate(route());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  useEffect(() => {
+    document.title = "NEURON · " + current.title;
+  }, [current]);
+  return (
+    <>
+      <header>
+        <div className="nav wrap">
+          <div className="brand">
+            <svg
+              width="36"
+              height="36"
+              viewBox="-20 -20 40 40"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
+              {[0, 45, 90, 135].map((d) => (
+                <ellipse
+                  key={d}
+                  rx="7.2"
+                  ry="18"
+                  transform={"rotate(" + d + ")"}
+                />
+              ))}
+              <circle r="3" fill="currentColor" />
+            </svg>
+            NEURON
+          </div>
+          <nav aria-label="Experiments">
+            {routes.map(({ id, title, Icon }) => (
+              <a
+                key={id}
+                href={"#" + id}
+                aria-current={view === id ? "page" : undefined}
+              >
+                <Icon size={16} />
+                {title}
+              </a>
+            ))}
+          </nav>
+          <button
+            className="guide"
+            onClick={() => {
+              const d = guide.current!;
+              d.showModal();
+              d.scrollTop = 0;
+            }}
+          >
+            <BookOpen size={16} /> Field guide
+          </button>
+        </div>
+      </header>
+      {view !== "digits" && (
+        <dialog ref={guide} aria-labelledby="topic">
+          <button
+            aria-label="Close guide"
+            onClick={() => guide.current?.close()}
+          >
+            <X size={19} />
+          </button>
+          <div className="eyebrow">FIELD GUIDE</div>
+          {view === "training" ? (
+            <>
+              <h2 id="topic">How a network learns</h2>
+              <p>
+                The opening spiral has already trained for 80 epochs in this
+                browser. Press Replay to see those steps again or Reset to start
+                at zero.
+              </p>
+              <h3>Read the map</h3>
+              <p>
+                Blue circles and orange squares are examples. The background
+                shows the model’s prediction across the plane. In 3D, taller
+                regions favor B and lower ones favor A. Height scales the raw
+                output (logit) so sharp transitions fit on screen. Drag to
+                orbit. Switch to 2D and tap the map to test a point. Select a
+                hidden unit to see where it fires.
+              </p>
+              <h3>Try a straight line</h3>
+              <p>
+                Choose XOR and remove both hidden layers. Press Train. A single
+                straight boundary struggles with opposite corners. Add four
+                units in one hidden layer and train again. Compare validation
+                accuracy.
+              </p>
+              <h3>One step at a time</h3>
+              <p>
+                Each epoch uses all 128 examples. Loss penalizes confident
+                mistakes. Backpropagation finds how each weight affects loss,
+                then Adam updates those weights. The learning rate controls the
+                size of that change. Validation uses 256 separate points.
+              </p>
+              <h3>Rewind and branch</h3>
+              <p>
+                Save a checkpoint, drag the history to an early epoch, change
+                the learning rate and train again. Restore returns to your saved
+                branch. Reset, reconfiguration and reloading erase the saved
+                run.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 id="topic">How drivers evolve</h2>
+              <p>
+                Press Evolve to run successive heats or Finish heat to compute
+                the current result immediately. Try Harbor for five generations.
+                Compare the cyan leader with the dashed first-generation trail.
+              </p>
+              <h3>Look through five sensors</h3>
+              <p>
+                The rays measure distance to the edge, from left to right. Five
+                hidden units turn those readings into steering and throttle.
+                Drivers do not see the course map or each other.
+              </p>
+              <h3>Selection and mutation</h3>
+              <p>
+                The two best controllers return unchanged. The other 22 inherit
+                slightly altered weights from the top four. No one gives them a
+                correct steering angle. The only feedback is their fitness after
+                the heat.
+              </p>
+              <h3>What wins?</h3>
+              <p>
+                Fitness measures the furthest fraction of a lap reached.
+                Finishers earn an extra fraction for ticks left out of 1,260.
+                The graph shows the latest 36 heats. Changing track starts a new
+                population.
+              </p>
+            </>
+          )}
+          <details>
+            <summary>Software and font licenses</summary>
+            <pre>{licenses}</pre>
+          </details>
+        </dialog>
+      )}
+      <div hidden={view !== "training"}>
+        <Training active={view === "training"} />
+      </div>
+      <div hidden={view !== "digits"}>
+        <Digits active={view === "digits"} help={guide} />
+      </div>
+      <div hidden={view !== "circuit"}>
+        <Circuit active={view === "circuit"} />
+      </div>
+    </>
+  );
+}
+function Digits({
+  active,
+  help,
+}: {
+  active: boolean;
+  help: React.RefObject<HTMLDialogElement | null>;
+}) {
   const [ink, setInk] = useState<Drawing>(examples[7]);
   const [sample, setSample] = useState(7);
   const [muted, mute] = useState<number[]>([]);
@@ -43,7 +224,7 @@ function Lab() {
   const [playing, play] = useState(
     !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const help = useRef<HTMLDialogElement>(null);
+
   const activePointer = useRef<number | null>(null);
   const signal = useMemo(() => model!(ink, muted), [ink, muted]);
   const full = useMemo(() => model!(ink, []), [ink]);
@@ -86,48 +267,20 @@ function Lab() {
   }, [ink]);
   return (
     <>
-      <header>
-        <div className="nav wrap">
-          <div className="brand">
-            <svg
-              width="36"
-              height="36"
-              viewBox="-20 -20 40 40"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            >
-              {[0, 45, 90, 135].map((d) => (
-                <ellipse
-                  key={d}
-                  rx="7.2"
-                  ry="18"
-                  transform={"rotate(" + d + ")"}
-                />
-              ))}
-              <circle r="3" fill="currentColor" />
-            </svg>
-            NEURON
-          </div>
-          <span className="divider" />
-          <span className="crumb">Experiments</span>
-          <ChevronRight size={14} className="crumb" />
-          <span className="crumb current">Digit recognition</span>
-          <button className="guide" onClick={() => help.current!.showModal()}>
-            <BookOpen size={16} /> Field guide
-          </button>
-        </div>
-      </header>
       <main className="wrap">
         <div className="intro">
           <div>
             <div className="eyebrow">
-              <i /> EXPERIMENT 01
+              <i /> INFERENCE
             </div>
             <h1>Digit recognition</h1>
             <p>Draw a digit and follow its signal through the network.</p>
           </div>
-          <button className="reset" onClick={reset}>
+          <button
+            className="reset"
+            aria-label="Reset experiment"
+            onClick={reset}
+          >
             <RotateCcw size={15} /> Reset experiment
           </button>
         </div>
@@ -166,7 +319,7 @@ function Lab() {
                 signal={signal}
                 selected={selected}
                 select={select}
-                playing={playing}
+                playing={playing && active}
                 yaw={yaw}
                 rotate={rotate}
               />
@@ -214,6 +367,7 @@ function Lab() {
                 {off ? "Enable" : "Disable"}
               </button>
             </div>
+            <Microscope weight={model!.weight} signal={signal} id={selected} />
           </section>
           <aside>
             <section className="drawing">
@@ -323,50 +477,55 @@ function Lab() {
           <span>Runs on your device</span>
         </footer>
       </main>
-      <dialog ref={help} aria-labelledby="title">
-        <button aria-label="Close guide" onClick={() => help.current?.close()}>
-          <X size={19} />
-        </button>
-        <div className="eyebrow">FIELD GUIDE / 01</div>
-        <h2 id="title">Inside the network</h2>
-        <h3>Draw a large, centered digit</h3>
-        <p>
-          Your strokes become a 12 × 12 grid. The first stroke replaces the
-          sample. Clear the pad to start a new digit.
-        </p>
-        <h3>Follow the light</h3>
-        <p>
-          Two hidden layers combine the pixels using learned weights and a ReLU
-          function that sets negative values to zero. Brighter units have larger
-          activations within their layer. The view shows a subset of
-          connections. Moving dots illustrate signal direction, not computation
-          speed.
-        </p>
-        <h3>Change the prediction</h3>
-        <p>
-          Choose a bright hidden neuron, disable it, then try another. Each
-          change sets that activation to zero and reruns the model. Restore all
-          brings back the original network.
-        </p>
-        <p className="challenge">
-          Try the sample 7 with units 01 and 16 in Hidden 2 switched off. Watch
-          which digit takes the lead, then restore both units.
-        </p>
-        <button className="example" onClick={demo}>
-          Run the two-neuron experiment <ArrowRight size={16} />
-        </button>
-        <h3>Read the scores</h3>
-        <p>
-          The ten softmax scores add up to 100%. A high score can still be
-          wrong. This tiny model learned from 12,000 variations of synthetic
-          strokes. Unfamiliar handwriting can fool it. Drawings stay in this
-          tab.
-        </p>
-        <details>
-          <summary>Software and font licenses</summary>
-          <pre>{licenses}</pre>
-        </details>
-      </dialog>
+      {active && (
+        <dialog ref={help} aria-labelledby="title">
+          <button
+            aria-label="Close guide"
+            onClick={() => help.current?.close()}
+          >
+            <X size={19} />
+          </button>
+          <div className="eyebrow">FIELD GUIDE</div>
+          <h2 id="title">Inside the network</h2>
+          <h3>Draw a large, centered digit</h3>
+          <p>
+            Your strokes become a 12 × 12 grid. The first stroke replaces the
+            sample. Clear the pad to start a new digit.
+          </p>
+          <h3>Follow the light</h3>
+          <p>
+            Two hidden layers combine the pixels using learned weights and a
+            ReLU function that sets negative values to zero. Brighter units have
+            larger activations within their layer. The view shows a subset of
+            connections. Moving dots illustrate signal direction, not
+            computation speed.
+          </p>
+          <h3>Change the prediction</h3>
+          <p>
+            Choose a bright hidden neuron, disable it, then try another. Each
+            change sets that activation to zero and reruns the model. Restore
+            all brings back the original network.
+          </p>
+          <p className="challenge">
+            Try the sample 7 with units 01 and 16 in Hidden 2 switched off.
+            Watch which digit takes the lead, then restore both units.
+          </p>
+          <button className="example" onClick={demo}>
+            Run the two-neuron experiment <ArrowRight size={16} />
+          </button>
+          <h3>Read the scores</h3>
+          <p>
+            The ten softmax scores add up to 100%. A high score can still be
+            wrong. This tiny model learned from 12,000 variations of synthetic
+            strokes. Unfamiliar handwriting can fool it. Drawings stay in this
+            tab.
+          </p>
+          <details>
+            <summary>Software and font licenses</summary>
+            <pre>{licenses}</pre>
+          </details>
+        </dialog>
+      )}
     </>
   );
 }
