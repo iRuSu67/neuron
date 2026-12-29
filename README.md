@@ -1,28 +1,31 @@
 # NEURON
 
-**[Open the live lab](https://irusu67.github.io/neuron/)** · [Model internals](docs/CONTRACT.md) · [Release status](docs/STATUS.md)
+**[Try the first experiment](https://irusu67.github.io/neuron/#intro)** · [Explore all six](https://irusu67.github.io/neuron/#explore) · [How the models work](docs/CONTRACT.md)
 
-Fly through a working digit classifier. Silence one neuron and see a 4 turn into an 8. Train your own network or race two teams of evolving walkers across five unseen courses. The whole lab runs in one HTML file with no account, external fonts, API keys or inference service. Save a training run on your device or send a link that reconstructs it. Digit drawings stay in memory in the current tab.
+Can you make an AI read a handwritten **4** as an **8** without touching the drawing? Switch off the orange neuron, then turn it back on. Both answers come from a small neural network running in your browser.
 
-[![NEURON training lab showing a trained spiral classifier and its network and history](docs/training.jpg)](https://irusu67.github.io/neuron/)
+[![A handwritten 4, the network’s guess and a highlighted neuron you can switch off](docs/intro.jpg)](https://irusu67.github.io/neuron/#intro)
 
-## Try the lab
+NEURON is a self-contained interactive lab. No login, remote fonts, API keys or inference service. The production build is one HTML file that also works offline. Drawings stay in the current tab.
 
-| Experiment | Try this | What to watch |
+## Pick an experiment
+
+| Experiment | Start here | What to watch |
 | --- | --- | --- |
-| [Training lab](https://irusu67.github.io/neuron/#training) | Press **Watch training**. Rotate the 3D surface and tap a point to inspect its prediction. | The model bends its decision boundary around two intertwined spirals. |
-| [Neural atlas](https://irusu67.github.io/neuron/#brain) | Select **H2 · 08** on the opening digit. Choose **Mute unit**, then **Restore unit**. | One hidden unit changes the winner. **Follow signal** traces a chain of contributions to the output. |
-| [Digit lab](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons** and then **Restore pair**. | The same drawing changes from a 7 to a 3 and back. Inspect the incoming weights to see what reaches each neuron. |
-| [Evolution circuit](https://irusu67.github.io/neuron/#circuit) | Choose Harbor and press **Evolve**. Turn on the first-generation trail for comparison. | New drivers inherit variations of successful steering and throttle policies. |
-| [Walker arena](https://irusu67.github.io/neuron/#arena) | Compare **Gen 1** with **Replay champion** and run a **Tournament**. | Two populations learn on one course. Each champion then faces five courses that played no part in selection. |
-| [Academy](https://irusu67.github.io/neuron/#academy) | Start with **Wake a neuron**. Change one weight to reach the target output. | Five graded experiments lead from activation to overfitting. Your progress stays on this device. |
+| [Digit lab](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons**, then **Restore pair**. [Try your handwriting](https://irusu67.github.io/neuron/#digits/draw). | The sample 7 becomes a 3. Does the same change affect your drawing? |
+| [Neural atlas](https://irusu67.github.io/neuron/#brain) | Choose **Follow signal**. Pause at a stop and inspect the connection. | One path carries evidence from a pixel to a prediction. Other paths also contribute. |
+| [Academy](https://irusu67.github.io/neuron/#academy) | Slide the weight until the output reaches 0.70. | Five puzzles introduce signals, layers, learning, interventions and new data. |
+| [Training lab](https://irusu67.github.io/neuron/#training) | Choose **Find a miss**, then **Start training**. | The boundary moves. Test on fresh points to see if the pattern holds up. |
+| [Evolution circuit](https://irusu67.github.io/neuron/#circuit) | Start the first heat. Compare **Copies** with **Mixed** in the next generations. | Small changes to a driver’s controls can help or hurt. Compare its path with the purple trail. |
+| [Walker arena](https://irusu67.github.io/neuron/#arena) | Watch the first trial, breed new walkers and race the champions. | The fastest team on familiar ground can struggle in the five-course tournament. |
 
 ## Trace one training step
 
-1. In **Training lab**, select a hidden neuron and open **Trace gradient**. Choose a weight and tap a training point to see its contribution to the gradient.
-2. Expand **Numerical check** to compare backpropagation with a measured slope. Read the predicted weight and select **Apply one step** to verify it.
-3. Open **Compare** and slide the divider. The two surfaces use the same camera so you can see exactly where the classifier changed. The counts beneath them measure predictions on held-out examples.
-4. In **Saved runs**, choose **Share link** to let someone reproduce the timeline, or **Export JSON** for an offline copy.
+1. In Training lab, finish **Rings** and choose **Explore this model in free lab**. This copies your run so you can keep experimenting without changing the challenge.
+2. Select a hidden neuron and open **Trace gradient**. Choose a weight and tap a training point to see its contribution to the gradient.
+3. Expand **Numerical check** to compare backpropagation with a measured slope. Read the predicted weight and select **Apply one step** to verify it.
+4. Open **Compare** and slide the divider. Both surfaces use the same camera. The counts show which predictions changed on held-out examples.
+5. In **Saved runs**, choose **Share link** to reproduce the timeline or **Export JSON** for an offline copy.
 
 ## How it works
 
@@ -37,7 +40,7 @@ Fly through a working digit classifier. Silence one neuron and see a 4 turn into
 | [Walkers](docs/ARENA.md) | Recurrent controllers, seeded mutation, 120 Hz planar physics and head-to-head tests |
 | Delivery | Single-file Vite build with offline browser checks and GitHub Pages deployment |
 
-The training lab starts with 80 epochs computed on the device. Reset to build a model from scratch. For a simple comparison, select XOR, remove all hidden layers and train. Repeat with a hidden layer. Compare performance on the 256 held-out points.
+The [guided training challenges](docs/PLAYGROUND.md) start with untrained weights. In XOR, try a straight line, then train with a hidden layer. Compare performance on 256 held-out points.
 
 The separate digit model learned from 12,000 procedurally varied examples drawn from original stroke templates. It recognized 1,993 of 2,000 additional generated examples in the initial training run. Those examples share the generator and templates. This measures performance on synthetic strokes only. Softmax scores can be high even for incorrect answers.
 
@@ -53,7 +56,7 @@ npx playwright install --with-deps chromium --only-shell
 npm run smoke
 ```
 
-Open dist/index.html offline or use npm run dev during development. Set CHROMIUM_PATH to use an existing browser executable.
+Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The browser suite exercises the opening, drawing and signal tracing, all five puzzles, training history and sharing, car and walker evolution, and the visibility of the main actions at 14 viewport sizes.
 
 To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run npm run engine. To retrain, install training/requirements.txt in a Python environment, run OPENBLAS_NUM_THREADS=1 python training/train.py and rebuild the engine. The training step regenerates weights and independent reference fixtures.
 
@@ -61,4 +64,4 @@ To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown targe
 
 The workflow checks the committed engine against a clean Rust build, tests inference, builds the page and exercises the lab offline at desktop and mobile widths. A successful main run deploys the tested artifact to GitHub Pages when GitHub Actions is the Pages source and the PAGES_ENABLED repository variable is true.
 
-See [the computation contract](docs/CONTRACT.md), [release status and limits](docs/STATUS.md) and [contributor roles](AGENTS.md).
+See [the first visit](docs/DISCOVERY.md), [the computation contract](docs/CONTRACT.md), [release status and limits](docs/STATUS.md) and [contributor roles](AGENTS.md).

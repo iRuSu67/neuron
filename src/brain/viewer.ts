@@ -22,6 +22,7 @@ export type Settings = {
 type Events = {
   inspect: (n: Unit) => void;
   orbit: () => void;
+  finish: () => void;
   progress: (fraction: number) => void;
   renderer: (name: string) => void;
   preview: (u: Unit) => void;
@@ -234,22 +235,33 @@ export function createViewer(
         : guided()
           ? Math.min(1, journey * 5, (1 - journey) * 6)
           : 0;
-    const spanY =
-      span + (Math.max(12, Math.min(span, 17)) - span) * smooth(close);
+    // Keep the path under the controls in portrait and beside them in
+    // landscape. Apply this to the projection used by picking as well.
+    const reserved = guided() && !portrait ? Math.min(320, w * 0.37) : 0;
+    const fit = !guided()
+      ? span
+      : portrait
+        ? Math.max(span, (8.35 * h) / Math.max(1, h - 335))
+        : Math.max(span, (12 * h) / (w - reserved));
+    const spanY = fit + (Math.max(12, Math.min(fit, 17)) - fit) * smooth(close);
     camera.fov = (2 * Math.atan(spanY / 30) * 180) / Math.PI;
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8] = (shift * 2) / w;
-    camera.projectionMatrix.elements[9] = portrait
-      ? settings.focus
-        ? -0.334
-        : compact
-          ? -0.164
-          : -0.093
-      : short
-        ? -0.15
-        : settings.focus
-          ? -0.05
-          : -0.109;
+    camera.projectionMatrix.elements[8] = (shift * 2 - reserved) / w;
+    camera.projectionMatrix.elements[9] = guided()
+      ? portrait
+        ? 113 / h
+        : 0
+      : portrait
+        ? settings.focus
+          ? -0.334
+          : compact
+            ? -0.164
+            : -0.093
+        : short
+          ? -0.15
+          : settings.focus
+            ? -0.05
+            : -0.109;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
   }
@@ -535,7 +547,7 @@ export function createViewer(
     overlay.draw(frame);
     markPin();
     if (flying && journey >= 1) {
-      events.orbit();
+      events.finish();
       return;
     }
     if (animate || keys.size || moveUntil > now) wake();

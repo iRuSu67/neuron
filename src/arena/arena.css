@@ -957,3 +957,287 @@
 .arena-page .ar-modes button[aria-pressed="true"]:enabled:hover {
   background: var(--tint);
 }
+.arena-page .ar-learn {
+  padding: 8px 0 14px;
+}
+.arena-page .ar-learn p {
+  margin-top: 10px;
+}
+.arena-page .ar-teams {
+  margin-bottom: 16px;
+}
+.arena-page .ar-replays {
+  padding-top: 0;
+}
+.arena-page .ar-compare {
+  grid-column: 1/-1;
+  color: var(--positive);
+}
+.arena-page .ar-story,
+.arena-page .ar-options,
+.arena-page .ar-survivors,
+.arena-page .ar-survivors span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.arena-page .ar-story {
+  border-top: 1px solid var(--line);
+  padding: 15px 20px;
+  justify-content: space-between;
+}
+.arena-page .ar-story strong {
+  font: 650 18px Space;
+  letter-spacing: -0.03em;
+}
+.arena-page .ar-story p {
+  margin-top: 3px;
+}
+.arena-page .ar-story button {
+  flex: none;
+}
+.arena-page .ar-options,
+.arena-page .ar-call {
+  margin: 0 20px 16px;
+}
+.arena-page .ar-options button,
+.arena-page .ar-call {
+  color: var(--positive);
+}
+.arena-page .ar-selection {
+  margin-top: var(--ar-gap);
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 18px;
+}
+.arena-page .ar-selection p {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.arena-page .ar-survivors {
+  gap: 6px;
+}
+.arena-page .ar-survivors button {
+  display: grid;
+  gap: 5px;
+  min-width: 78px;
+  padding: 9px 6px;
+}
+.arena-page .ar-survivors span {
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--soft);
+}
+.arena-page .ar-survivors small {
+  font-size: 11px;
+}
+.arena-page .ar-survivors button:nth-child(-n + 2) {
+  background: var(--selection);
+  color: var(--positive);
+}
+.arena-page .ar-survivors button svg {
+  width: 12px;
+  height: 12px;
+}
+.arena-page .ar-speed button {
+  min-height: 36px;
+}
+@media (max-width: 1120px) {
+  .arena-page .ar-selection {
+    grid-template-columns: 1fr;
+  }
+  .arena-page .ar-survivors button {
+    flex: 1;
+  }
+  .arena-page .ar-controls {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 750px) {
+  .arena-page .ar-story,
+  .arena-page .ar-selection {
+    padding: 13px;
+  }
+  .arena-page .ar-story p {
+    font-size: 13px;
+  }
+  .arena-page .ar-story button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .arena-page .ar-survivors {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .arena-page .ar-options,
+  .arena-page .ar-call {
+    margin: 0 12px 12px;
+  }
+  .arena-page .ar-options button {
+    padding-inline: 8px;
+    font-size: 12px;
+    flex: 1;
+  }
+  .arena-page .ar-side {
+    display: flex;
+  }
+  .arena-page .ar-controls {
+    grid-template-columns: 1fr auto auto;
+  }
+  .arena-page .ar-controls .ar-speed {
+    grid-row: 2;
+    grid-column: 1/-1;
+    margin: 0;
+    justify-self: stretch;
+  }
+  .arena-page .ar-controls .ar-speed button {
+    flex: 1;
+  }
+}
+.arena-page .ar-budget select {
+  width: 170px;
+  max-width: 61%;
+}
+.arena-page .ar-teams small {
+  white-space: nowrap;
+}
+.arena-page .ar-replays button {
+  font-size: 12px;
+  padding: 8px 5px;
+  gap: 5px;
+}
+.arena-page .ar-event {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0a1728db;
+  border: 1px solid #9cbed345;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font: 600 16px Space;
+  color: #fff;
+  letter-spacing: -0.03em;
+}
+.arena-page .ar-readout strong {
+  margin-left: auto;
+}
+.arena-page .ar-field .ar-signals {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+.arena-page .ar-field .ar-signals .ar-label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  font-size: 13px;
+  line-height: 1.18;
+  margin: 0;
+  gap: 3px 6px;
+}
+.arena-page .ar-signals .ar-label small {
+  grid-column: 1/-1;
+  font: 11px Manrope;
+  color: var(--secondary);
+}
+.arena-page .ar-field .ar-motors {
+  flex: 1;
+  margin: 0;
+}
+.arena-page .ar-motors i {
+  background: transparent;
+  border: 1px solid var(--soft);
+  height: 9px;
+  width: 9px;
+}
+.arena-page .ar-motors i[data-on="true"] {
+  border: 0;
+  color: inherit;
+}
+.arena-page .ar-field .ar-motors span {
+  color: inherit;
+}
+.arena-page .ar-guide {
+  grid-template-columns: minmax(270px, 1fr) 1.5fr;
+}
+.arena-page .ar-guide .ar-watch:last-of-type {
+  grid-column: auto;
+}
+.arena-page .ar-guide .ar-watch:only-of-type {
+  grid-column: 1/-1;
+}
+@media (max-width: 750px) {
+  .arena-page .ar-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .arena-page .ar-field .ar-signals {
+    display: block;
+    padding: 8px 12px;
+  }
+  .arena-page .ar-field .ar-signals .ar-label {
+    display: flex;
+    gap: 5px;
+    justify-content: start;
+    margin-bottom: 7px;
+    font-size: 12px;
+  }
+  .arena-page .ar-label small {
+    margin-left: auto;
+  }
+  .arena-page .ar-field .ar-meter {
+    margin-top: 4px;
+  }
+  .arena-page .ar-event {
+    top: auto;
+    bottom: 5px;
+    font-size: 12px;
+    padding: 3px 11px;
+  }
+  .arena-page .ar-stage .ar-runner {
+    top: 12%;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .arena-page .ar-stage .ar-runner.ar-lane1 {
+    top: 54%;
+  }
+}
+@media (max-width: 370px) {
+  .arena-page .ar-replays svg {
+    display: none;
+  }
+  .arena-page dialog fieldset {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .arena-page dialog select {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+  .arena-page .ar-readout span:first-child svg {
+    display: none;
+  }
+  .arena-page .ar-readout button {
+    font-size: 10px;
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 675px) and (max-height: 730px) {
+  .arena-page {
+    padding-top: 12px;
+  }
+  .arena-page .ar-intro {
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+  .arena-page .ar-stage:not(.ar-paired) {
+    min-height: clamp(210px, 100svh - 430px, 290px);
+  }
+}

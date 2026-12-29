@@ -22,20 +22,27 @@ export function Microscope({
   return (
     <details className="micro">
       <summary>
-        Inspect incoming weights <small>· {prev.length} inputs</small>
+        Advanced · Inspect incoming weights{" "}
+        <small>· {prev.length} inputs</small>
       </summary>
       {signal.blank ? (
         <p>Draw a digit to inspect its inputs.</p>
       ) : (
         <>
           <p>
-            Each input is multiplied by its weight. Add the bias (
+            A weight determines how much each input adds or subtracts. Multiply
+            each input by its weight. Add the products and the bias (
             {bias.toFixed(3)}) and the sum is {sum.toFixed(3)}.{" "}
             {disabled
               ? "This unit is disabled, so its output is zero."
-              : "ReLU clips negative sums to zero."}
+              : "Negative totals become zero. This rule is called ReLU."}
           </p>
-          <div className="tableScroll">
+          <div
+            className="tableScroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Inputs sorted by absolute contribution"
+          >
             <table>
               <thead>
                 <tr>

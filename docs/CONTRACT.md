@@ -15,11 +15,17 @@ Call buffer() for the byte offset. Write 144 values then call predict(maskA, mas
 
 The inspector uses one-based unit numbers within each layer. Its values are raw activations. Brightness divides by the larger of 1 and the maximum in that layer. Edges are sampled for clarity. Traveling dots illustrate the forward direction. The graph does not claim causal attribution or depict elapsed computation time.
 
+## First visit and navigation
+
+The [opening](DISCOVERY.md) uses the same drawing and parameters for three predictions. The middle one suppresses unit 08 in the second hidden layer. Its positive weight for 4 and negative weight for 8 explain the direction of the change. The animated links illustrate the network. They do not measure inference time.
+
+The bare URL opens the introduction unless it was completed or skipped on this device. The explicit routes `#intro` and `#explore` always work. An experiment initializes on first use. Changing routes pauses simulations and retains their state during the tab session. Drawings, muted neurons and training runs are separate from the introduction preference.
+
 ## Training lab
 
 A seeded generator produces 128 training and 256 independent validation examples of the same shape. Inputs occupy a square from −1 to 1 on each axis. One epoch is one full-batch update with binary cross-entropy from logits and Adam (β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸). The network takes x and y, has zero to three hidden layers of one to ten units each and a single sigmoid output. The validation set never contributes gradients. Its displayed accuracy uses the same threshold of 0.5 as training accuracy.
 
-The first visit computes 80 real updates with seed 42. Reset returns to epoch zero. Frames store the weight vector, gradient at those weights, prior Adam moments, step, learning rate and metrics. The history limit is 600 updates. Selecting a frame leaves future frames intact until a new update branches from that frame. Checkpoints share immutable frames with the original run. Restoring a checkpoint restores its prefix and selected learning rate. Data and architecture changes create a different model and invalidate previous history.
+The [guided lab](PLAYGROUND.md) starts with Rings at zero updates. One pass is one epoch. Its four challenges use a fixed seed of 42. The overfitting example changes every fifth practice label starting at index 1. Only clean tasks can copy a run into Free lab because version 1 recipes reconstruct the original labels. The copy has independent history. The workbench starts at epoch zero unless a prior run is open. Frames store the weight vector, gradient at those weights, prior Adam moments, step, learning rate and metrics. The history limit is 600 updates. Selecting a frame leaves future frames intact until a new update branches from that frame. Checkpoints share immutable frames with the original run. Restoring a checkpoint restores its prefix and selected learning rate. Data and architecture changes create a different model and invalidate previous history.
 
 The decision map shows a signed logit, scaled by tanh(logit / 6). The 2D probe reports sigmoid probabilities. Selecting a hidden unit replaces the map with its activation scaled by tanh for display. The diagram shows actual weights by sign and magnitude. Its nodes show responses to the current probe. The 3D surface uses a sampled grid and projects it onto a canvas. Colored marks denote labeled training data.
 
@@ -29,13 +35,15 @@ Changing a dataset or architecture or resetting a run keeps one undo snapshot in
 
 ## Digit microscope
 
+The route `#digits` starts with the sample 7. `#digits/draw` opens a blank pad on a fresh visit and preserves existing custom ink in the tab. The two-neuron switch controls IDs 32 and 47. Comparisons run the same ink through both the active and unmuted networks. The transfer to Atlas copies the drawing and current mask once. Changes made there do not edit the original experiment.
+
 The Rust weight export reads the same parameters as inference. Unit input products use the preceding layer after masking, sorted by absolute magnitude. The displayed sum includes the selected bias, before ReLU and any mask on that unit. Browser arithmetic may differ from float32 inference in the final decimals.
 
 ## Evolution circuit
 
 Each of 24 cars observes five forward range fractions (maximum 150 world units). Its 42 genes encode a 5 → 5 → 2 network with tanh units. Outputs drive steering and throttle. Each simulation tick integrates speed, heading and position, then measures progress relative to the closest centerline segment. A car stops at the track edge, after prolonged lack of progress, a large reverse movement, a completed lap or 1,260 ticks. A heat ends when all cars stop or the tick limit is reached.
 
-Fitness is the furthest forward lap fraction or 1 plus the fraction of unused ticks for finishers. Two elites survive unchanged. Each other car copies one of the best four and independently mutates each gene with probability 0.28. Mutation scales vary by offspring. Speed controls only how many ticks run per display update. Seeds are 4 for Harbor and 107 for the other tracks. The dashed trail follows the first heat winner. The simulation stores no personal data.
+Fitness is the furthest forward lap fraction or 1 plus the fraction of unused ticks for finishers. Two elites survive unchanged. Each other car copies one of the best four and independently mutates each gene with probability 0.28. Mutation scales vary by offspring and by the chosen variation. Copies multiplies them by zero, Fine by 0.3, Mixed by 1 and Bold by 2.8. A jump of more than 18 road units in one tick disqualifies a shortcut. Speed controls only how many ticks run per display update. Seeds are 4 for Harbor and 107 for the other tracks. Each track keeps its population when switching away. Reset affects only that track. The purple trail follows the first heat winner. The simulation stores no personal data.
 
 ## Gradient microscope and epoch comparison
 
@@ -61,4 +69,4 @@ The [atlas](BRAIN.md) runs a separate instance of the digit engine. Intervention
 
 ## Walker arena
 
-The [arena](ARENA.md) evolves two seeded populations of 24 recurrent controllers. Only the training course contributes to selection. The race and tournament evaluate copies of the champions on separate courses. Both teams encounter identical terrain. Ranking uses summed integer centimetres, with ties preserved. Leaving the arena pauses the session and returning retains its results until reload or reset.
+The [arena](ARENA.md) evolves two seeded populations of 24 recurrent controllers. A fresh session starts with random controls in generation one. Team setup can fast-forward training explicitly. Race and Tournament unlock after the first generation completes. Only the training course contributes to selection. The race and tournament evaluate copies of the champions on separate courses. Both teams encounter identical terrain. Ranking uses summed integer centimetres, with ties preserved. Leaving the arena pauses the session and returning retains its results until reload or reset.

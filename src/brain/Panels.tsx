@@ -17,6 +17,7 @@ import {
   label,
   maskId,
   names,
+  weightAt,
   score,
   type Network,
   type Unit,
@@ -145,11 +146,12 @@ export function Difference({ base, signal }: { base: Signal; signal: Signal }) {
       <span>
         {delta[k] === 0
           ? "No output change"
-          : "Largest score change · " +
+          : "Digit " +
             k +
-            "  " +
+            " changed most · " +
             (delta[k] > 0 ? "+" : "") +
-            delta[k].toPrecision(3)}
+            (delta[k] * 100).toPrecision(3) +
+            " percentage points"}
       </span>
     </div>
   );
@@ -189,6 +191,26 @@ export function Inspector({
   const step = (by: number) =>
     select({ layer, index: (index + by + count) % count });
   const val = signal.layers[layer][index];
+  const role = output
+    ? index === signal.winner
+      ? "This digit has the highest score. The AI can still be wrong."
+      : "This digit lost to " +
+        signal.winner +
+        ". Compare their scores using the arrows."
+    : outgoing
+      ? "This is one square of handwriting. Brighter pixels contain more ink."
+      : muted
+        ? "This neuron sends zero to the next layer. Restore it to test its effect."
+        : val === 0
+          ? "This neuron is already quiet. Muting it alone won’t affect this guess."
+          : layer === 1
+            ? "This neuron mixes pixel values. Mute it to see whether its signal changes the guess."
+            : "This neuron " +
+              (weightAt(net, unit, { layer: 3, index: signal.winner }) > 0
+                ? "adds support for "
+                : "works against ") +
+              signal.winner +
+              ". Mute it to test its effect.";
   return (
     <div
       className="bp-inspector bp-glass"
@@ -282,6 +304,7 @@ export function Inspector({
           <Crosshair /> Center
         </button>
       </div>
+      <p className="bp-role">{role}</p>
       {hidden && (
         <button className="bp-mute" aria-pressed={muted} onClick={toggle}>
           <Power />
@@ -297,47 +320,56 @@ export function Inspector({
           </button>
         </>
       )}
-      <div className="bp-sub">
-        {outgoing ? "Outgoing" : "Incoming"} connections{" "}
-        <span>{products.length.toLocaleString("en-US")}</span>
-      </div>
-      <div className="bp-table" key={label(unit)}>
-        <table>
-          <thead>
-            <tr>
-              <th>{outgoing ? "To" : "From"}</th>
-              <th>Input</th>
-              <th>Weight</th>
-              <th>Product</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.slice(0, all ? undefined : 4).map((row) => (
-              <tr key={row.other.index}>
-                <td>
-                  <button onClick={() => select(row.other)}>
-                    {label(row.other)}
-                  </button>
-                </td>
-                <td>{row.value.toFixed(3)}</td>
-                <td style={{ color: row.weight >= 0 ? colors[0] : colors[2] }}>
-                  {signed(row.weight)}
-                </td>
-                <td>{signed(row.product)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <button className="bp-link" onClick={() => showAll(!all)}>
-        {all ? "Show strongest only" : "Show all weights"} <ChevronDown />
-      </button>
-      {!outgoing && (
+      <details className="bp-math">
+        <summary>Advanced · Weights &amp; inputs</summary>
         <p>
-          Bias <b>{signed(bias)}</b> · {output ? "Logit" : "Sum before ReLU"}{" "}
-          <b>{sum.toFixed(3)}</b>
+          Each connection multiplies the incoming signal by a weight. The
+          largest effects appear first.
         </p>
-      )}
+        <div className="bp-sub">
+          {outgoing ? "Outgoing" : "Incoming"} connections{" "}
+          <span>{products.length.toLocaleString("en-US")}</span>
+        </div>
+        <div className="bp-table" key={label(unit)}>
+          <table>
+            <thead>
+              <tr>
+                <th>{outgoing ? "To" : "From"}</th>
+                <th>Input</th>
+                <th>Weight</th>
+                <th>Product</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.slice(0, all ? undefined : 4).map((row) => (
+                <tr key={row.other.index}>
+                  <td>
+                    <button onClick={() => select(row.other)}>
+                      {label(row.other)}
+                    </button>
+                  </td>
+                  <td>{row.value.toFixed(3)}</td>
+                  <td
+                    style={{ color: row.weight >= 0 ? colors[0] : colors[2] }}
+                  >
+                    {signed(row.weight)}
+                  </td>
+                  <td>{signed(row.product)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button className="bp-link" onClick={() => showAll(!all)}>
+          {all ? "Show strongest only" : "Show all weights"} <ChevronDown />
+        </button>
+        {!outgoing && (
+          <p>
+            Bias <b>{signed(bias)}</b> · {output ? "Logit" : "Sum before ReLU"}{" "}
+            <b>{sum.toFixed(3)}</b>
+          </p>
+        )}
+      </details>
     </div>
   );
 }

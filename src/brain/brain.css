@@ -1485,3 +1485,200 @@
     display: none;
   }
 }
+.brain-page .bp-invite {
+  margin-top: 15px;
+  font:
+    italic clamp(19px, 1.65vw, 27px)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+  color: #ffba8b;
+}
+.brain-page .bp-tag small {
+  color: var(--aqua);
+}
+.brain-page .bp-inspector .bp-role,
+.brain-page .bp-journey p {
+  font:
+    500 14px/1.45 Manrope,
+    sans-serif;
+  color: #c5d4eb;
+  margin: 3px 0 13px;
+}
+.brain-page .bp-math {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  margin: 14px 0 0;
+}
+.brain-page .bp-math summary {
+  cursor: pointer;
+  color: var(--aqua);
+  font:
+    600 13px Manrope,
+    sans-serif;
+}
+.brain-page .bp-math p {
+  margin: 10px 0;
+}
+
+.brain-page .bp-journey {
+  width: min(380px, 93%);
+  max-height: calc(100% - 140px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 2;
+  padding: 11px 17px 14px;
+}
+.brain-page .bp-journey p {
+  margin-bottom: 8px;
+}
+.brain-page .bp-journey .bp-icon {
+  height: 33px;
+  width: 33px;
+}
+.brain-page .bp-journey strong {
+  font-size: 20px;
+}
+.brain-page .bp-journey input {
+  min-width: 0;
+  height: 24px;
+  margin: 7px 0;
+}
+.brain-page .bp-stage button {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+  background: #16283a;
+  color: #91eef7;
+  border: 1px solid #83ccff40;
+}
+.brain-page .bp-seek {
+  gap: 4px;
+}
+.brain-page .bp-tip {
+  color: #b5c3d9;
+}
+@media (min-width: 720px) and (max-width: 1020px) and (min-height: 676px) {
+  .brain-page .bp-tools button[aria-pressed] span {
+    display: block;
+    font-size: 11px;
+  }
+  .brain-page .bp-tools button[aria-pressed] {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 9px;
+    height: 50px;
+  }
+  .brain-page .bp-tools .bp-primary span span {
+    display: none;
+  }
+  .brain-page .bp-tools {
+    gap: 2px;
+  }
+  .brain-page .bp-legend {
+    bottom: 135px;
+  }
+  .brain-page .bp-invite {
+    font-size: 17px;
+  }
+}
+@media (max-width: 719px) {
+  .brain-page .bp-invite {
+    margin-top: 7px;
+    font-size: 16px;
+  }
+  .brain-page .bp-journey {
+    top: 12px;
+    padding: 8px 14px 12px;
+  }
+  .brain-page .bp-journey p {
+    font-size: 13px;
+  }
+  .brain-page .bp-journey strong {
+    font-size: 17px;
+    margin: 0;
+  }
+  .brain-page .bp-pin .bp-tag {
+    white-space: nowrap;
+  }
+}
+@media (max-height: 675px) and (orientation: landscape) {
+  .brain-page .bp-invite {
+    display: none;
+  }
+  .brain-page .bp-journey {
+    left: 12px;
+    top: 8px;
+    transform: none;
+    width: min(325px, 48%);
+    max-height: calc(100% - 30px);
+  }
+  .brain-page[data-journey="true"] :is(.bp-heading, .bp-io) {
+    display: none;
+  }
+  .brain-page .bp-journey strong {
+    font-size: 15px;
+  }
+  .brain-page .bp-journey p {
+    font-size: 12px;
+  }
+}
+
+.brain-page .bp-journey .bp-calc,
+.brain-page .bp-journey .bp-finish {
+  width: auto;
+  color: var(--aqua);
+  font-size: 12px;
+  padding: 3px 6px;
+  min-height: 34px;
+}
+.brain-page .bp-journey .bp-calc {
+  margin-left: auto;
+}
+.brain-page .bp-journey p {
+  min-height: 3em;
+  margin: 4px auto;
+}
+.brain-page .bp-journey p.bp-formula {
+  color: #fff2da;
+  font:
+    13px/1.56 Mono,
+    monospace;
+  min-height: 42px;
+}
+.brain-page .bp-math {
+  color: #daebff;
+}
+@media (max-width: 719px) {
+  .brain-page .bp-journey .bp-row {
+    gap: 5px;
+  }
+  .brain-page .bp-journey p.bp-formula {
+    min-height: 39px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .brain-page .bp-journey small {
+    letter-spacing: 0.25px;
+    font-size: 10px;
+  }
+  .brain-page .bp-journey p.bp-formula {
+    font-size: 11px;
+  }
+}
+
+.brain-page[data-journey="true"] .bp-heading {
+  display: none;
+}
+@media (min-width: 720px) and (min-height: 676px) {
+  .brain-page .bp-journey {
+    left: var(--gap);
+    transform: none;
+    width: clamp(310px, 31vw, 365px);
+  }
+}
+@media (max-width: 719px) and (orientation: portrait) {
+  .brain-page[data-journey="true"] :is(.bp-io, .bp-legend) {
+    display: none;
+  }
+}

@@ -27,6 +27,8 @@ import {
   Route,
   Waypoints,
   X,
+  SkipBack,
+  SkipForward,
   ArrowUp,
   ArrowDown,
   Leaf,
@@ -58,14 +60,20 @@ const modes = [
   ["Tour", Route],
 ] as const;
 const steps = [
-  "Approach the input pixels",
-  "Cross the hidden layers",
-  "Inside the network",
-  "Find the winning digit",
-  "Return to the atlas",
+  ["The drawing", "Each cyan light reads one square of ink."],
+  ["Finding patterns", "The first layer combines pixels into signals."],
+  ["Mixing clues", "The next layer combines those signals again."],
+  ["Choosing a digit", "Ten scores compete. The largest one wins."],
+  ["The whole network", "The brain shape is a map of this calculation."],
 ];
-
-export function Brain({ active }: { active: boolean }) {
+export type AtlasInput = { ink: Drawing; disabled: number[] };
+export function Brain({
+  active,
+  entry,
+}: {
+  active: boolean;
+  entry?: AtlasInput;
+}) {
   const [model, setModel] = useState<Model | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -93,16 +101,25 @@ export function Brain({ active }: { active: boolean }) {
         </p>
       </main>
     ) : null;
-  return <Atlas active={active} model={model} />;
+  return <Atlas active={active} model={model} entry={entry} />;
 }
 
-function Atlas({ active, model }: { active: boolean; model: Model }) {
+function Atlas({
+  active,
+  model,
+  entry,
+}: {
+  active: boolean;
+  model: Model;
+  entry?: AtlasInput;
+}) {
   const page = useRef<HTMLElement>(null),
     viewport = useRef<HTMLDivElement>(null),
     pin = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     viewer = useRef<ReturnType<typeof createViewer> | null>(null);
   const [panel, setPanel] = useState<"help" | "input" | null>(null);
+  const [math, showMath] = useState(false);
   const [menu, setMenu] = useState(false),
     [low, setLow] = useState(false),
     [renderer, setRenderer] = useState("");
@@ -117,6 +134,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
   const [disabled, mute] = useState<number[]>([]),
     [unit, select] = useState<Unit | null>(null),
     [preview, mark] = useState<Unit | null>(null);
+  const imported = useRef<AtlasInput>(undefined);
   const trained = useMemo(() => readNetwork(model.weight), [model]);
   const net = useMemo(
     () => (large ? expand(trained) : trained),
@@ -146,7 +164,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
   const focus = !!unit;
   const guided = mode === "Follow" || mode === "Tour";
   const showing = preview ?? picked;
-  const raw = signal.layers[showing.layer][showing.index] ?? 0;
+
   const close = useCallback(() => {
     select(null);
     setMenu(false);
@@ -161,11 +179,23 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
     close();
     mark(null);
     progress(0);
+    showMath(false);
     setMode(next);
     if (next === "Tour" || next === "Follow") {
-      pause(false);
+      pause(matchMedia("(prefers-reduced-motion: reduce)").matches);
       viewer.current?.scrub(0);
     }
+  }
+  function playPause() {
+    if (guided && fraction >= 1) {
+      viewer.current?.scrub(0);
+      progress(0);
+      pause(false);
+    } else pause((p) => !p);
+  }
+  function seek(t: number) {
+    pause(true);
+    viewer.current?.scrub(t);
   }
   function reset() {
     change("Orbit");
@@ -189,6 +219,10 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
     const v = createViewer(viewport.current!, pin.current!, {
       inspect,
       orbit: () => setMode("Orbit"),
+      finish: () => {
+        progress(1);
+        pause(true);
+      },
       preview: (n) => mark({ layer: n.layer, index: n.index }),
       progress,
       renderer: setRenderer,
@@ -209,6 +243,15 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
       focus,
     });
   }, [active, data, paused, panel, mode, low, focus]);
+  // Receive an immutable, tab-local snapshot only on an explicit transfer.
+  // Ordinary route changes leave both labs exactly as the visitor left them.
+  useLayoutEffect(() => {
+    if (active && entry && entry !== imported.current) {
+      imported.current = entry;
+      configure(false, entry.ink);
+      mute(entry.disabled);
+    }
+  }, [entry, active]);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const reduce = () => {
@@ -273,7 +316,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
     if (
       e.code === "Space" &&
       e.target instanceof HTMLElement &&
-      e.target.closest("button,a")
+      e.target.closest("button,a,summary")
     )
       return;
     if (
@@ -299,7 +342,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
     else
       switch (e.code) {
         case "Space":
-          pause((p) => !p);
+          playPause();
           break;
         case "KeyR":
           reset();
@@ -339,12 +382,26 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
   const edge = Math.max(0, Math.min(path.length - 2, Math.floor(part)));
   const a = path[edge],
     b = path[edge + 1];
+  const follow = mode === "Follow";
+  const total = follow ? path.length - 1 : steps.length;
+  const stop = follow
+    ? edge
+    : Math.min(steps.length - 1, Math.floor(fraction * steps.length));
+  const jump = (i: number) =>
+    seek(follow ? 0.09 + (0.8 * (i + 0.5)) / total : (i + 0.5) / total);
+  const destination = b?.layer;
+  const narration =
+    destination === 1
+      ? "A pixel adds its ink to a pattern."
+      : destination === 2
+        ? "Several patterns combine in this neuron."
+        : "This neuron adds support for " + winner + ". Other paths vote too.";
   const hint =
     mode === "Orbit"
-      ? ["Drag to orbit", "Scroll to zoom", "Click a unit to inspect"]
+      ? ["Drag to orbit", "Scroll to zoom", "Select a light to inspect"]
       : mode === "Fly"
         ? ["Drag to look", "WASD to fly", "Q / E down and up"]
-        : ["Drag the timeline to seek", "Orbit to exit"];
+        : ["Slide to seek", "Orbit to exit"];
   return (
     <main
       className="brain-page"
@@ -376,6 +433,15 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           {format(net.matrices.reduce((s, m) => s + m.weights.length, 0))}{" "}
           connections
         </div>
+        {!focus && !large && (
+          <div className="bp-invite">
+            {mode === "Fly"
+              ? "Look around, then move forward."
+              : entry && ink === entry.ink
+                ? "Your drawing from Digit Lab"
+                : "How does ink become a guess?"}
+          </div>
+        )}
         {large && <div className="bp-generated">Generated weights</div>}
       </div>
       <div className="bp-options">
@@ -471,44 +537,49 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           <span className="bp-tag">
             <span>
               <i style={{ backgroundColor: colors[showing.layer] }} />
-              {label(showing)}
+              {showing.layer === 3
+                ? "Digit " + showing.index
+                : showing.layer === 0
+                  ? "Pixel " + (showing.index + 1)
+                  : "Neuron " + (showing.index + 1)}
               <ChevronRight />
             </span>
             <small>
-              {showing.layer === 3
-                ? score(raw) + " score"
-                : raw.toFixed(3) +
-                  (showing.layer === 0 ? " input" : " activation")}
+              {showing.layer === 1 || showing.layer === 2
+                ? "Inspect & mute"
+                : "Inspect signal"}
             </small>
           </span>
         </span>
       </button>
-      <div className="bp-zoom bp-glass">
-        <button
-          className="bp-icon"
-          title="Zoom in"
-          aria-label="Zoom in"
-          onClick={() => viewer.current?.zoom(0.24)}
-        >
-          <Plus />
-        </button>
-        <button
-          className="bp-icon"
-          title="Zoom out"
-          aria-label="Zoom out"
-          onClick={() => viewer.current?.zoom(-0.24)}
-        >
-          <Minus />
-        </button>
-        <button
-          className="bp-icon"
-          title="Reset view (R)"
-          aria-label="Reset view"
-          onClick={reset}
-        >
-          <RotateCcw />
-        </button>
-      </div>
+      {!guided && (
+        <div className="bp-zoom bp-glass">
+          <button
+            className="bp-icon"
+            title="Zoom in"
+            aria-label="Zoom in"
+            onClick={() => viewer.current?.zoom(0.24)}
+          >
+            <Plus />
+          </button>
+          <button
+            className="bp-icon"
+            title="Zoom out"
+            aria-label="Zoom out"
+            onClick={() => viewer.current?.zoom(-0.24)}
+          >
+            <Minus />
+          </button>
+          <button
+            className="bp-icon"
+            title="Reset view (R)"
+            aria-label="Reset view"
+            onClick={reset}
+          >
+            <RotateCcw />
+          </button>
+        </div>
+      )}
       {mode === "Fly" && (
         <div className="bp-fly">
           {(
@@ -544,7 +615,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           onClick={() => setPanel("input")}
         >
           <small>
-            Input <PenLine />
+            Draw <PenLine />
           </small>
           <Pixels values={signal.layers[0]} />
         </button>
@@ -554,7 +625,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           onClick={() => inspect({ layer: 3, index: winner })}
           aria-label="Inspect prediction"
         >
-          <small>Prediction</small>
+          <small>Guess</small>
           <span aria-live="polite">
             <strong>{winner}</strong>
             {score(signal.layers[3][winner])}
@@ -608,43 +679,113 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
         <div className="bp-journey bp-glass">
           <div className="bp-row">
             <small>
-              {mode === "Follow" ? "Illustrative trace" : "Guided tour"}
+              {follow ? "One signal" : "Guided tour"} ·{" "}
+              {fraction >= 1 ? total + 1 : stop + 1} / {total + 1}
             </small>
+            {follow && b && fraction < 1 && (
+              <button
+                className="bp-calc"
+                aria-pressed={math}
+                onClick={() => showMath(!math)}
+              >
+                {math ? "Explain" : "Signal math"}
+              </button>
+            )}
             <button
               className="bp-icon"
               aria-label="Exit journey"
+              title="Exit journey"
               onClick={reset}
             >
               <X />
             </button>
           </div>
-          {mode === "Follow" && b ? (
-            <>
-              <strong>
-                {label(a)} <ArrowRight /> {label(b)}
-              </strong>
-              <div>
-                {signal.layers[a.layer][a.index].toFixed(3)} × weight{" "}
+          <div aria-live="polite" aria-atomic="true">
+            <strong>
+              {fraction >= 1 ? (
+                follow ? (
+                  "The AI chose " + winner
+                ) : (
+                  "Back at the start"
+                )
+              ) : follow && b ? (
+                <>
+                  {label(a)} <ArrowRight /> {label(b)}
+                </>
+              ) : (
+                steps[stop][0]
+              )}
+            </strong>
+            {math && follow && b && fraction < 1 ? (
+              <p className="bp-formula">
+                Signal × weight = contribution
+                <br />
+                {signal.layers[a.layer][a.index].toFixed(3)} ×{" "}
                 {weightAt(net, a, b).toFixed(3)} ={" "}
                 {(
                   signal.layers[a.layer][a.index] * weightAt(net, a, b)
                 ).toFixed(3)}
-              </div>
-            </>
-          ) : (
-            <strong>{steps[Math.min(4, Math.floor(fraction * 5))]}</strong>
-          )}
-          <input
-            type="range"
-            aria-label="Journey progress"
-            value={Math.round(1000 * fraction)}
-            min="0"
-            max="1000"
-            onChange={(e) => {
-              pause(true);
-              viewer.current?.scrub(+e.target.value / 1000);
-            }}
-          />
+              </p>
+            ) : (
+              <p>
+                {fraction >= 1
+                  ? "Try another drawing or inspect a light."
+                  : follow
+                    ? narration
+                    : steps[stop][1]}
+              </p>
+            )}
+          </div>
+          <div className="bp-row bp-seek">
+            <button
+              className="bp-icon"
+              disabled={stop === 0 && fraction < 1}
+              aria-label="Previous stop"
+              onClick={() => jump(fraction >= 1 ? stop : stop - 1)}
+            >
+              <SkipBack />
+            </button>
+            <input
+              type="range"
+              aria-label="Journey progress"
+              value={Math.round(1000 * fraction)}
+              min="0"
+              max="1000"
+              onChange={(e) => seek(+e.target.value / 1000)}
+            />
+            {stop + 1 >= total && fraction < 1 ? (
+              <button className="bp-finish" onClick={() => seek(1)}>
+                Finish
+              </button>
+            ) : (
+              <button
+                className="bp-icon"
+                disabled={fraction >= 1}
+                aria-label="Next stop"
+                onClick={() => jump(stop + 1)}
+              >
+                <SkipForward />
+              </button>
+            )}
+          </div>
+          <div className="bp-row bp-stage">
+            <button onClick={playPause}>
+              {paused || fraction >= 1 ? <Play /> : <Pause />}
+              {fraction >= 1 ? "Replay" : paused ? "Play" : "Pause"}
+            </button>
+            {follow && b ? (
+              <button onClick={() => inspect(b)}>
+                Inspect {label(b)} <ChevronRight />
+              </button>
+            ) : (
+              <button
+                onClick={() => change("Follow")}
+                disabled={path.length < 2}
+              >
+                Trace a signal
+              </button>
+            )}
+          </div>
         </div>
       )}
       <div className="bp-bottom">
@@ -653,22 +794,32 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           role="group"
           aria-label="Camera controls"
         >
-          <button
-            className="bp-icon"
-            aria-label={paused ? "Resume motion" : "Pause motion"}
-            title={paused ? "Resume motion" : "Pause motion"}
-            onClick={() => pause(!paused)}
-          >
-            {paused ? <Play /> : <Pause />}
-          </button>
-          <i />
+          {!guided && (
+            <>
+              <button
+                className="bp-icon"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                title={paused ? "Resume motion" : "Pause motion"}
+                onClick={playPause}
+              >
+                {paused ? <Play /> : <Pause />}
+              </button>
+              <i />
+            </>
+          )}
           {modes.map(([m, Icon]) => (
             <button
               key={m}
               aria-label={m}
-              title={m}
+              title={
+                m === "Orbit"
+                  ? "Rotate around the network (O)"
+                  : m === "Fly"
+                    ? "Move freely inside the network (F)"
+                    : "Take a guided camera tour (T)"
+              }
               aria-pressed={mode === m}
-              onClick={() => change(m)}
+              onClick={() => (m === "Orbit" ? reset() : change(m))}
             >
               <Icon />
               <span>{m}</span>
@@ -677,7 +828,7 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           <i />
           <button
             className="bp-primary"
-            aria-label="Follow signal"
+            aria-label={follow ? "Restart signal" : "Follow signal"}
             title={
               path.length < 2
                 ? "No positive path reaches this output"
@@ -688,7 +839,13 @@ function Atlas({ active, model }: { active: boolean; model: Model }) {
           >
             <Waypoints />{" "}
             <span>
-              Follow <span>signal</span>
+              {follow ? (
+                "Restart"
+              ) : (
+                <>
+                  Follow <span>signal</span>
+                </>
+              )}
             </span>
           </button>
         </div>

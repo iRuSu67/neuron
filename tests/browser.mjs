@@ -22,7 +22,7 @@ try {
     page.on("request", (r) => {
       if (/^https?:/.test(r.url())) errors.push(r.url());
     });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(20000);
     await page.goto(pathToFileURL(resolve("dist/index.html")).href);
     const press = async (name) =>
       page.getByRole("button", { name, exact: true }).click();
@@ -40,13 +40,37 @@ try {
         fullPage: true,
       });
     };
-    await epoch.waitFor();
-    assert.equal(await epoch.inputValue(), "80");
-    await snap("training");
+    const intro = page.getByRole("button", {
+      name: "Switch off one neuron",
+      exact: true,
+    });
+    await intro.waitFor();
+    await snap("start");
+    assert.equal(await page.getByRole("main").count(), 1);
+    assert.equal(await page.locator(".ds-evidence strong").textContent(), "4");
+    await intro.click();
+    assert.equal(await page.locator(".ds-evidence strong").textContent(), "8");
+    await press("Turn it back on");
+    assert.equal(await page.locator(".ds-evidence strong").textContent(), "4");
+    await press("Explore six experiments");
+    await page.locator(".ds-directory").waitFor();
+    await snap("explore");
+    await page.locator('.ds-directory [href="#training"]').click();
+    await page.getByRole("heading", { name: "Training lab" }).waitFor();
     await press("Use dark theme");
     await snap("dark");
     await page.reload();
     await press("Use light theme");
+    await press("Field guide");
+    await page.getByRole("dialog").getByText("Start with Rings").waitFor();
+    await press("Close guide");
+    await press("Spirals");
+    await press("Start training");
+    await page.getByText("Spirals separated", { exact: true }).waitFor();
+    await press("Explore this model in free lab");
+    await epoch.waitFor();
+    assert.equal(await epoch.inputValue(), "100");
+    await snap("training");
     await press("Rotate map left");
     await press("Reset view");
     await press("Expand map");
@@ -68,7 +92,7 @@ try {
     await press("Moons");
     assert.equal(await epoch.inputValue(), "0");
     await press("Undo model change");
-    assert.equal(await epoch.inputValue(), "80");
+    assert.equal(await epoch.inputValue(), "100");
     await page
       .getByRole("button", { name: "Spirals", pressed: true })
       .waitFor();
@@ -87,9 +111,9 @@ try {
       "0 / 256",
     );
     await press("Close panel");
-    await press("Watch training");
+    await press("Replay");
     await press("Pause");
-    assert.ok(Number(await epoch.inputValue()) < 80);
+    assert.ok(Number(await epoch.inputValue()) < 100);
     await press("Resume replay");
     await press("Pause");
     await press("Reset training");
@@ -136,17 +160,18 @@ try {
     await snap("circuit");
     await press("Finish heat");
     for (let i = 0; i < 4; i++) await press("Next result");
-    const progress = page.locator(".stats strong").first();
+    const progress = page.locator(".pgRace .pgMark strong");
     assert.equal(await progress.innerText(), "100.0%");
     await press("Gen 1 trail");
     await press("Summit");
     await press("Switchback");
     await press("Race speed 16");
-    await press("Evolve");
-    await page
-      .getByRole("heading", { name: "Generation 2", exact: true })
-      .waitFor();
+    await press("Finish heat");
+    await press("Race speed 1");
+    await press("Evolve generation 2");
+    await page.locator(".pgRace .pgBar").getByText("Generation 2").waitFor();
     await press("Pause");
+    await page.getByRole("button", { name: "Resume heat" }).waitFor();
     await press("Field guide");
     await press("Close guide");
     await go("Digit lab");
@@ -298,7 +323,10 @@ try {
     await slider.press("ArrowLeft");
     await slider.press("ArrowLeft");
     await solve(true);
-    await epoch.waitFor();
+    await page.getByRole("heading", { name: "Training lab" }).waitFor();
+    await page
+      .getByRole("button", { name: "Start training", exact: true })
+      .waitFor();
     await go("Academy");
     await page.getByText("5 / 5", { exact: true }).waitFor();
     await press("Reset progress");
@@ -307,14 +335,25 @@ try {
 
     await go("Arena");
     await page.getByRole("heading", { name: "Walker arena" }).waitFor();
+    assert.ok(
+      await page
+        .getByRole("button", { name: "Race", exact: true })
+        .isDisabled(),
+    );
+    await snap("arena");
+    await press("Team setup");
+    await page.getByLabel("Kestrel seed").waitFor();
+    await press("Close setup");
+    await press("Start training");
+    await press("Finish generation");
+    await page.locator(".ar-story").getByText("Selection").waitFor();
+    await press("Team setup");
+    await page.getByLabel("Fast-forward").selectOption("8");
+    await press("Apply setup");
     await page
       .locator(".ar-warming")
       .waitFor({ state: "hidden", timeout: 30000 });
-    await page.getByText("Generation 8", { exact: true }).first().waitFor();
-    await snap("arena");
-    await press("Setup");
-    await page.getByLabel("Kestrel seed").waitFor();
-    await press("Close setup");
+    await page.locator(".ar-sub").getByText("Generation 8").waitFor();
     await press("Watch Vesper");
     await press("Race");
     await press("Finish Race");

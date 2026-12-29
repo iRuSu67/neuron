@@ -1,6 +1,8 @@
 # NEURON · Release progress
 
-Version 1.0 implements all 14 goals in the original seven areas. Each column describes an interaction you can try in the [live lab](https://irusu67.github.io/neuron/).
+Version 2.0 opens on a [one-neuron experiment](https://irusu67.github.io/neuron/#intro). Returning visitors can [choose a lab](https://irusu67.github.io/neuron/#explore) or replay the opening. Direct links and saved training recipes still open their destinations.
+
+The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal journey. The [playground notes](PLAYGROUND.md) explain the challenges, comparisons and scoring. These experiences cover the 14 original goals.
 
 | Area | First goal | Second goal |
 | --- | --- | --- |
@@ -14,7 +16,7 @@ Version 1.0 implements all 14 goals in the original seven areas. Each column des
 
 ## Next check
 
-Measure interaction latency, frame rate and touch usability on physical low-end phones, including a device that uses the Canvas fallback.
+Ask a first-time visitor to change a prediction, explain what changed and try a second drawing on a physical phone. Record where they hesitate before offering any help. Include a device using the Canvas fallback.
 
 ## Known limits
 

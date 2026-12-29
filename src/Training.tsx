@@ -1,3 +1,4 @@
+import { Teach } from "./playground/Teach";
 import { Archive, Trace, Compare } from "./studio/Tools";
 import { rates, parseShared, openRun, sharedPrefix } from "./studio/archive";
 import { surface, type Pin } from "./surface";
@@ -559,17 +560,14 @@ function Diagram({
     </div>
   );
 }
-const preview = () => {
-  const r = makeRun(settings);
-  train(r, 80);
-  return r;
-};
 export function Training({ active }: { active: boolean }) {
-  const [run, change] = useState(preview);
+  const [advanced, showAdvanced] = useState(
+    location.hash.startsWith(sharedPrefix),
+  );
+  const [run, change] = useState(() => makeRun(settings));
   const [panel, setPanel] = useState<"archive" | "gradient" | "compare" | null>(
     null,
   );
-  const [welcome, greet] = useState(true);
   const [, refresh] = useState(0);
   const [mode, setMode] = useState<"idle" | "train" | "play" | "pausedReplay">(
     "idle",
@@ -588,7 +586,6 @@ export function Training({ active }: { active: boolean }) {
     rate: number;
     unit: Unit | null;
     bookmark: typeof bookmark;
-    welcome: boolean;
   }>(null);
   useEffect(() => {
     if (!expanded || !active) return;
@@ -604,7 +601,6 @@ export function Training({ active }: { active: boolean }) {
     replaceRun(undo.run, undo.rate);
     save(undo.bookmark);
     inspect(undo.unit);
-    greet(undo.welcome);
     remember(null);
   }
   const [rollover, at] = useState<number | null>(null);
@@ -614,7 +610,6 @@ export function Training({ active }: { active: boolean }) {
     at(null);
     setPanel(null);
     setMode("idle");
-    greet(false);
     save(null);
     inspect(null);
     change(r);
@@ -624,6 +619,7 @@ export function Training({ active }: { active: boolean }) {
   useEffect(() => {
     const read = () => {
       if (!location.hash.startsWith(sharedPrefix)) return;
+      showAdvanced(true);
       try {
         const entry = parseShared(location.hash);
         replaceRun(openRun(entry), entry.next);
@@ -646,23 +642,20 @@ export function Training({ active }: { active: boolean }) {
   const update = () => refresh((n) => n + 1);
   function restart(patch: Partial<Config> = {}) {
     at(null);
-    remember({ run, rate, unit, bookmark, welcome });
+    remember({ run, rate, unit, bookmark });
     notify("");
-    greet(false);
     setMode("idle");
     save(null);
     inspect(null);
     change(makeRun({ ...config, rate, ...patch }));
   }
   function jump(n: number) {
-    greet(false);
     setMode("idle");
     seek(run, n);
     setRate(run.history[run.cursor].rate);
     update();
   }
   function step() {
-    greet(false);
     setMode("idle");
     train(run, 1, rate);
     update();
@@ -708,13 +701,23 @@ export function Training({ active }: { active: boolean }) {
     if (cursor === last) jump(0);
     setMode("play");
   };
-  return (
+  const workbench = advanced && (
     <main
       className={"wrap experiment trainingLab" + (expanded ? " wideMap" : "")}
     >
       <div className="intro">
         <div>
-          <h1>Training lab</h1>
+          <h1>Free lab</h1>
+          <button
+            className="pgBack"
+            onClick={() => {
+              setMode("idle");
+              showAdvanced(false);
+              expand(false);
+            }}
+          >
+            Challenges
+          </button>
           <p>{instructions[config.shape]}</p>
         </div>
         <div className="commands">
@@ -756,7 +759,7 @@ export function Training({ active }: { active: boolean }) {
             className="primary"
             disabled={!playing && cursor === maxEpoch}
             onClick={() =>
-              welcome || mode === "pausedReplay"
+              mode === "pausedReplay"
                 ? replay()
                 : setMode(
                     mode === "play"
@@ -775,15 +778,13 @@ export function Training({ active }: { active: boolean }) {
             ) : (
               <>
                 <Play />
-                {welcome
-                  ? "Watch training"
-                  : mode === "pausedReplay"
-                    ? "Resume replay"
-                    : cursor === 0
-                      ? "Train"
-                      : cursor === maxEpoch
-                        ? "Trained"
-                        : "Continue training"}
+                {mode === "pausedReplay"
+                  ? "Resume replay"
+                  : cursor === 0
+                    ? "Train"
+                    : cursor === maxEpoch
+                      ? "Trained"
+                      : "Continue training"}
               </>
             )}
           </button>
@@ -988,7 +989,6 @@ export function Training({ active }: { active: boolean }) {
                   value={rate}
                   onChange={(e) => {
                     setMode("idle");
-                    greet(false);
                     setRate(+e.target.value);
                   }}
                 >
@@ -1184,5 +1184,25 @@ export function Training({ active }: { active: boolean }) {
         <span>Adam · Seed {config.seed}</span>
       </footer>
     </main>
+  );
+  return (
+    <>
+      <div hidden={advanced}>
+        <Teach
+          active={active && !advanced}
+          open={(lesson) => {
+            // Frames are immutable. Keep subsequent edits local to the workbench.
+            if (lesson)
+              replaceRun(
+                { ...lesson, history: lesson.history.slice() },
+                lesson.history[lesson.cursor].rate,
+              );
+            showAdvanced(true);
+            window.scrollTo(0, 0);
+          }}
+        />
+      </div>
+      {workbench}
+    </>
   );
 }

@@ -4,11 +4,11 @@
 
 ## Try it
 
-1. Open the Training tab in the arena. The device computes eight generations for Kestrel and Vesper, with 24 walkers in each population. The gate shows a fresh instance of the selected champion. Switch teams by selecting a score.
-2. Compare Gen 1 with Replay champion, or replay any rank from the last completed population. Lit dots indicate contact. The two bars per foot show the network's horizontal and vertical commands. The stage shows torso position in metres. Its timer covers one six-second trial.
-3. Reset to see the first attempts. Train advances both populations. Pause, use +1 gen to finish a trial, or change playback to 1×, 4× or 12×. During a trial the camera follows member one, the previous winner after the first generation. The chart holds the last 64 completed results.
-4. Open Setup to change either population's seed and mutation scale. The training budget is common to both. Train teams restarts both populations, clearing previous events. Identical settings test the tie rule. Restore defaults recreates the opening run.
-5. Race compares the latest completed champions on Relay ridge. Tournament uses five other courses. Switching to an event before generation one completes finishes that generation. Otherwise an unfinished training trial stays paused. Finish runs the remaining ticks immediately. Event reset rewinds just that event. Completing a new training generation invalidates earlier competition results.
+1. Choose **Start training**. The first walker of the selected team starts with random controls. Each team evaluates 24 walkers. Lit feet indicate contact. Each pair of bars shows swing and lift.
+2. At the end of six seconds, check which walkers scored. **Finish** completes the remaining simulation immediately. Both teams now have a champion. The Race and Tournament tabs unlock.
+3. Breed a new generation or choose **Train 4 more**. Compare the first champion against the latest one on the same course. A replay leaves the current populations intact.
+4. Open **Team setup** to choose the seeds, mutation scales and a shared starting budget. **Apply setup** restarts both teams. Set matching seeds and mutations to test the tie rule.
+5. Race on Relay ridge or try the five-course tournament. **Finish** computes the remaining ticks. Switching modes preserves the current generation. Completing another generation invalidates results for the previous champions.
 
 ## Computation and display
 

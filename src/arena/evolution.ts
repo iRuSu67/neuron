@@ -22,6 +22,7 @@ export function population(config: Config) {
     generation: 1,
     tick: 0,
     ranked: [] as Walker[],
+    rankedIds: [] as number[],
     history: [] as RecordPoint[],
     champion: null as Walker | null,
     first: null as Walker | null,
@@ -53,8 +54,10 @@ export function trainStep(p: Population) {
   if (p.tick === TICKS) breed(p);
   for (const w of p.walkers) step(w, training);
   if (++p.tick === TICKS) {
+    const starters = p.walkers.slice();
     p.walkers.sort((a, b) => score(b) - score(a));
     p.ranked = p.walkers;
+    p.rankedIds = p.ranked.map((w) => starters.indexOf(w) + 1);
     p.champion = p.walkers[0];
     p.first ??= p.champion;
     p.history.push({
