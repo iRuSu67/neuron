@@ -1,3 +1,5 @@
+import { Archive, Trace, Compare, tools } from "./studio/Tools";
+import { rates, parseShared, openRun, sharedPrefix } from "./studio/archive";
 import { surface } from "./surface";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -379,6 +381,9 @@ const preview = () => {
 };
 export function Training({ active }: { active: boolean }) {
   const [run, change] = useState(preview);
+  const [panel, setPanel] = useState<"archive" | "gradient" | "compare" | null>(
+    null,
+  );
   const [welcome, greet] = useState(true);
   const [, refresh] = useState(0);
   const [mode, setMode] = useState<"idle" | "train" | "play">("idle");
@@ -389,6 +394,32 @@ export function Training({ active }: { active: boolean }) {
   const [bookmark, save] = useState<{ frames: Frame[]; rate: number } | null>(
     null,
   );
+  const [notice, notify] = useState("");
+  function replaceRun(r: Run, lr: number) {
+    setPanel(null);
+    setMode("idle");
+    greet(false);
+    save(null);
+    inspect(null);
+    change(r);
+    setRate(lr);
+    notify("");
+  }
+  useEffect(() => {
+    const read = () => {
+      if (!location.hash.startsWith(sharedPrefix)) return;
+      try {
+        const entry = parseShared(location.hash);
+        replaceRun(openRun(entry), entry.next);
+        notify("Shared run loaded. Save a copy to keep it on this device.");
+      } catch {
+        notify("This run link is invalid. Your current timeline is unchanged.");
+      }
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
   const { config, history, cursor, net } = run;
   const f = history[cursor],
     last = history.length - 1;
@@ -398,6 +429,7 @@ export function Training({ active }: { active: boolean }) {
   );
   const update = () => refresh((n) => n + 1);
   function restart(patch: Partial<Config> = {}) {
+    notify("");
     greet(false);
     setMode("idle");
     save(null);
@@ -419,6 +451,7 @@ export function Training({ active }: { active: boolean }) {
   }
   useEffect(() => {
     if (!active) {
+      setPanel(null);
       setMode("idle");
       return;
     }
@@ -470,46 +503,90 @@ export function Training({ active }: { active: boolean }) {
             learned.
           </p>
         </div>
-        <div className="commands">
-          <button
-            aria-label="Reset training"
-            title="Reset training"
-            onClick={() => restart()}
-          >
-            <RotateCcw />
-            Reset
-          </button>
-          <button disabled={cursor === maxEpoch} onClick={step}>
-            <StepForward />
-            Step
-          </button>
-          <button
-            className="primary"
-            disabled={!playing && cursor === maxEpoch}
-            onClick={() =>
-              welcome ? replay() : setMode(playing ? "idle" : "train")
-            }
-          >
-            {playing ? (
-              <>
-                <Pause />
-                Pause
-              </>
-            ) : (
-              <>
-                <Play />
-                {welcome
-                  ? "Watch training"
-                  : cursor === 0
-                    ? "Train"
-                    : cursor === maxEpoch
-                      ? "Trained"
-                      : "Continue training"}
-              </>
-            )}
-          </button>
+        <div className="training-buttons">
+          <div className="toolrow">
+            {tools.map(({ id, Icon, title }) => (
+              <button
+                key={id}
+                onClick={() => {
+                  setMode("idle");
+                  setPanel(id);
+                }}
+              >
+                <Icon />
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="commands">
+            <button
+              aria-label="Reset training"
+              title="Reset training"
+              onClick={() => restart()}
+            >
+              <RotateCcw />
+              Reset
+            </button>
+            <button disabled={cursor === maxEpoch} onClick={step}>
+              <StepForward />
+              Step
+            </button>
+            <button
+              className="primary"
+              disabled={!playing && cursor === maxEpoch}
+              onClick={() =>
+                welcome ? replay() : setMode(playing ? "idle" : "train")
+              }
+            >
+              {playing ? (
+                <>
+                  <Pause />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <Play />
+                  {welcome
+                    ? "Watch training"
+                    : cursor === 0
+                      ? "Train"
+                      : cursor === maxEpoch
+                        ? "Trained"
+                        : "Continue training"}
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
+      {notice && (
+        <div role="status" className="runNotice">
+          {notice}
+          <button aria-label="Dismiss message" onClick={() => notify("")}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      {panel === "archive" && (
+        <Archive
+          run={run}
+          rate={rate}
+          close={() => setPanel(null)}
+          load={replaceRun}
+        />
+      )}
+      {panel === "compare" && (
+        <Compare run={run} close={() => setPanel(null)} />
+      )}
+      {panel === "gradient" && (
+        <Trace
+          run={run}
+          rate={rate}
+          close={() => setPanel(null)}
+          step={step}
+          unit={unit}
+        />
+      )}
       <div className="labgrid">
         <div className="mapBox">
           <div className="patterns" role="group" aria-label="Training dataset">
@@ -646,7 +723,7 @@ export function Training({ active }: { active: boolean }) {
                     setRate(+e.target.value);
                   }}
                 >
-                  {[0.001, 0.01, 0.03, 0.1, 0.2].map((r) => (
+                  {rates.map((r) => (
                     <option key={r}>{r}</option>
                   ))}
                 </select>

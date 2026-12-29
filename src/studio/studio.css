@@ -1,0 +1,567 @@
+.repoLink {
+  color: var(--soft);
+  text-decoration: none;
+}
+.repoLink:hover {
+  color: white;
+}
+.training-buttons {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 7px;
+  align-items: flex-end;
+}
+.toolrow,
+.sheetTitle,
+.entry,
+.traceTop,
+.lessonLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolrow {
+  flex-wrap: wrap;
+}
+.toolrow svg,
+.sheet button svg {
+  height: 16px;
+  width: 16px;
+}
+.training-buttons .toolrow button,
+.hintButton {
+  border: 0;
+  background: transparent;
+  color: #acc6da;
+  padding: 6px 8px;
+}
+.training-buttons .toolrow button:hover,
+.hintButton:hover {
+  background: #1d2a3c;
+  color: var(--cyan);
+}
+.sheet {
+  width: min(620px, 95vw);
+  padding: 22px;
+  max-height: 91dvh;
+  box-shadow: 0 16px 140px #03050a;
+}
+.sheet button {
+  float: none;
+  padding: 9px 11px;
+}
+.sheetTitle,
+.traceTop {
+  justify-content: space-between;
+}
+.sheet .sheetTitle h2 {
+  margin: 0;
+  font: 600 25px Space;
+}
+.sheetTitle {
+  margin-bottom: 14px;
+}
+.sheet .spread {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sheet [role="status"] {
+  font: 12px Manrope;
+  color: var(--cyan);
+}
+.currentRun {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #0a101b;
+  border: 1px solid #253047;
+}
+.sheet label,
+.activity label {
+  display: block;
+  color: #bbcae2;
+  font: 13px Manrope;
+}
+.currentRun input:not([hidden]) {
+  padding: 9px 12px;
+  color: white;
+  background: #151e2e;
+  font: 15px Space;
+  border: 1px solid #32435b;
+  border-radius: 6px;
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+}
+.entry {
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.entry > div {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.entry small {
+  display: block;
+  margin-top: 5px;
+}
+.emptyRun {
+  padding: 25px;
+  text-align: center;
+  border: 1px dashed #3b526b;
+  border-radius: 10px;
+}
+.traceTop {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.traceTop select {
+  margin-left: 9px;
+}
+.traceTop span {
+  font: 12px Mono;
+  color: var(--soft);
+}
+.contributions {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  align-items: center;
+  margin: 16px 0;
+}
+.contributions svg {
+  background: radial-gradient(ellipse, #102033, #080e1b);
+  border-radius: 10px;
+  border: 1px solid #28364a;
+}
+.contributions circle {
+  cursor: pointer;
+}
+.contributions circle:hover {
+  stroke: white;
+  stroke-width: 2;
+}
+.contributions label {
+  margin: 14px 0;
+}
+.sheet input[type="range"],
+.activity input[type="range"] {
+  width: 100%;
+  margin: 8px 0;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+.contributions b,
+.derivatives b {
+  font: 15px Mono;
+  display: block;
+  margin-block: 3px;
+  color: #d8f5ff;
+}
+.derivatives {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #0a101b;
+  border-radius: 10px;
+  border: 1px solid #29364a;
+  padding: 14px;
+  gap: 10px;
+}
+.derivatives > div:last-child b {
+  color: var(--cyan);
+}
+.sheet details p {
+  margin: 12px 0;
+}
+.sheet button.primary {
+  margin-top: 14px;
+  width: 100%;
+}
+.currentRun button.primary {
+  margin: 0;
+  width: auto;
+}
+.academyGrid {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(0, 2.1fr);
+  gap: 18px;
+  align-items: start;
+}
+.academy {
+  max-width: 1110px;
+}
+.curriculum {
+  padding: 20px;
+}
+.curriculum h2 small {
+  margin-left: auto;
+  color: var(--cyan);
+}
+.progressLine {
+  margin: 14px 0 22px;
+  height: 4px;
+  background: #26344a;
+  border-radius: 8px;
+}
+.progressLine i {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+  border-radius: 8px;
+}
+.lessons {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 15px;
+}
+.lessonLink {
+  justify-content: flex-start;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  gap: 12px;
+  font: 500 15px Space;
+  width: 100%;
+  padding: 12px;
+}
+.lessonLink[aria-current] {
+  border-color: #315766;
+  background: #132b37;
+}
+.lessonLink span {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  background: #0b121f;
+  color: var(--cyan);
+  font: 12px Mono;
+}
+.lessonLink small {
+  display: block;
+  margin-bottom: 4px;
+}
+.lesson {
+  padding: clamp(20px, 3vw, 38px);
+  background:
+    radial-gradient(ellipse at 80% 0%, #152939, transparent 52%), #10151f;
+}
+.lesson h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  margin: 9px 0;
+}
+.lesson h3 {
+  font: 500 17px Space;
+  line-height: 1.4;
+}
+.lesson .eyebrow {
+  text-transform: uppercase;
+}
+.activity {
+  background: #0b111b;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.activity .primary {
+  width: 100%;
+  margin-top: 14px;
+}
+.activity label b {
+  float: right;
+  color: var(--cyan);
+  font: 15px Mono;
+}
+.activity svg:not(button svg) {
+  display: block;
+  width: 100%;
+  margin: 0 auto 12px;
+}
+.activity .derivatives {
+  margin-bottom: 18px;
+}
+.feedback {
+  color: #ccdaed;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.feedback strong {
+  color: var(--cyan);
+}
+.feedback button,
+.curriculum > .hintButton,
+.hintButton + p {
+  margin-top: 10px;
+}
+.xorTrial {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 20px;
+}
+.xorTrial svg {
+  border-radius: 10px;
+  max-width: 185px;
+}
+.xorTrial strong {
+  display: block;
+  font: 600 38px Space;
+  color: var(--cyan);
+  margin-bottom: 12px;
+}
+.xorTrial button {
+  margin-top: 7px;
+  padding: 8px 13px;
+}
+.digitChallenge > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+  margin: 10px 0;
+}
+.digitChallenge button {
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 92px;
+  padding: 8px 2px;
+}
+.digitChallenge i {
+  display: block;
+  width: 9px;
+  border-radius: 4px;
+  background: #a697ff;
+}
+.digitChallenge button[aria-pressed="true"] {
+  border-color: #ff9474;
+  background: #492432;
+}
+.digitChallenge button[aria-pressed="true"] i {
+  background: #ff9474;
+  opacity: 0.3;
+}
+.digitChallenge strong {
+  color: var(--orange);
+  font: 24px Space;
+}
+@media (max-width: 990px) {
+  .lab-header nav {
+    margin-left: 0;
+    gap: 3px;
+  }
+  .lab-header nav a {
+    font-size: 13px;
+    padding: 8px;
+  }
+}
+@media (max-width: 800px) {
+  .training-buttons {
+    width: 100%;
+    align-items: start;
+    gap: 1px;
+  }
+  .training-buttons .toolrow {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .academyGrid {
+    grid-template-columns: 1fr;
+  }
+  .lessons {
+    display: flex;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .lessonLink {
+    min-width: 165px;
+    padding: 9px;
+  }
+  .curriculum {
+    padding: 14px;
+  }
+  .progressLine {
+    margin: 10px 0;
+  }
+  .curriculum .hintButton {
+    display: inline-flex;
+    margin: 0 0 0 10px;
+  }
+}
+@media (max-width: 580px) {
+  .lab-header nav a {
+    padding: 9px 3px;
+    font-size: 12px;
+  }
+  .lab-header nav a svg {
+    display: none;
+  }
+  .sheet {
+    padding: 16px;
+  }
+  .sheet .sheetTitle h2 {
+    font-size: 21px;
+  }
+  .traceTop select {
+    margin-left: 4px;
+    font-size: 12px;
+  }
+  .contributions {
+    grid-template-columns: 1fr;
+  }
+  .contributions svg {
+    max-height: 200px;
+    max-width: 100%;
+    margin: auto;
+  }
+  .contributions label {
+    margin: 6px 0;
+  }
+  .contributions b {
+    display: inline;
+    margin-left: 8px;
+    font-size: 12px;
+  }
+  .contributions b:after {
+    content: "";
+    display: block;
+  }
+  .derivatives {
+    padding: 9px;
+    gap: 5px;
+  }
+  .derivatives b {
+    font-size: 11px;
+  }
+  .currentRun,
+  .activity {
+    padding: 10px;
+  }
+  .sheet button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .xorTrial {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .xorTrial strong {
+    font-size: 28px;
+  }
+}
+.splitScene {
+  position: relative;
+  aspect-ratio: 1000/620;
+  border: 1px solid #2b425f;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.splitScene canvas,
+.splitScene input[type="range"] {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  background:
+    radial-gradient(ellipse, #143559, transparent 70%),
+    radial-gradient(#23344b 0.8px, transparent 1px) center/16px 16px,
+    #09101c;
+}
+.splitScene input[type="range"] {
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.splitScene:focus-within {
+  outline: 2px solid var(--cyan);
+}
+.splitScene div {
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background: #ddfbff;
+  box-shadow: 0 0 12px #4df;
+  transform: translateX(-1px);
+}
+.splitScene svg {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  transform: translate(-50%, -50%);
+  color: #0b2033;
+  background: var(--cyan);
+  border: 2px solid #102138;
+  border-radius: 50%;
+  padding: 4px;
+  height: 32px;
+  width: 32px;
+}
+.splitScene b {
+  position: absolute;
+  top: 10px;
+  background: #090f1ee6;
+  color: #daf7ff;
+  left: 10px;
+  font: 12px Mono;
+  padding: 6px;
+  border-radius: 6px;
+}
+.splitScene b + b {
+  right: 10px;
+  left: auto;
+}
+.compareSliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 10px;
+}
+.compareSliders strong {
+  float: right;
+  font: 15px Mono;
+  color: var(--cyan);
+}
+@media (max-width: 520px) {
+  .training-buttons .toolrow button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 8px 1px;
+  }
+  .training-buttons .toolrow {
+    gap: 2px;
+  }
+  .compareSliders strong {
+    float: none;
+    display: block;
+    margin-top: 5px;
+  }
+  .compareSliders {
+    gap: 14px;
+  }
+  .splitScene b {
+    font-size: 10px;
+    top: 6px;
+  }
+  .sheet .derivatives small {
+    font-size: 10px;
+  }
+}
+.runNotice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #2f5168;
+  background: #112532;
+  border-radius: 9px;
+  padding: 6px 12px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.sharedLink {
+  margin-top: 14px;
+}

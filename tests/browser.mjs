@@ -43,6 +43,20 @@ try {
     await epoch.waitFor();
     assert.equal(await epoch.inputValue(), "80");
     await snap("training");
+    await press("Compare");
+    await snap("comparison");
+    await page.getByLabel("Reveal left surface").press("End");
+    await page.getByLabel("Right epoch").press("Home");
+    assert.equal(
+      await page.locator(".sheet .derivatives b").last().innerText(),
+      "0 / 256",
+    );
+    await page.getByLabel("Left epoch").press("End");
+    assert.notEqual(
+      await page.locator(".sheet .derivatives b").last().innerText(),
+      "0 / 256",
+    );
+    await press("Close panel");
     await press("Watch training");
     await press("Pause");
     assert.ok(Number(await epoch.inputValue()) < 80);
@@ -73,7 +87,9 @@ try {
       .selectOption("0.01");
     await press("Train");
     await page.waitForFunction(
-      () => Number(document.querySelector("input[type=range]").value) > 3,
+      () =>
+        Number(document.querySelector('[aria-label="Training epoch"]').value) >
+        3,
     );
     await press("Pause");
     const epochAtPause = await epoch.inputValue();
@@ -153,6 +169,99 @@ try {
     await go("Training lab");
     await epoch.waitFor();
     assert.equal(await epoch.inputValue(), epochAtPause);
+    await press("Saved runs");
+    await page.getByLabel("Run name").fill("Trial");
+    await press("Save run");
+    await page.getByText("Saved on this device.").waitFor();
+    await snap("archive");
+    await press("Share link");
+    const link = await page.getByLabel("Shared run URL").inputValue();
+    assert.ok(
+      link.startsWith("https://irusu67.github.io/neuron/#training/run/"),
+    );
+    const shared = new URL(link).hash;
+
+    const file = page.waitForEvent("download");
+    await press("Export JSON");
+    const path = await (await file).path();
+    await press("Close panel");
+    await press("Reset training");
+    await press("Saved runs");
+    await press("Open Trial");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(await epoch.inputValue(), epochAtPause);
+    await press("Reset training");
+    await press("Saved runs");
+    await press("Remove Trial");
+    await press("Delete");
+    const input = page.getByLabel("Import training file");
+    await input.setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await page.getByText(/Import failed/).waitFor();
+    assert.equal(await epoch.inputValue(), "0");
+    await input.setInputFiles(path);
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(await epoch.inputValue(), epochAtPause);
+    await press("Trace gradient");
+    await page.getByLabel("Connection", { exact: true }).selectOption("0");
+    await page.locator(".contributions input").press("End");
+    await page.locator(".sheet summary").click();
+    await snap("gradient");
+    const expected = await page
+      .locator(".sheet .derivatives b")
+      .last()
+      .innerText();
+    await press("Apply one step");
+    assert.equal(
+      await page.locator(".sheet .derivatives b").first().innerText(),
+      expected,
+    );
+    await press("Close panel");
+    assert.equal(Number(await epoch.inputValue()), Number(epochAtPause) + 1);
+    await page.evaluate((fragment) => (location.hash = fragment), shared);
+    await page.getByText(/Shared run loaded/).waitFor();
+    assert.equal(await epoch.inputValue(), epochAtPause);
+    await press("Dismiss message");
+    await page.evaluate(() => (location.hash = "training/run/bad"));
+    await page.getByText(/run link is invalid/).waitFor();
+    assert.equal(await epoch.inputValue(), epochAtPause);
+    await go("Academy");
+    await snap("academy");
+    const solve = async (last = false) => {
+      await press("Check answer");
+      await page.getByText("Solved.").waitFor();
+      await press(last ? "Explore the lab" : "Next lesson");
+    };
+    await press("Check answer");
+    await page.getByText("Try again.").waitFor();
+    const w = page.getByLabel("Signal weight");
+    await w.press("End");
+    for (let i = 0; i < 10; i++) await w.press("ArrowLeft");
+    await solve();
+    await page.reload();
+    await page.getByText("1 / 5", { exact: true }).waitFor();
+    await press("4");
+    await solve();
+    await page.getByLabel("Weight change").press("ArrowLeft");
+    await solve();
+    await press("Silence neuron 1");
+    await press("Silence neuron 16");
+    await snap("intervention");
+    await solve();
+    const slider = page.getByLabel("Evaluation checkpoint");
+    await slider.press("End");
+    await slider.press("ArrowLeft");
+    await slider.press("ArrowLeft");
+    await solve(true);
+    await epoch.waitFor();
+    await go("Academy");
+    await page.getByText("5 / 5", { exact: true }).waitFor();
+    await press("Reset progress");
+    await press("Clear results");
+    await page.getByText("0 / 5", { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     await page.close();
     console.log(width + "px offline browser test passed");

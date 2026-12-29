@@ -32,3 +32,21 @@ The Rust weight export reads the same parameters as inference. Unit input produc
 Each of 24 cars observes five forward range fractions (maximum 150 world units). Its 42 genes encode a 5 → 5 → 2 network with tanh units. Outputs drive steering and throttle. Each simulation tick integrates speed, heading and position, then measures progress relative to the closest centerline segment. A car stops at the track edge, after prolonged lack of progress, a large reverse movement, a completed lap or 1,260 ticks. A heat ends when all cars stop or the tick limit is reached.
 
 Fitness is the furthest forward lap fraction or 1 plus the fraction of unused ticks for finishers. Two elites survive unchanged. Each other car copies one of the best four and independently mutates each gene with probability 0.28. Mutation scales vary by offspring. Speed controls only how many ticks run per display update. Seeds are 4 for Harbor and 107 for the other tracks. The dashed trail follows the first heat winner. The simulation stores no personal data.
+
+## Gradient microscope and epoch comparison
+
+The connection picker includes each unit's incoming weights followed by its bias. For parameter j, each dot shows the derivative of one training example's loss with respect to j divided by 128. Their sum is the full-batch gradient. The initial selection favors the largest absolute derivative among the chosen neuron's inputs, or the full model when inspecting the output.
+
+The numerical check perturbs a copy of the parameter by ±0.00001 and divides the change in mean loss by 0.00002. A perturbation crossing a ReLU corner can produce a different slope. The optimizer preview uses the current moments and selected learning rate. Applying the step takes the normal training path and branches at the cursor.
+
+Comparison overlays two separately rendered logit surfaces with the same camera, coordinates and scale. The divider reveals pixels from either frame. Counts compare the left frame to the right on the same validation examples. A point moving from wrong to right increases the first count, and the reverse increases the second. Neither frame selector changes the training cursor.
+
+## Saved runs and links
+
+A version 1 recipe carries the seed, dataset, hidden widths, activation, initial learning rate, cursor, next learning rate and a schedule of completed steps. Each digit of the schedule indexes [0.001, 0.01, 0.03, 0.1, 0.2]. Loading reconstructs the entire history before seeking the cursor. This preserves the optimizer state and the future of a rewound run. The temporary checkpoint, probe position and camera stay out of the recipe. Floating-point rounding can vary between JavaScript engines.
+
+The device shelf holds at most 20 recipes in local storage. JSON file import accepts up to 16 KiB and validates each setting and the 600-step limit before reconstruction. A share link encodes the same recipe with a generic name in a URL fragment. The recipient reconstructs the timeline locally. Anyone with the link can read its settings. No drawing, other run or Academy result is included.
+
+## Academy
+
+Five independent challenges evaluate the numerical response of a ReLU, validation accuracy after 100 XOR updates, loss after a weight perturbation, a two-unit intervention on the bundled Wasm classifier, and validation loss across seven checkpoints. The last challenge flips every fifth training label starting at index 1 and keeps the validation data clean. The epochs plotted are individual candidates in order, spaced equally. Only the completed challenge indices are stored. Exercises do not mutate the open training run or digit drawing.

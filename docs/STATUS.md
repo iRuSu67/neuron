@@ -1,6 +1,6 @@
-# NEURON · Halfway milestone
+# NEURON · Release progress
 
-This is a scope checklist for the seven planned areas. Each area has two goals of equal weight for tracking. Seven of fourteen work in this build. The count measures delivered features. It does not estimate remaining engineering hours.
+Ten of the fourteen goals below are implemented. Each goal counts once. This is a feature checklist, with no estimate of hours remaining.
 
 | Area | First goal | Second goal |
 | --- | --- | --- |
@@ -8,17 +8,17 @@ This is a scope checklist for the seven planned areas. Each area has two goals o
 | Laboratory | Done — Edit layers and train on four datasets | Done — Explore decision regions, validation and individual features in 2D and 3D |
 | Playground | Done — Evolve neural drivers on three tracks | Planned — Evolve articulated walkers |
 | Arena | Planned — Race independently configured models head to head | Planned — Compare tournament results across unseen tasks |
-| Microscope | Done — Inspect weights and disable units during inference | Planned — Trace individual gradients through a training step |
-| Timeline | Done — Scrub, replay, save a checkpoint and branch a training run | Planned — Persist, export and reopen runs |
-| Academy | Done — Reproduce guided experiments on all three screens | Planned — Interactive lessons with graded challenges and saved progress |
+| Microscope | Done — Inspect weights and disable units during inference | Done — Trace individual gradients and apply the predicted optimizer update |
+| Timeline | Done — Scrub, replay, checkpoint and branch a training run | Done — Persist, export, share, reopen and compare epochs |
+| Academy | Done — Reproduce experiments with field guides | Done — Complete five graded experiments with device-local progress |
 
-## What to try next
+## Next milestone
 
-Build a gradient inspector using the current full-batch gradient. For a selected weight show the contribution of each point, its aggregate derivative and the exact Adam update. Confirm the displayed derivative by a numerical perturbation. Keep the existing replay deterministic.
+Integrate the network explorer and the walker arena. Check that leaving either view stops animation and simulation. Run the offline browser suite at both phone and desktop widths, including with hardware acceleration unavailable.
 
-## Known limitations
+## Known limits
 
-- Training runs and the single checkpoint live in memory. Reloading starts over.
+- Use **Saved runs** to keep a timeline. The temporary checkpoint disappears on reset or reload. Clearing site data removes saved runs and progress. Private browsing and file URLs can limit storage.
 - The digit model learned from synthetic handwriting. Large, centered digits work best.
 - The driving simulation uses point cars with no car-to-car impacts. Results on a circuit demonstrate adaptation to that track only.
 - Browser viewport tests do not establish physical phone or low-end GPU performance.

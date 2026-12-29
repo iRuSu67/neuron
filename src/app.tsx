@@ -8,6 +8,7 @@ import {
   BookOpen,
   Box,
   GitBranch,
+  GraduationCap,
   Route,
   PenTool,
   CircleHelp,
@@ -29,6 +30,8 @@ import { Circuit } from "./Circuit";
 import { Microscope } from "./Microscope";
 import "./style.css";
 import "./lab.css";
+import { Academy } from "./studio/Academy";
+import "./studio/studio.css";
 
 const root = createRoot(document.getElementById("root")!);
 const model = await loadModel().catch(() => null);
@@ -44,8 +47,11 @@ const routes = [
   { id: "training", title: "Training lab", Icon: GitBranch },
   { id: "digits", title: "Digit lab", Icon: PenTool },
   { id: "circuit", title: "Evolution", Icon: Route },
+  { id: "academy", title: "Academy", Icon: GraduationCap },
 ];
 function route() {
+  if (location.hash.startsWith("#training/run/"))
+    return routes.find((r) => r.id === "training")!;
   return routes.find((r) => location.hash === "#" + r.id) ?? routes[0];
 }
 function Lab() {
@@ -64,9 +70,10 @@ function Lab() {
   useEffect(() => {
     document.title = "NEURON · " + current.title;
   }, [current]);
+  const guided = ["digits", "training", "circuit"].includes(view);
   return (
     <>
-      <header>
+      <header className="lab-header">
         <div className="nav wrap">
           <div className="brand">
             <svg
@@ -101,19 +108,30 @@ function Lab() {
               </a>
             ))}
           </nav>
-          <button
-            className="guide"
-            onClick={() => {
-              const d = guide.current!;
-              d.showModal();
-              d.scrollTop = 0;
-            }}
-          >
-            <BookOpen size={16} /> Field guide
-          </button>
+          {guided ? (
+            <button
+              className="guide"
+              onClick={() => {
+                const d = guide.current!;
+                d.showModal();
+                d.scrollTop = 0;
+              }}
+            >
+              <BookOpen size={16} /> Field guide
+            </button>
+          ) : (
+            <a
+              className="guide repoLink"
+              href="https://github.com/iRuSu67/neuron"
+              rel="noopener"
+              target="_blank"
+            >
+              GitHub ↗
+            </a>
+          )}
         </div>
       </header>
-      {view !== "digits" && (
+      {guided && view !== "digits" && (
         <dialog ref={guide} aria-labelledby="topic">
           <button
             aria-label="Close guide"
@@ -157,8 +175,14 @@ function Lab() {
               <p>
                 Save a checkpoint, drag the history to an early epoch, change
                 the learning rate and train again. Restore returns to your saved
-                branch. Reset, reconfiguration and reloading erase the saved
-                run.
+                branch. A checkpoint is temporary. Use Saved runs to keep the
+                full history on this device or export a portable JSON file.
+              </p>
+              <h3>Inspect one update</h3>
+              <p>
+                Select a neuron and open Trace gradient. Every point contributes
+                to a parameter’s gradient. Compare the sum with a numerical
+                check, then apply one step to all weights.
               </p>
             </>
           ) : (
@@ -197,6 +221,7 @@ function Lab() {
           </details>
         </dialog>
       )}
+      {view === "academy" && <Academy model={model!} />}
       <div hidden={view !== "training"}>
         <Training active={view === "training"} />
       </div>
