@@ -137,9 +137,17 @@ const car = (road: Road, genes: number[], id: number) => {
     id,
     genes,
     sensors: [0, 0, 0, 0, 0],
+    scanX: x,
+    scanY: y,
+    scanAngle: 0,
     trail: [[x, y]],
     finished: 0,
     stuck: 0,
+    parent: null as number | null,
+    changes: 0,
+    stopped: 0,
+    reason: "",
+    skipped: 0,
   };
 };
 export type Car = ReturnType<typeof car>;
@@ -170,6 +178,9 @@ export function createRace(
 export type Race = ReturnType<typeof createRace>;
 function drive(c: Car, r: Race) {
   const { road } = r;
+  c.scanX = c.x;
+  c.scanY = c.y;
+  c.scanAngle = c.angle;
   for (let i = 0; i < 5; i++) {
     const angle = c.angle + rays[i],
       dx = Math.cos(angle),
@@ -195,6 +206,7 @@ function drive(c: Car, r: Race) {
   c.y += Math.sin(c.angle) * c.speed;
   const arc = road.at(c.x, c.y);
   if (arc < 0) {
+    c.reason = "Left the road";
     c.alive = false;
     return;
   }
@@ -203,6 +215,8 @@ function drive(c: Car, r: Race) {
   if (d < -road.length / 2) d += road.length;
   c.previous = arc;
   if (Math.abs(d) > 18) {
+    c.reason = "Missed the bend";
+    c.skipped = Math.abs(d);
     c.alive = false;
     return;
   }
@@ -212,8 +226,12 @@ function drive(c: Car, r: Race) {
   if (c.progress >= road.length) {
     c.alive = false;
     c.finished = r.tick;
+    c.reason = "Full lap";
   }
-  if (c.stuck > 26 || c.progress < -35) c.alive = false;
+  if (c.stuck > 26 || c.progress < -35) {
+    c.alive = false;
+    c.reason = c.progress < -35 ? "Went backwards" : "Stopped advancing";
+  }
   c.fitness = Math.max(
     c.fitness,
     c.finished ? 1 + (maxTicks - r.tick) / maxTicks : c.progress / road.length,
@@ -222,11 +240,19 @@ function drive(c: Car, r: Race) {
 export function stepRace(r: Race) {
   if (r.done) return;
   r.tick++;
-  for (const c of r.cars) if (c.alive) drive(c, r);
+  for (const c of r.cars)
+    if (c.alive) {
+      drive(c, r);
+      if (r.tick === maxTicks && c.alive) {
+        c.reason = "Out of time";
+        c.alive = false;
+      }
+      if (!c.alive) c.stopped = r.tick;
+    }
   r.leader = r.cars.reduce((a, b) => (b.fitness > a.fitness ? b : a));
   r.done = r.tick >= maxTicks || !r.cars.some((c) => c.alive);
 }
-export function newGeneration(r: Race) {
+export function newGeneration(r: Race, variation = 1) {
   if (!r.done) return;
   const elite = [...r.cars].sort((a, b) => b.fitness - a.fitness).slice(0, 4);
   r.history.push({
@@ -235,16 +261,23 @@ export function newGeneration(r: Race) {
   });
   r.generation++;
   r.cars = r.cars.map((_, i) => {
-    if (i < 2) return car(r.road, elite[i].genes.slice(), i);
-    const base = elite[Math.floor(r.rng() * 4)].genes,
-      scale = [0.08, 0.25, 0.62][i % 3];
-    return car(
+    const parent = elite[i < 2 ? i : Math.floor(r.rng() * 4)];
+    const base = parent.genes,
+      scale = [0.08, 0.25, 0.62][i % 3] * variation;
+    const child = car(
       r.road,
-      base.map((w) =>
-        r.rng() < 0.28 ? clamp(w + (r.rng() + r.rng() - 1) * scale, -3, 3) : w,
-      ),
+      i < 2
+        ? base.slice()
+        : base.map((w) =>
+            r.rng() < 0.28
+              ? clamp(w + (r.rng() + r.rng() - 1) * scale, -3, 3)
+              : w,
+          ),
       i,
     );
+    child.parent = parent.id;
+    child.changes = child.genes.filter((v, k) => v !== base[k]).length;
+    return child;
   });
   r.done = false;
   r.tick = 0;

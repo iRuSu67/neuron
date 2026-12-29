@@ -1,447 +1,542 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  Gauge,
-  Activity,
+  ArrowRight,
+  Camera,
+  Eye,
   Flag,
   Pause,
   Play,
   RotateCcw,
   StepForward,
-  Route,
-  Eye,
-  EyeOff,
 } from "lucide-react";
+import { W, H, tracks, maxTicks, type Track } from "./driving";
+import { trackArt, paint } from "./playground/asphalt";
 import {
-  W,
-  H,
-  half,
-  population,
-  maxTicks,
-  rays,
-  createRace,
-  newGeneration,
-  stepRace,
-  tracks,
-  type Race,
-  type Car,
-  type Track,
-} from "./driving";
-type Pen = CanvasRenderingContext2D;
-const aqua = "#6ff9ea",
-  gold = "#ffb465";
-const pct = (f: number) => (100 * Math.min(1, f)).toFixed(1) + "%";
-function path(ctx: Pen, points: number[][]) {
-  ctx.beginPath();
-  for (const [x, y] of points) ctx.lineTo(x, y);
+  choices,
+  garage,
+  evolve,
+  skipHeat,
+  tick,
+  type Garage,
+} from "./playground/grid";
+import "./playground/play.css";
+
+const pct = (v: number) => (100 * Math.min(1, v)).toFixed(1) + "%";
+const seconds = (ticks: number) => (ticks / 60).toFixed(2) + " s";
+const number = (id: number) => "#" + String(id + 1).padStart(2, "0");
+const goals = [
+  "Get one car around the harbor.",
+  "Conquer the hairpin and finish a lap.",
+  "Survive both chicanes in a single lap.",
+];
+function HeatTitle({ g }: { g: Garage }) {
+  const r = g.race;
+  if (r.done && r.leader.finished)
+    return <>Best lap · {seconds(r.leader.finished)}</>;
+  return <>Generation {r.generation}</>;
 }
-function trackArt(ctx: Pen, r: Race) {
-  const { line } = r.road;
-  ctx.fillStyle = "#08121d";
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "#112537";
-  ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 22)
-    for (let y = 0; y < H; y += 22) {
-      ctx.strokeRect(x, y, 22, 22);
-    }
-  path(ctx, line);
-  ctx.closePath();
-  for (const [width, col, dash] of [
-    [168, "#13303c", []],
-    [166, "#081721", []],
-    [141, "#163343", []],
-    [139, "#0b1a29", []],
-    [117, "#183448", []],
-    [115, "#0a1420", []],
-    [94, "#234052", []],
-    [91, "#0a1723", []],
-    [half * 2 + 6, "#9eb6c8", []],
-    [half * 2 + 6, "#e46c46", [14, 13]],
-    [half * 2, "#0a1423", []],
-    [half * 2 - 4, "#23314a", []],
-    [half * 2 - 8, "#172536", []],
-    [half * 2 - 12, "#1e2c41", []],
-    [2, "#5a7186", [12, 16]],
-  ] as [number, string, number[]][]) {
-    ctx.setLineDash(dash);
-    ctx.lineWidth = width;
-    ctx.strokeStyle = col;
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  for (let j = 0; j < line.length; j += 120) {
-    const [x, y] = line[j],
-      next = line[j + 3];
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.atan2(next[1] - y, next[0] - x));
-    if (!j) {
-      for (let k = 0; k < 12; k++)
-        for (let i = 0; i < 2; i++) {
-          ctx.fillStyle = (i + k) % 2 ? "#e7f2ff" : "#121d2b";
-          ctx.fillRect(i * 6 - 6, k * 6 - 36, 6, 6);
-        }
-    } else {
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#8ea4ba";
-      path(ctx, [
-        [-3, -6],
-        [3, 0],
-        [-3, 6],
-      ]);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
+function TrackView({
+  g,
+  ghost,
+  chase,
+}: {
+  g: Garage;
+  ghost: boolean;
+  chase: boolean;
+}) {
+  const camera = useRef({ generation: 0, tick: 0, x: 0, y: 0 });
+  const ref = useRef<HTMLCanvasElement>(null),
+    track = useRef<HTMLCanvasElement | null>(null);
+  useLayoutEffect(() => {
+    camera.current.generation = 0;
+    track.current = trackArt(g.race, g.track.name);
+    return () => {
+      track.current = null;
+    };
+  }, [g]);
+  useLayoutEffect(() => {
+    if (!chase) camera.current.generation = 0;
+    paint(
+      ref.current!.getContext("2d")!,
+      track.current!,
+      g.race,
+      ghost ? g.first : null,
+      chase ? camera.current : null,
+    );
+  });
+  return (
+    <canvas
+      ref={ref}
+      width={W * 1.5}
+      height={H * 1.5}
+      role="img"
+      aria-label={
+        g.track.name +
+        " race. Cyan shows the best driver, amber shows the pack, crosses mark eliminated cars."
+      }
+    />
+  );
 }
-function vehicle(ctx: Pen, c: Car, leader: boolean) {
-  ctx.save();
-  ctx.translate(c.x, c.y);
-  ctx.rotate(c.angle);
-  const paint = leader ? aqua : c.alive ? gold : "#ba7180";
-  ctx.globalAlpha = leader ? 1 : c.alive ? 0.86 : 0.32;
-  if (leader) {
-    for (let i = 0; i < rays.length; i++) {
-      const x = Math.cos(rays[i]) * c.sensors[i] * 150,
-        y = Math.sin(rays[i]) * c.sensors[i] * 150;
-      ctx.strokeStyle = "#6ff9eaa6";
-      ctx.lineWidth = 1.5;
-      path(ctx, [
-        [0, 0],
-        [x, y],
-      ]);
-      ctx.stroke();
-      ctx.fillStyle = aqua;
-      ctx.beginPath();
-      ctx.arc(x, y, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.shadowColor = aqua;
-    ctx.shadowBlur = 13;
-    ctx.strokeStyle = aqua;
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.arc(0, 0, 19, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#050910";
-  for (const x of [-10, 4]) for (const y of [-8, 4]) ctx.fillRect(x, y, 7, 4);
-  ctx.fillStyle = paint;
-  ctx.beginPath();
-  ctx.roundRect(-12, -6, 24, 12, 4);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#14202f";
-  ctx.fillRect(-5, -5, 10, 10);
-  ctx.fillRect(-12, -8, 2, 16);
-  ctx.fillStyle = paint;
-  ctx.fillRect(-4, -3, 5, 6);
-  ctx.fillStyle = "white";
-  ctx.fillRect(8, -5, 2, 3);
-  ctx.fillRect(8, 2, 2, 3);
-  ctx.restore();
+function historyMessage(g: Garage) {
+  const { results, race: r } = g;
+  const prev = results.at(-2);
+  if (!prev)
+    return "The top four will pass on their driving rules. Try Copies to see if the next team can improve without changing them.";
+  const driver = r.leader;
+  const parent =
+    driver.parent === null
+      ? ""
+      : `${choices[results.at(-1)!.choice].label} · From ${number(driver.parent)} with ${driver.changes} of 42 settings changed. `;
+  if (driver.finished && !prev.finished)
+    return parent + "First full lap! Now try to cut the time.";
+  const diff = driver.fitness - prev.best;
+  if (!diff)
+    return (
+      parent +
+      (results.at(-1)!.choice === 0
+        ? "Exact copies repeat the same decisions. Try some variation."
+        : "The record held. Try a different amount of variation.")
+    );
+  return (
+    parent +
+    (driver.finished
+      ? `Faster by ${seconds(diff * maxTicks)}.`
+      : `Covered another ${pct(diff)} of the track.`)
+  );
 }
-function paint(ctx: Pen, r: Race, showGhost: boolean, first: number[][]) {
-  ctx.clearRect(0, 0, W, H);
-  if (first.length && showGhost) {
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = "#ccadff";
-    ctx.lineWidth = 3;
-    path(ctx, first);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  for (const c of r.cars) {
-    if (c === r.leader) continue;
-    if (c.alive) {
-      path(ctx, c.trail.slice(-20));
-      ctx.strokeStyle = "#ffc27466";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    vehicle(ctx, c, false);
-  }
-  const leader = r.leader;
-  path(ctx, leader.trail);
-  ctx.strokeStyle = "#51ffedc9";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  vehicle(ctx, leader, true);
+function Records({ g }: { g: Garage }) {
+  const { results } = g;
+  if (!results.length) return null;
+  const visible = results.slice(-18);
+  return (
+    <section className="pgRecords">
+      <div className="pgBetween">
+        <h2>Lap progress</h2>
+        <span>Best / average</span>
+      </div>
+      <div className="pgBars">
+        {visible.map((result, i) => {
+          const gen = results.length - visible.length + i + 1;
+          return (
+            <div
+              key={gen}
+              aria-label={`Generation ${gen}. Best ${pct(result.best)}, average ${pct(result.average)}`}
+              title={`Gen ${gen} · ${pct(result.best)} / ${pct(result.average)}`}
+            >
+              <div>
+                <i style={{ height: pct(result.best) }} />
+                <i style={{ height: pct(result.average) }} />
+              </div>
+              <span>{gen}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p>
+        Each pair shows the furthest car in blue and the average of all 24 in
+        orange. Once a car completes a lap, faster times win.
+      </p>
+    </section>
+  );
 }
-const setup = (track: Track) => {
-  const race = createRace(track);
-  for (let i = 0; i < 23; i++) stepRace(race);
-  return race;
-};
+
 export function Circuit({ active }: { active: boolean }) {
-  const [track, setTrack] = useState(tracks[0]);
-  const [r, replace] = useState(() => setup(track));
+  const [garages] = useState(() => new Map<Track, Garage>());
+  const [track, choose] = useState(tracks[0]);
+  if (active && !garages.has(track)) garages.set(track, garage(track));
+  const g = garages.get(track);
   const [playing, play] = useState(false),
-    [speed, setSpeed] = useState(4);
-  const [show, toggle] = useState(true);
-  const first = useRef<number[][]>([]);
-  const [, update] = useState(0);
-  const background = useRef<HTMLCanvasElement>(null),
-    canvas = useRef<HTMLCanvasElement>(null);
-  const reset = (t: Track) => {
-    play(false);
-    setTrack(t);
-    first.current = [];
-    replace(setup(t));
-  };
-  function advance() {
-    if (r.generation === 1) first.current = r.leader.trail;
-    newGeneration(r);
-    stepRace(r);
-  }
-  function skip() {
-    play(false);
-    if (r.done) advance();
-    while (!r.done) stepRace(r);
-    update((n) => n + 1);
-  }
+    [speed, pace] = useState(1),
+    [ghost, show] = useState(true),
+    [chase, follow] = useState(false);
+  const [, redraw] = useState(0);
+  const [auto, batch] = useState(false);
+  const refresh = () => redraw((n) => n + 1);
   useEffect(() => {
-    trackArt(background.current!.getContext("2d")!, r);
-  }, [r]);
-  useEffect(() => {
-    if (!active) {
+    if (!active || !g) {
       play(false);
       return;
     }
-    if (!playing) return;
-    let raf = 0,
-      last = 0,
-      elapsed = 0,
-      held = 0;
-    const loop = (t: number) => {
-      if (!last) last = t;
-      elapsed += Math.min(t - last, 80);
-      last = t;
-      if (elapsed >= 1000 / 35) {
-        if (r.done) {
-          held += elapsed;
-          if (held > 500) {
-            advance();
-            held = 0;
-          }
-          elapsed = 0;
-        } else {
-          const ticks = Math.floor((elapsed * 60) / 1000);
-          elapsed -= (ticks * 1000) / 60;
-          for (let i = 0; i < ticks * speed && !r.done; i++) stepRace(r);
-        }
-        update((n) => n + 1);
-      }
-      raf = requestAnimationFrame(loop);
+    const hidden = () => {
+      if (document.hidden) play(false);
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, r, speed, active]);
+    document.addEventListener("visibilitychange", hidden);
+    return () => document.removeEventListener("visibilitychange", hidden);
+  }, [active, g]);
   useEffect(() => {
-    if (active)
-      paint(canvas.current!.getContext("2d")!, r, show, first.current);
-  });
-  const driver = r.leader;
-  const live = r.cars.filter((c) => c.alive).length;
-  const history = r.done
-    ? [
-        ...r.history,
-        {
-          best: driver.fitness,
-          average: r.cars.reduce((s, c) => s + c.fitness, 0) / population,
-        },
-      ]
-    : r.history;
-  const shown = history.slice(-36);
-  const best = Math.max(driver.fitness, r.history.at(-1)?.best ?? 0);
+    if (!active || !g || !playing) return;
+    let id = 0,
+      last = 0,
+      credit = 0,
+      hold = 0;
+    const frame = (now: number) => {
+      const dt = Math.min(80, now - (last || now));
+      last = now;
+      if (g.race.done) {
+        if (!auto || g.race.leader.finished) {
+          play(false);
+          return;
+        }
+        hold += dt;
+        if (hold >= 800) {
+          evolve(g);
+          hold = 0;
+          credit = 0;
+          refresh();
+        }
+      } else {
+        credit += dt * 0.06 * speed;
+        if (credit >= 1) {
+          while (credit >= 1 && !g.race.done) {
+            tick(g);
+            credit--;
+          }
+          refresh();
+        }
+      }
+      id = requestAnimationFrame(frame);
+    };
+    id = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
+  }, [active, g, playing, speed, auto]);
+  if (!active || !g) return null;
+  const r = g.race,
+    driver = r.leader,
+    last = g.results.at(-1);
+  const count = r.cars.filter((c) => c.alive).length;
+  const finished = r.cars.filter((c) => c.finished).length;
+  const first = g.first;
+  const course = tracks.indexOf(track),
+    next = tracks.find((t) => !garages.get(t)?.results.at(-1)?.finished);
+  const idle = !r.tick && r.generation === 1,
+    won = !!last?.finished;
+  const record =
+    driver.finished && (!won || driver.finished < last!.ranking[0].finished)
+      ? driver.finished
+      : last?.ranking[0].finished;
+  const title = idle
+    ? "24 first-time drivers"
+    : !r.done
+      ? "Stay on the road"
+      : !finished
+        ? driver.reason
+        : g.results.at(-2)?.finished
+          ? "Lap complete"
+          : "First full lap!";
+  const heat = idle
+    ? goals[course] +
+      " Every car starts on the same spot with random controls. Start the heat and watch them scatter."
+    : !r.done
+      ? "The cyan car holds the best distance. Its five rays measure the road ahead. Crosses mark drivers that dropped out."
+      : `${number(driver.id)} ${finished ? "completed the lap in " + seconds(driver.finished) : "made it " + pct(driver.fitness) + " around " + track.name}. ` +
+        historyMessage(g);
+  const ready = r.done && !playing,
+    started = !!r.tick;
+  const action = playing
+    ? "Pause"
+    : r.done
+      ? "Evolve generation " + (r.generation + 1)
+      : started || r.generation > 1
+        ? "Resume heat"
+        : "Start first heat";
+  function switchTrack(t: Track) {
+    play(false);
+    batch(false);
+    choose(t);
+  }
+  function reset() {
+    garages.delete(track);
+    play(false);
+    batch(false);
+    pace(1);
+    refresh();
+  }
+  function toggle() {
+    if (!playing && r.done && g) evolve(g);
+    play(!playing);
+  }
   return (
-    <main className="wrap experiment driverLab">
+    <main className="wrap pgRace">
       <div className="intro">
         <div>
           <h1>Evolution circuit</h1>
           <p>
-            Watch 24 neural drivers learn a circuit through selection and
-            mutation.
+            Start with random drivers. Evolve a team that can finish a lap on
+            each track.
           </p>
         </div>
-        <div className="commands">
-          <button onClick={() => reset(track)}>
-            <RotateCcw />
-            Reset
-          </button>
-          <button onClick={skip}>
-            <StepForward />
-            {r.done ? "Next result" : "Finish heat"}
-          </button>
-          <button className="primary" onClick={() => play(!playing)}>
-            {playing ? (
-              <>
-                <Pause />
-                Pause
-              </>
-            ) : (
-              <>
-                <Play />
-                Evolve
-              </>
-            )}
-          </button>
+        <div className="pgCount">
+          <Flag size={16} />
+          {
+            tracks.filter((t) => garages.get(t)?.results.at(-1)?.finished)
+              .length
+          }{" "}
+          / 3 tracks cleared
         </div>
       </div>
-      <div className="racegrid">
-        <section className="racetrack">
-          <div className="panelHead">
-            <h2>
-              <Route />
-              Circuit
-            </h2>
-            <div className="trackchoices">
-              {tracks.map((t) => (
-                <button
-                  key={t.name}
-                  aria-pressed={t === track}
-                  onClick={() => t !== track && reset(t)}
-                >
-                  {t.name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="road">
-            <canvas ref={background} width={W} height={H} />
-            <canvas
-              aria-label="Evolution race. The leader is marked with a cyan ring."
-              ref={canvas}
-              width={W}
-              height={H}
-            />
-          </div>
-          <div className="playback">
-            <button
-              aria-pressed={show}
-              title="Compare with the path of the first generation winner"
-              onClick={() => toggle(!show)}
+      <div className="pgTasks" role="group" aria-label="Race track">
+        {tracks.map((t) => (
+          <button
+            key={t.name}
+            aria-pressed={t === track}
+            onClick={() => switchTrack(t)}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 976 530"
+              width="46"
+              height="27"
             >
-              {show ? <Eye /> : <EyeOff />}Gen 1 trail
-            </button>
-            <div className="trackchoices">
-              {[1, 4, 16].map((n) => (
-                <button
-                  key={n}
-                  aria-label={"Race speed " + n}
-                  aria-pressed={n === speed}
-                  onClick={() => setSpeed(n)}
-                >
-                  {n}×
-                </button>
-              ))}
+              <path
+                d={"M" + t.points.map((p) => p.join(" ")).join("L") + "Z"}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="52"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {t.name}
+            {!!garages.get(t)?.results.at(-1)?.finished && <Flag size={13} />}
+          </button>
+        ))}
+      </div>
+      <div className="pgGrid">
+        <div className="pgLeft">
+          <section className="pgBoard">
+            <div className="pgBar">
+              <strong>
+                <HeatTitle g={g} />
+              </strong>
+              <span>
+                {r.done
+                  ? "Heat duration"
+                  : idle
+                    ? "On the grid"
+                    : playing
+                      ? "Heat time"
+                      : "Paused"}{" "}
+                · {seconds(r.tick)}
+              </span>
             </div>
-          </div>
-        </section>
-        <section className="telemetry">
-          <div className="panelHead">
-            <h2>
-              <Flag />
-              Generation {r.generation}
-            </h2>
-            <small>
-              {r.done ? "Heat complete" : playing ? "Racing" : "Paused"}
-            </small>
-          </div>
-          <div className="stats">
-            {[
-              [pct(driver.fitness), "Leader"],
-              [live + " / " + population, "On track"],
-              [pct(best), "Best lap progress"],
-              [
-                best >= 1 ? Math.round((2 - best) * maxTicks) + " ticks" : "—",
-                "Fastest lap",
-              ],
-            ].map(([v, k]) => (
-              <div key={k}>
-                <small>{k}</small>
-                <strong>{v}</strong>
+            <div className="pgRoad">
+              <TrackView g={g} ghost={ghost} chase={chase} />
+              <div className="pgHUD">
+                {finished > 0 && <span>Gen {r.generation}</span>}
+                <span>
+                  {idle
+                    ? "24 rookies"
+                    : number(driver.id) + " · " + pct(driver.fitness)}
+                </span>
+                <span>{count} driving</span>
+                {finished > 0 && <span>{finished} finished</span>}
               </div>
-            ))}
+            </div>
+            <div className="pgStripe">
+              <i style={{ width: pct(driver.fitness) }} />
+            </div>
+            <div className="pgControls">
+              <button className="primary" onClick={toggle}>
+                {playing ? <Pause /> : <Play />}
+                {action}
+              </button>
+              <button
+                onClick={() => {
+                  play(false);
+                  skipHeat(g);
+                  refresh();
+                }}
+              >
+                <StepForward />
+                {r.done ? "Next result" : "Finish heat"}
+              </button>
+              <div className="pgSpeeds" role="group" aria-label="Heat speed">
+                {[1, 4, 16].map((n) => (
+                  <button
+                    key={n}
+                    aria-label={"Race speed " + n}
+                    aria-pressed={speed === n}
+                    onClick={() => pace(n)}
+                  >
+                    {n}×
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="pgTools">
+              <button aria-pressed={chase} onClick={() => follow(!chase)}>
+                <Camera /> {chase ? "Full track" : "Follow leader"}
+              </button>
+              <button
+                disabled={!first}
+                aria-pressed={ghost && !!first}
+                onClick={() => show(!ghost)}
+                title="Show the first winner’s path in purple"
+              >
+                <Eye /> Gen 1 trail
+              </button>
+              <button
+                title={"Reset " + track.name + " only"}
+                aria-label="Reset track"
+                onClick={reset}
+              >
+                <RotateCcw />
+              </button>
+            </div>
+            {ready && (
+              <button
+                className="pgParentsLink"
+                onClick={() => document.getElementById("pg-parents")?.focus()}
+              >
+                See parents & choose changes ↓
+              </button>
+            )}
+          </section>
+          <Records g={g} />
+        </div>
+        <section className="pgCoach" id="pg-parents" tabIndex={-1}>
+          <div role="status" aria-live={playing ? "off" : "polite"}>
+            <h2>{title}</h2>
+            <p>{heat}</p>
+            {r.done && driver.skipped > 0 && (
+              <p>
+                At the marked bend, the nearest stretch of road jumped{" "}
+                {driver.skipped.toFixed(1)} units in one tick. A jump over 18
+                ends the run to prevent shortcuts.
+              </p>
+            )}
           </div>
-          <div className="panelHead">
-            <h2>
-              <Gauge />
-              Driver {String(driver.id + 1).padStart(2, "0")}
-            </h2>
-            <small>
-              {driver.finished
-                ? "Finished"
-                : driver.alive
-                  ? "Leading"
-                  : "Off track"}
-            </small>
+          <div className="pgMark">
+            <strong>{pct(driver.fitness)}</strong>
+            <span>{idle ? "Ready to race" : "Best this heat"}</span>
           </div>
-          <div className="sensor">
-            <div className="scan">
+          <div className="pgStripe">
+            <i style={{ width: pct(driver.fitness) }} />
+            {first && <b style={{ left: pct(first.fitness) }} />}
+          </div>
+          <div className="pgDelta">
+            {first
+              ? `Gen 1 · ${pct(first.fitness)}   /   Record · ${record ? seconds(record) : pct(Math.max(last!.best, driver.fitness))}`
+              : "One generation is one heat of 24 drivers."}
+          </div>
+          {ready && won && next && (
+            <button className="pgAdvance" onClick={() => switchTrack(next)}>
+              Take on {next.name}
+              <ArrowRight size={16} />
+            </button>
+          )}
+          {won && !next && ready && (
+            <div className="pgFinish">
+              <h2>
+                <Flag /> All tracks cleared
+              </h2>
+              {tracks.map((t) => (
+                <div className="pgBetween" key={t.name}>
+                  {t.name}
+                  <span>
+                    {seconds(
+                      garages.get(t)!.results.at(-1)!.ranking[0].finished,
+                    )}
+                  </span>
+                </div>
+              ))}
+              <p>Keep evolving any team to beat its time.</p>
+            </div>
+          )}
+          <div className="pgRule" />
+          {last ? (
+            <>
+              <h2>Gen {g.results.length} parents</h2>
+              <div className="pgFamily">
+                {last.ranking.map((c, i) => (
+                  <div key={i}>
+                    <strong>{number(c.id)}</strong>
+                    <small>
+                      {c.finished ? seconds(c.finished) : pct(c.fitness)}
+                    </small>
+                    <span>{i < 2 ? "Kept" : "Parent"}</span>
+                  </div>
+                ))}
+              </div>
+              <p>
+                The top two return unchanged. The other 22 copy one of these
+                four. White stripes mark exact copies.
+              </p>
+              <h3>
+                {ready
+                  ? "Change size for the next heat"
+                  : "Change size this heat"}
+              </h3>
+              <div className="pgSwitch">
+                {choices.map(({ label }, i) => (
+                  <button
+                    key={label}
+                    disabled={!ready}
+                    aria-pressed={g.choice === i}
+                    onClick={() => {
+                      g.choice = i;
+                      if (i === 0) batch(false);
+                      refresh();
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p>{choices[g.choice].info}</p>
+              <label className="pgAuto">
+                <input
+                  type="checkbox"
+                  disabled={g.choice === 0 && !auto}
+                  checked={auto}
+                  onChange={(e) => batch(e.target.checked)}
+                />
+                Auto-evolve until a lap is complete
+              </label>
+            </>
+          ) : (
+            <>
+              <h2>What to watch</h2>
+              <p>
+                Look for the cyan car. The leader’s path shows how far the next
+                generation has to beat. Cars can overlap safely.
+              </p>
+              <p>
+                When the heat ends, choose how much the next drivers change.
+              </p>
+            </>
+          )}
+          <details>
+            <summary>
+              Inside {number(driver.id)} · {driver.reason || "Driving rules"}
+            </summary>
+            <p>
+              {driver.parent === null
+                ? "Random starting controls."
+                : `Inherited from ${number(driver.parent)}. ${driver.changes} of 42 settings changed.`}{" "}
+              Five sensors feed a neural network that steers and controls speed.
+            </p>
+            <div className="pgSensors">
               {driver.sensors.map((s, i) => (
                 <div key={i}>
                   <div>
-                    <i style={{ height: s * 100 + "%" }} />
+                    <i style={{ height: pct(s) }} />
                   </div>
-                  {["L", "FL", "F", "FR", "R"][i]}
+                  {["Left", "L ↖", "Ahead", "R ↗", "Right"][i]}
                 </div>
               ))}
             </div>
-            <small>Distance to edge · five sensor rays</small>
-            <div className="steer">
-              <i style={{ left: 50 + 48 * driver.steer + "%" }} />
-            </div>
-            <div className="spread">
-              <small>Left</small>
-              <small>Steering</small>
-              <small>Right</small>
-            </div>
-          </div>
+            <p>
+              Steering ·{" "}
+              {Math.abs(driver.steer) < 0.01
+                ? "straight"
+                : pct(Math.abs(driver.steer)) +
+                  (driver.steer < 0 ? " left" : " right")}
+              . A car has 21 seconds to finish. Leaving the road, reversing too
+              far or stalling ends its run.
+            </p>
+          </details>
         </section>
       </div>
-      <section className="timeline">
-        <div className="timehead">
-          <h2>
-            <Activity />
-            Generation fitness
-          </h2>
-          <div className="legend">
-            <span>Best</span>
-            <span>Mean</span>
-          </div>
-        </div>
-        {shown.length ? (
-          <div className="fitness">
-            {shown.map((h, i) => (
-              <div
-                key={i}
-                title={
-                  "Generation " +
-                  (history.length - shown.length + i + 1) +
-                  " · Best " +
-                  h.best.toFixed(3) +
-                  " · Mean " +
-                  h.average.toFixed(3)
-                }
-              >
-                <i style={{ height: Math.max(1, h.best * 50) + "%" }} />
-                <i style={{ height: Math.max(1, h.average * 50) + "%" }} />
-                <small>{history.length - shown.length + i + 1}</small>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p>
-            Press Evolve to race. After each heat, the top four drivers pass
-            their weights to a new generation.
-          </p>
-        )}
-        <small>
-          A full lap earns 1 point, plus a bonus for finishing early. Switching
-          circuits resets the population.
-        </small>
-      </section>
     </main>
   );
 }

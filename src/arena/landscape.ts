@@ -377,26 +377,30 @@ function track(
   p.fill();
   p.save();
   p.clip();
+  // Batch gravel by fill. Long shots need fewer subpixel details.
+  const gravel = [new Path2D(), new Path2D()];
+  const stones = scale < 60 ? 9 : 22;
   for (let m = Math.floor(left) - 1; m <= right + 1; m++) {
     const rng = random(m + 8394);
     const y = -ground(c, m);
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < stones; i++) {
       const x = m + rng(),
         a = -ground(c, x) + rng() ** 3 * depth;
       const size = (a + 0.02 > y + 0.15 ? 0.105 : 0.032) * rng();
-      polygon(
-        p,
-        i % 3 === 0 ? "#86b1b42b" : "#020c1c55",
-        x - size,
-        a + 0.013,
-        x,
-        a - size * 0.21,
-        x + size * 2,
-        a - size * 0.56,
-        x + size * 0.72,
-        a + size * 0.35,
-      );
+      const path = gravel[i % 3 === 0 ? 0 : 1];
+      path.moveTo(x - size, a + 0.013);
+      path.lineTo(x, a - size * 0.21);
+      path.lineTo(x + size * 2, a - size * 0.56);
+      path.lineTo(x + size * 0.72, a + size * 0.35);
+      path.closePath();
     }
+  }
+  p.fillStyle = "#86b1b42b";
+  p.fill(gravel[0]);
+  p.fillStyle = "#020c1c55";
+  p.fill(gravel[1]);
+  for (let m = Math.floor(left) - 1; m <= right + 1; m++) {
+    const y = -ground(c, m);
     for (let i = 0; i < 10; i++) {
       const x = m + i * 0.1;
       p.fillStyle = i === 0 ? "#f6dfb6c9" : "#a3d6e680";
@@ -450,15 +454,34 @@ export function scene(canvas: HTMLCanvasElement) {
   function draw(session: Session) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
-      match = session.match;
+      match = session.match,
+      pair =
+        match?.runners ??
+        (session.replay?.comparison ? session.replay.walkers : null);
     if (w <= 0 || h <= 0) return;
-    const r = Math.max(1.35, Math.min(2, window.devicePixelRatio));
-    if (w !== width || h !== height || dpr !== r || dual !== !!match)
-      rebuild(w, h, r, !!match);
-    const [a, b] = match?.runners ?? [session.subject, undefined];
+    const r = Math.max(1, Math.min(2, window.devicePixelRatio));
+    if (w !== width || h !== height || dpr !== r || dual !== !!pair)
+      rebuild(w, h, r, !!pair);
+    const [a, b] = pair ?? [session.subject, undefined];
     const course = match?.course ?? training;
     const center = b ? (a.x + b.x) / 2 : a.x;
-    const scale = Math.min(h * (b ? 0.203 : 0.342), w / (b ? 5.4 : 4.65));
+    // Leave room for the raised tail and forebody during a tumble.
+    const headroom = (agent: Walker) =>
+      agent.y -
+      ground(course, agent.x) +
+      0.32 +
+      Math.abs(Math.sin(agent.angle)) * (agent.angle < 0 ? 1.65 : 1.2);
+    const top = Math.max(headroom(a), b ? headroom(b) : 0);
+    const baseScale = Math.min(
+      h * (b ? 0.203 : 0.342),
+      w / (b ? 5.4 : 4.65),
+      (h * (b ? 0.36 : 0.7)) / top,
+    );
+    // A shared camera in wide view keeps both bodies in frame on long leads.
+    const scale =
+      b && session.wide
+        ? Math.min(baseScale, (w * 0.88) / (Math.abs(a.x - b.x) + 3.1))
+        : baseScale;
     const horizon = h * (b ? 0.485 : 0.743);
     const base = p.createLinearGradient(0, horizon, 0, h);
     base.addColorStop(0, "#0b1b2e");
@@ -478,7 +501,7 @@ export function scene(canvas: HTMLCanvasElement) {
       // Keep a common scale. Once the gap exceeds the viewport, let the
       // trailing camera follow its own runner. Metre marks remain world-fixed.
       const focus = w * (b ? 0.5 : 0.435);
-      const room = Math.max(0, w * 0.45 - scale * 1.52);
+      const room = Math.max(0, w * 0.475 - scale * 1.73);
       const x =
         focus + Math.min(room, Math.max(-room, (agent.x - center) * scale));
       const origin = x - agent.x * scale;
@@ -495,7 +518,12 @@ export function scene(canvas: HTMLCanvasElement) {
         (h - y - offset) / scale,
         back,
       );
-      walker(p, agent, course, index);
+      walker(
+        p,
+        agent,
+        course,
+        session.replay?.comparison ? session.focus : index,
+      );
       p.restore();
     }
     lane(a, b ? 0 : session.focus, horizon, !!b);

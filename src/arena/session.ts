@@ -19,11 +19,14 @@ export class Session {
   focus: 0 | 1 = 0;
   playing = false;
   speed = 1;
-  // Compute the opening history on this device. The UI slices it across frames.
-  target = 8;
+  // The interactive arena requests zero. Batch callers may request a budget.
+  target: number;
+  wide = false;
+  stopAfterHeat = false;
   replay: {
     walkers: Pair<Walker>;
     first: boolean;
+    comparison: boolean;
     rank: number;
     tick: number;
   } | null = null;
@@ -31,7 +34,8 @@ export class Session {
   private tournament: Match | null = null;
   private gate: Pair<Walker> | null = null;
 
-  constructor(config: Pair<Config> = defaults) {
+  constructor(config: Pair<Config> = defaults, budget = 8) {
+    this.target = budget;
     this.labs = [population(config[0]), population(config[1])];
   }
 
@@ -49,11 +53,7 @@ export class Session {
         : null;
   }
   get tick() {
-    return (
-      this.match?.tick ??
-      this.replay?.tick ??
-      (this.gate ? 0 : this.labs[0].tick)
-    );
+    return this.match?.tick ?? this.replay?.tick ?? this.labs[0].tick;
   }
   get subject() {
     return (
@@ -104,12 +104,16 @@ export class Session {
   private train() {
     this.gate = null;
     const [a, b] = this.labs;
+    const starters: Pair<Walker> | null =
+      a.tick === TICKS - 1 ? [a.walkers[0], b.walkers[0]] : null;
     trainStep(a);
     trainStep(b);
     if (a.tick === TICKS) {
       this.race = this.tournament = null;
-      if (!this.playing)
-        this.gate = [spawn(a.champion!.weights), spawn(b.champion!.weights)];
+      // Keep the actual contestant on screen through the result. Ranking
+      // sorts the population, so index zero now belongs to a different walker.
+      this.gate = starters;
+      if (this.stopAfterHeat) this.playing = false;
     }
   }
 
@@ -131,7 +135,21 @@ export class Session {
     this.replay = {
       walkers: [spawn(left.weights), spawn(right.weights)],
       first,
+      comparison: false,
       rank,
+      tick: 0,
+    };
+    this.playing = true;
+  }
+
+  compareGenerations() {
+    const lab = this.labs[this.focus];
+    if (!lab.first || !lab.champion || this.completed < 2) return;
+    this.replay = {
+      walkers: [spawn(lab.first.weights), spawn(lab.champion.weights)],
+      first: false,
+      comparison: true,
+      rank: 0,
       tick: 0,
     };
     this.playing = true;
@@ -139,7 +157,11 @@ export class Session {
 
   toggle() {
     if (!this.playing) {
-      if (this.replay?.tick === TICKS) this.replay = null;
+      if (this.replay?.tick === TICKS) {
+        if (this.replay.comparison) this.compareGenerations();
+        else this.playReplay(this.replay.first, this.replay.rank);
+        return;
+      }
       if (this.match?.done) this.reset();
     }
     this.playing = !this.playing;
@@ -157,7 +179,9 @@ export class Session {
 
   finish() {
     this.playing = false;
-    if (this.match) {
+    if (this.replay) {
+      while (this.replay.tick < TICKS) this.advance();
+    } else if (this.match) {
       while (!this.match.done) this.match.advance();
     } else if (this.mode === "Train") {
       this.replay = null;
