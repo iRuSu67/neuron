@@ -9,160 +9,282 @@ import {
   puzzles,
   type Result,
 } from "../discovery/activities";
-import { progressKey, readProgress, generalization } from "./lessons";
+import {
+  progressKey,
+  readProgress,
+  generalization,
+  type xorTrial,
+} from "./lessons";
 import { forward, scratch } from "../learning";
 
-const fire = "#ffa269",
-  ice = "#7af1ff",
-  white = "#f6f6ff";
+import { percent } from "../discovery/understand/compare";
+
 const series = (n: number) => Array.from({ length: n }, (_, i) => i);
 const fmt = (v: number) => v.toFixed(4);
 
-function Dial({ output, weight }: { output: number; weight: number }) {
-  const y = (v: number) => 181 - v * 130;
+function Dial({
+  output,
+  weight,
+  set,
+}: {
+  output: number;
+  weight: number;
+  set: (n: number) => void;
+}) {
+  const angle = (w: number) => (w + 1) * 100 - 125;
+  const y = (v: number) => 146 - v * 108;
+  function point(e: React.PointerEvent<SVGCircleElement>) {
+    const m = e.currentTarget.ownerSVGElement?.getScreenCTM();
+    if (!m) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const degrees = (Math.atan2(p.x - 88, 82 - p.y) * 180) / Math.PI;
+    if (Math.hypot(p.x - 88, 82 - p.y) < 12 || Math.abs(degrees) > 152) return;
+    set(Math.max(-1, Math.min(1.5, Math.round((degrees + 25) / 5) / 20)));
+  }
   return (
     <svg
       className="ac-dial"
-      viewBox="0 0 435 224"
+      viewBox="0 0 360 180"
       role="img"
-      aria-label={`Input 0.80. Weight ${weight}. Output ${output.toFixed(2)}. Goal 0.70`}
+      aria-label={`Input 0.80. Weight ${weight}. Output ${output.toFixed(2)}. Goal 0.70.`}
     >
-      <g stroke={ice}>
-        {series(12).map((i) => (
+      <g stroke="var(--edge)" fill="none">
+        <path d="M152 82H222" strokeWidth="2" />
+        <path d="M204 76l8 6-8 6" stroke="var(--ink)" strokeWidth="2" />
+        {series(51).map((i) => (
           <path
             key={i}
-            d={`M15 ${59 + i * 8}C66 ${59 + i * 8} 85 104 114 104`}
-            opacity={0.65}
+            d={i % 5 === 0 ? "M0 -51V-65" : "M0 -54V-60"}
+            strokeWidth={i % 5 === 0 ? 2.6 : 1.6}
+            transform={`translate(88 82) rotate(${angle(i / 20 - 1)})`}
+            stroke={i <= (weight + 1) * 20 ? "var(--positive)" : "var(--edge)"}
           />
         ))}
+        <circle cx="88" cy="82" r="46" fill="var(--tile)" />
+        <path
+          transform={`rotate(${angle(weight)} 88 82)`}
+          d="M88 39v11"
+          stroke="var(--positive)"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
       </g>
-      {series(14).map((i) => (
-        <path
-          key={i}
-          d={`M158 104C225 104 222 ${181 - output * i * 10} 294 ${181 - output * i * 10}`}
-          fill="none"
-          stroke={fire}
-          opacity={output > 0.001 ? 0.7 : 0.07}
-        />
-      ))}
-      {series(29).map((i) => (
-        <path
-          key={i}
-          transform={`translate(142 104) rotate(${-124 + (i * 248) / 28})`}
-          d="M0 -45v-9"
-          stroke={i <= ((weight + 1) / 2.5) * 28 ? ice : "#3c4664"}
-          strokeWidth="3"
-        />
-      ))}
-      <circle cx="142" cy="104" r="36" fill="#151e32" stroke={ice} />
-      <path
-        transform={`rotate(${((weight + 1) / 2.5) * 248 - 124} 142 104)`}
-        d="M142 79v-11"
-        stroke={white}
-        strokeWidth="4"
-      />
-      <text x="142" y="112" fill={white} textAnchor="middle" fontSize="21">
-        {weight.toFixed(2)}
-      </text>
-      <rect x="294" y="29" height="152" width="38" fill="#343d59" />
-      <rect
-        x="294"
-        y={y(output)}
-        height={130 * output}
-        width="38"
-        fill={fire}
-      />
-      <path
-        d={`M277 ${y(0.7)}H421`}
-        stroke={white}
-        strokeDasharray="4 4"
-        strokeWidth="2"
-      />
-      <g fontSize="15" fill={white}>
-        <text x="344" y={y(0.7) - 10}>
-          Goal 0.70
+      <g textAnchor="middle">
+        <text x="88" y="90" fontSize="26">
+          {weight.toFixed(2)}
         </text>
-        <text x="14" y="39" fill={ice}>
-          0.80
+        <text x="24" y="135">
+          −1
         </text>
-        <text x="14" y="208">
-          Input
+        <text x="151" y="135">
+          1.5
         </text>
-        <text x="142" y="208" textAnchor="middle">
+        <text x="88" y="169">
           Weight
         </text>
-        <text x="313" y="208" textAnchor="middle">
+        <text x="243" y="169">
           Output
         </text>
       </g>
-      <text x="345" y="170" fontSize="31" fill={fire}>
+      <rect
+        x="224"
+        y={y(1.1)}
+        width="38"
+        height={1.1 * 108}
+        fill="var(--hover)"
+      />
+      <rect
+        x="224"
+        y={y(output)}
+        width="38"
+        height={output * 108}
+        fill="var(--positive)"
+      />
+      <path
+        d={`M216 ${y(0.7)}H351`}
+        stroke="var(--ink)"
+        strokeDasharray="4 3"
+        strokeWidth="2"
+      />
+      <text x="271" y={y(0.7) - 8}>
+        Goal 0.70
+      </text>
+      <text x="271" y="126" fontSize="27" fill="var(--positive)">
         {output.toFixed(2)}
       </text>
+      <circle
+        cx="88"
+        cy="82"
+        r="76"
+        fill="transparent"
+        style={{ touchAction: "none", cursor: "grab" }}
+        onPointerDown={(e) => {
+          if (e.isPrimary && e.button === 0) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            point(e);
+          }
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e);
+        }}
+      />
     </svg>
   );
 }
+
+// The test samples, background and hit count all use evaluate()'s z >= 0 rule.
+function Regions({ trial }: { trial: ReturnType<typeof xorTrial> }) {
+  const a = scratch(trial.net);
+  const predictsSquare = (x: number, y: number) =>
+    forward(trial.net, trial.w, x, y, a) >= 0;
+  const strips: string[] = [];
+  const boundary: string[] = [];
+  const above: boolean[] = [];
+
+  for (let j = 0; j < 80; j++) {
+    let start = -1;
+    for (let i = 0; i <= 80; i++) {
+      const square = i < 80 && predictsSquare((i - 39.5) / 40, (39.5 - j) / 40);
+      if (i < 80) {
+        if (j > 0 && square !== above[i]) boundary.push(`M${i} ${j}h1`);
+        if (i > 0 && square !== (start !== -1)) boundary.push(`M${i} ${j}v1`);
+        above[i] = square;
+      }
+      if (square && start === -1) start = i;
+      if (!square && start !== -1) {
+        strips.push(`M${start} ${j}H${i}v1H${start}Z`);
+        start = -1;
+      }
+    }
+  }
+  return (
+    <svg
+      className="ac-region"
+      viewBox="0 0 80 80"
+      role="img"
+      aria-label={`Sampled decision regions. ${trial.validation.length * trial.accuracy} of ${trial.validation.length} unseen examples sorted correctly. Crosses mark errors.`}
+    >
+      <rect width="80" height="80" fill="var(--selection)" />
+      <path d={strips.join("")} fill="var(--tint)" />
+      <path
+        d={boundary.join("")}
+        stroke="var(--ink)"
+        strokeWidth=".45"
+        fill="none"
+      />
+      {trial.validation.map(({ x, y, label }, i) => {
+        const hit = predictsSquare(x, y) === Boolean(label);
+        return (
+          <g key={i} transform={`translate(${40 + x * 40},${40 - y * 40})`}>
+            {label ? (
+              <rect
+                x="-.85"
+                y="-.85"
+                width="1.7"
+                height="1.7"
+                fill="var(--negative)"
+              />
+            ) : (
+              <circle r=".94" fill="var(--positive)" />
+            )}
+            {!hit && (
+              <path
+                d="M-1.16 -1.16L1.16 1.16 M-1.16 1.16L1.16 -1.16"
+                stroke="var(--ink)"
+                strokeWidth=".46"
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 function Plot({
   result,
   value,
+  set,
 }: {
   result: Extract<Result, { kind: "slope" | "checkpoints" }>;
   value: number;
+  set: (v: number) => void;
 }) {
   const slope = result.kind === "slope";
   const index = slope ? Math.round((value + 2) * 20) : value;
   const lines = slope
     ? [result.slope.values]
     : [result.runs.map((r) => r.train), result.runs.map((r) => r.validation)];
-  const min = Math.min(...lines.flat()),
-    max = Math.max(...lines.flat());
-  const y = (v: number) => 159 - ((v - min) / (max - min)) * 128;
-  const x = (i: number) => 18 + (i / (lines[0].length - 1)) * 396;
+  const min = Math.floor(Math.min(...lines.flat()) * 20) / 20,
+    max = Math.ceil(Math.max(...lines.flat()) * 20) / 20;
+  const y = (v: number) => 133 - ((v - min) / (max - min)) * 106;
+  const x = (i: number) => 55 + (i / (lines[0].length - 1)) * 288;
   return (
     <>
       <div className="ac-readout">
-        {slope ? (
-          <>
-            <span>
-              Start <b>{fmt(result.slope.before)}</b>
-            </span>
-            <span>
-              Loss <b>{fmt(result.loss)}</b>
-            </span>
-          </>
-        ) : (
-          <>
-            <span>
-              Practice <b>{fmt(result.current.train)}</b>
-            </span>
-            <span>
-              Test <b>{fmt(result.current.validation)}</b>
-            </span>
-          </>
-        )}
+        <span>
+          {slope ? "Start" : "Practice"}{" "}
+          <b>{fmt(slope ? result.slope.before : result.current.train)}</b>
+        </span>
+        <span>
+          {slope ? "Loss now" : "Test"}{" "}
+          <b>{fmt(slope ? result.loss : result.current.validation)}</b>
+        </span>
       </div>
       <svg
         className="ac-chart"
-        viewBox="0 0 432 192"
+        onClick={(e) => {
+          const m = e.currentTarget.getScreenCTM();
+          if (!m) return;
+          const hit = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+            m.inverse(),
+          );
+          const index = Math.round((hit.x - x(0)) / (x(1) - x(0)));
+          if (
+            index >= 0 &&
+            index < lines[0].length &&
+            hit.y >= 8 &&
+            hit.y <= 164
+          )
+            set(slope ? (index - 40) / 20 : index);
+        }}
+        viewBox="0 0 364 180"
         role="img"
         aria-label={
           slope
-            ? "Measured loss against change in a single weight."
-            : "Practice and test loss at successive checkpoints."
+            ? "Loss by change in one weight. Dotted line marks the starting loss."
+            : "Loss at each saved checkpoint. Dotted practice line and solid test line."
         }
       >
-        <path d={`M${x(index)} 17V170`} stroke="#a2adce" />
+        <text x="4" y="15">
+          Loss ↓
+        </text>
+        {[min, max].map((v) => (
+          <g key={v}>
+            <path d={`M55 ${y(v)}H343`} stroke="var(--edge)" />
+            <text x="4" y={y(v) + 5}>
+              {v.toFixed(2)}
+            </text>
+          </g>
+        ))}
+        <path d={`M${x(index)} 18V137`} stroke="var(--soft)" />
         {slope && (
           <path
-            d={`M18 ${y(result.slope.before)}h396`}
-            stroke={ice}
-            strokeDasharray="6 4"
+            d={`M55 ${y(result.slope.before)}H343`}
+            stroke="var(--ink)"
+            strokeDasharray="4 4"
+            strokeWidth="1.75"
           />
         )}
         {lines.map((line, i) => (
-          <g key={i} stroke={i || slope ? fire : ice} fill="none">
+          <g
+            key={i}
+            stroke={slope || i ? "var(--positive)" : "var(--ink)"}
+            fill="none"
+          >
             <polyline
-              strokeWidth="3"
-              strokeDasharray={!i && !slope ? "6 4" : undefined}
+              strokeWidth="2.7"
+              strokeDasharray={!slope && !i ? "6 4" : undefined}
               points={line.map((n, j) => x(j) + "," + y(n)).join(" ")}
             />
             {line.map((n, j) =>
@@ -171,27 +293,25 @@ function Plot({
                   key={j}
                   cx={x(j)}
                   cy={y(n)}
-                  r={index === j ? 7 : 3}
-                  fill={index === j ? white : "#0c1524"}
+                  r={index === j ? 6 : 3}
                   strokeWidth="2"
+                  fill="var(--panel)"
                 />
               ),
             )}
           </g>
         ))}
-        <g fontSize="13" fill="#bac6dd">
+        <g textAnchor="middle">
           {(slope ? [-2, -1, 0, 1, 2] : result.runs.map((r) => r.epoch)).map(
             (n, i) => (
-              <text
-                x={x(slope ? i * 20 : i)}
-                key={i}
-                y="188"
-                textAnchor="middle"
-              >
+              <text x={x(slope ? i * 20 : i)} key={i} y="153">
                 {n}
               </text>
             ),
           )}
+          <text x="195" y="177">
+            {slope ? "Change in weight" : "Training passes at each checkpoint"}
+          </text>
         </g>
       </svg>
     </>
@@ -212,69 +332,26 @@ function Activity({
   mute: (ids: number[]) => void;
 }) {
   if (result.kind === "xor") {
-    const { trial } = result,
-      a = scratch(trial.net);
+    const { trial } = result;
     return (
       <div className="ac-xor">
-        <svg
-          viewBox="0 0 24 24"
-          aria-label="Trained decision regions. Matching points are in the correct region."
-          role="img"
-        >
-          {series(576).map((i) => {
-            const x = i % 24,
-              y = Math.floor(i / 24);
-            const z = forward(
-              trial.net,
-              trial.w,
-              (x - 11.5) / 12,
-              (11.5 - y) / 12,
-              a,
-            );
-            return (
-              <rect
-                key={i}
-                x={x}
-                y={y}
-                width="1.02"
-                height="1.02"
-                fill={z > 0 ? fire : ice}
-                opacity={0.24 + 0.61 * Math.abs(Math.tanh(z / 3))}
-              />
-            );
-          })}
-          {[5, 19].flatMap((x) =>
-            [5, 19].map((y) =>
-              x === y ? (
-                <circle
-                  key={x + "-" + y}
-                  cx={x}
-                  cy={y}
-                  r="1.42"
-                  fill={ice}
-                  stroke="#0b0e1c"
-                  strokeWidth=".38"
-                />
-              ) : (
-                <rect
-                  key={x + "-" + y}
-                  x={x - 1.4}
-                  y={y - 1.4}
-                  width="2.8"
-                  height="2.8"
-                  stroke="#0b0e1c"
-                  strokeWidth=".38"
-                  fill={fire}
-                />
-              ),
-            ),
-          )}
-        </svg>
+        <Regions trial={trial} />
         <div>
-          <span>New points correct</span>
+          <span>Correct</span>
           <strong>{(100 * trial.accuracy).toFixed(1)}%</strong>
-          <span>Extra neurons</span>
-          <div className="ac-choices">
+          <span>
+            {trial.accuracy * trial.validation.length} of{" "}
+            {trial.validation.length} new points
+          </span>
+          <p>
+            {value === 0
+              ? "One straight cut"
+              : "With " +
+                value +
+                " extra " +
+                (value === 1 ? "neuron" : "neurons")}
+          </p>
+          <div className="ac-choices" role="group" aria-label="Extra neurons">
             {[0, 1, 4, 8].map((n) => (
               <button key={n} aria-pressed={value === n} onClick={() => set(n)}>
                 {n}
@@ -291,14 +368,18 @@ function Activity({
     return (
       <>
         <div className="ac-digit">
-          <svg viewBox="-1 -1 14 14" aria-label="Handwritten seven" role="img">
+          <svg viewBox="-1 -1 14 14" aria-label="Fixed sample seven" role="img">
             <Strokes ink={examples[7]} />
           </svg>
-          <ArrowRight />
-          <b>{signal.winner}</b>
           <span>
-            Score for 3
-            <strong>{(100 * signal.layers[3][3]).toFixed(2)}%</strong>
+            Original<b>{reference.winner}</b>
+          </span>
+          <ArrowRight />
+          <span>
+            Now<b>{signal.winner}</b>
+          </span>
+          <span>
+            Score for 3<strong>{percent(signal.layers[3][3])}</strong>
           </span>
         </div>
         <div className="ac-bars">
@@ -314,18 +395,16 @@ function Activity({
                   mute(off ? muted.filter((k) => k !== n) : [...muted, n])
                 }
               >
-                {off ? (
-                  <span>×</span>
-                ) : (
-                  <i style={{ height: 4 + (v / max) * 35 }} />
-                )}
+                <span>
+                  {off ? "×" : <i style={{ height: (v / max) * 100 + "%" }} />}
+                </span>
                 {i + 1}
               </button>
             );
           })}
         </div>
         <div className="ac-repair">
-          <span>{muted.length} of 16 silent</span>
+          <span>{muted.length} off · Height shows strength</span>
           <button onClick={() => mute([])} disabled={!muted.length}>
             Restore all
           </button>
@@ -340,22 +419,40 @@ function Activity({
     : epoch
       ? "Evaluation checkpoint"
       : "Weight change";
-  const text = epoch ? "Epoch " + result.current.epoch : value.toFixed(2);
+  const text = epoch ? result.current.epoch + " passes" : value.toFixed(2);
+  const min = dial ? -1 : epoch ? 0 : -2,
+    max = dial ? 1.5 : epoch ? 6 : 2,
+    step = epoch ? 1 : 0.05;
   return (
     <>
       {dial ? (
-        <Dial weight={value} output={result.y} />
+        <>
+          <div className="ac-equation">
+            Input 0.80 × {text} − 0.10 {value * 0.8 < 0.1 ? "→" : "="}{" "}
+            <b>{result.y.toFixed(2)}</b>
+          </div>
+          <Dial weight={value} output={result.y} set={set} />
+        </>
       ) : (
-        <Plot result={result} value={value} />
+        <Plot result={result} value={value} set={set} />
       )}
-      <label className="ac-slider">
-        {name}
-        <b>{text}</b>
+      <div className="ac-slider">
+        <div>
+          <span>{name}</span>
+          <b>{text}</b>
+        </div>
+        <button
+          aria-label={epoch ? "Earlier checkpoint" : "Decrease by 0.05"}
+          disabled={value <= min}
+          onClick={() => set(+(value - step).toFixed(2))}
+        >
+          −
+        </button>
         <input
           type="range"
-          min={dial ? -1 : epoch ? 0 : -2}
-          max={dial ? 1.5 : epoch ? 6 : 2}
-          step={epoch ? 1 : 0.05}
+          min={min}
+          max={max}
+          step={step}
           aria-label={name}
           aria-valuetext={
             dial
@@ -367,7 +464,14 @@ function Activity({
           value={value}
           onChange={(e) => set(+e.target.value)}
         />
-      </label>
+        <button
+          aria-label={epoch ? "Later checkpoint" : "Increase by 0.05"}
+          disabled={value >= max}
+          onClick={() => set(+(value + step).toFixed(2))}
+        >
+          +
+        </button>
+      </div>
     </>
   );
 }
@@ -396,6 +500,24 @@ function Puzzle({
   );
   const puzzle = puzzles[id],
     solved = checked && result.pass;
+  const prompt =
+    result.kind === "dial"
+      ? "Watch the blue bar. The dotted mark is the goal."
+      : result.kind === "xor"
+        ? "Change the number of extra neurons. The points stay fixed."
+        : result.kind === "slope"
+          ? "At zero, you’re on the dotted line. Try a small step either way."
+          : result.kind === "digits"
+            ? "Try removing one strong signal. What changes?"
+            : "Follow the solid test line. Does it keep falling?";
+  const [tried, tryIt] = useState(false);
+  function restart() {
+    set(id === 0 ? 0.35 : 0);
+    mute([]);
+    check(false);
+    tryIt(false);
+    reveal(false);
+  }
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (hint || checked) feedback.current?.scrollIntoView({ block: "nearest" });
@@ -403,74 +525,77 @@ function Puzzle({
   return (
     <div className="ac-page">
       <div className="ac-copy">
-        <div className="ds-kicker">
-          Lesson 0{id + 1}　 /　 {puzzle.name}
-        </div>
-        <h2 tabIndex={-1}>
-          {puzzle.lead} <em>{puzzle.end}</em>
-        </h2>
+        <h2 tabIndex={-1}>{puzzle.goal}</h2>
         <p>{puzzle.intro}</p>
-        <div className="ac-goal">
-          <ArrowRight size={22} />
-          {puzzle.goal}
-        </div>
       </div>
-      <div className="ac-lab">
-        <div className="ac-stage">
-          <Activity
-            result={result}
-            value={value}
-            set={(v) => {
-              set(v);
-              check(false);
-            }}
-            muted={muted}
-            mute={(ids) => {
-              mute(ids);
-              check(false);
-            }}
-          />
+      <div className="ac-stage">
+        <Activity
+          result={result}
+          value={value}
+          set={(v) => {
+            set(v);
+            check(false);
+            tryIt(true);
+          }}
+          muted={muted}
+          mute={(ids) => {
+            mute(ids);
+            check(false);
+            tryIt(true);
+          }}
+        />
+      </div>
+      <div className="ac-reply" ref={feedback}>
+        <div role="status" className="ac-feedback">
+          <p>
+            {checked && <b>{solved ? "Solved." : "Try again."}</b>}{" "}
+            {solved ? puzzle.take : tried || checked ? result.response : prompt}
+          </p>
+          {solved && <p>{puzzle.link}</p>}
+          {hint && !solved && <p>{puzzle.hint}</p>}
         </div>
-        <div ref={feedback}>
-          <div className="ac-actions">
+        <div className="ac-actions">
+          <button
+            className="primary"
+            onClick={() => {
+              if (solved) next();
+              else {
+                check(true);
+                if (result.pass) {
+                  reveal(false);
+                  complete();
+                }
+              }
+            }}
+          >
             {solved ? (
-              <button className="primary" onClick={next}>
-                {id === puzzles.length - 1 ? "Explore the lab" : "Next lesson"}
+              <>
+                {id === puzzles.length - 1 ? "Explore the lab" : "Next lesson"}{" "}
                 <ArrowRight size={17} />
-              </button>
+              </>
             ) : (
               <>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    check(true);
-                    if (result.pass) complete();
-                  }}
-                >
-                  Check answer
-                  <Check size={17} />
-                </button>
-                <button
-                  className="text"
-                  aria-expanded={hint}
-                  onClick={() => reveal(!hint)}
-                >
-                  <Lightbulb size={17} />
-                  {hint ? "Hide hint" : "Show hint"}
-                </button>
+                Check answer <Check size={17} />
               </>
             )}
-          </div>
-          <div role="status" className="ac-feedback">
-            {checked && (
-              <p>
-                <b>{solved ? "Solved." : "Try again."}</b>{" "}
-                {solved ? puzzle.take : result.response}
-              </p>
-            )}
-            {solved && <p>{puzzle.link}</p>}
-            {hint && !solved && <p>{puzzle.hint}</p>}
-          </div>
+          </button>
+          {!solved && (
+            <button
+              className="text"
+              aria-expanded={hint}
+              onClick={() => reveal(!hint)}
+            >
+              <Lightbulb size={17} />
+              {hint ? "Hide hint" : "Show hint"}
+            </button>
+          )}
+          <button
+            aria-label="Reset puzzle"
+            title="Reset puzzle"
+            onClick={restart}
+          >
+            <RotateCcw size={17} />
+          </button>
         </div>
       </div>
       <details className="ac-math">
@@ -513,15 +638,22 @@ export function Academy({ model }: { model: Model }) {
   }
   function move(i: number) {
     go(i);
+    window.scrollTo(0, 0);
     ask(false);
   }
   return (
     <main className="wrap ac" ref={page}>
       <div className="ac-top">
-        <h1>Academy</h1>
-        <span aria-label="Lessons solved">
-          {done.length} / {puzzles.length}
-        </span>
+        <h1>
+          Academy <span>· {puzzles[id].name}</span>
+        </h1>
+        <div>
+          {" "}
+          Solved{" "}
+          <span aria-label="Lessons solved">
+            {done.length} / {puzzles.length}
+          </span>
+        </div>
       </div>
       <div className="ac-track" role="navigation" aria-label="Choose a lesson">
         {puzzles.map((p, i) => (
@@ -531,7 +663,7 @@ export function Academy({ model }: { model: Model }) {
             aria-current={id === i ? "step" : undefined}
             onClick={() => move(i)}
           >
-            {done.includes(i) ? <Check size={17} /> : <span>0{i + 1}</span>}
+            {done.includes(i) ? <Check size={17} /> : <span>{i + 1}</span>}
             <strong>{p.name}</strong>
           </button>
         ))}
@@ -556,6 +688,11 @@ export function Academy({ model }: { model: Model }) {
               ? "All five complete. Try your own drawing in Digit Lab."
               : "Progress is saved on this device. Choose any lesson."}
         </span>
+        {done.length === puzzles.length && (
+          <a href="#digits/draw">
+            Try your own digit <ArrowRight size={16} />
+          </a>
+        )}
         {clearing ? (
           <>
             <button onClick={() => ask(false)}>Cancel</button>

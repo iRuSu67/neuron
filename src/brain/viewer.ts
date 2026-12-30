@@ -181,7 +181,7 @@ export function createViewer(
       wake();
     }
   });
-  observer.observe(host);
+
   document.addEventListener("visibilitychange", visibility);
 
   function size() {
@@ -205,63 +205,33 @@ export function createViewer(
     dirty = true;
     return true;
   }
-  // Fit the side profile in the part of the view left clear by controls.
-  // An off-axis projection keeps picking and both renderers in agreement.
+  // In the inspector and journey the host itself occupies the free
+  // rectangle. Fit the camera to that rectangle, including after rotation.
   function lens() {
     const { width: w, height: h } = frame;
-    const short = h < 610 && w > h;
-    const portrait = w < 720 && !short;
-    const compact = portrait && h < 635;
-    const span = short
-      ? Math.max(
-          11.3,
-          (8.3 * h) / Math.max(1, h - 78),
-          (12.8 * h) / (settings.focus ? w * 0.49 : w * 0.77),
-        )
-      : portrait
-        ? Math.max((11.55 * h) / w, (8.05 * h) / (h - (compact ? 251 : 360)))
-        : Math.max(
-            10.78,
-            (13.1 * h) / (settings.focus ? w - 240 : w),
-            (8 * h) / (h - 160),
-          );
-    const shift =
-      settings.focus && !portrait
-        ? Math.min(162, w * (short ? 0.23 : 0.13))
-        : 0;
+    const framed = settings.focus || guided();
+    const portrait = w < 720 && h > w;
+    const span = Math.max(
+      10.9,
+      (12.55 * h) / w,
+      (8.6 * h) /
+        Math.max(1, h - (framed ? 0 : portrait ? 255 : h < 420 ? 78 : 170)),
+    );
     const close =
-      settings.mode === "Fly"
+      settings.mode === "Fly" || settings.focus
         ? 1
         : guided()
           ? Math.min(1, journey * 5, (1 - journey) * 6)
           : 0;
-    // Keep the path under the controls in portrait and beside them in
-    // landscape. Apply this to the projection used by picking as well.
-    const reserved = guided() && !portrait ? Math.min(320, w * 0.37) : 0;
-    const fit = !guided()
-      ? span
-      : portrait
-        ? Math.max(span, (8.35 * h) / Math.max(1, h - 335))
-        : Math.max(span, (12 * h) / (w - reserved));
-    const spanY = fit + (Math.max(12, Math.min(fit, 17)) - fit) * smooth(close);
+    const spanY =
+      span + (Math.max(12, Math.min(span, 17)) - span) * smooth(close);
     camera.fov = (2 * Math.atan(spanY / 30) * 180) / Math.PI;
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8] = (shift * 2 - reserved) / w;
-    camera.projectionMatrix.elements[9] = guided()
-      ? portrait
-        ? 113 / h
-        : 0
+    camera.projectionMatrix.elements[9] = framed
+      ? 0
       : portrait
-        ? settings.focus
-          ? -0.334
-          : compact
-            ? -0.164
-            : -0.093
-        : short
-          ? -0.15
-          : settings.focus
-            ? -0.05
-            : -0.109;
+        ? -78 / h
+        : -0.06;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
   }
@@ -369,6 +339,7 @@ export function createViewer(
     const prev = settings;
     settings = next;
     if (!next.active) {
+      observer.disconnect();
       cancel();
       return;
     }
@@ -384,7 +355,10 @@ export function createViewer(
         focus: next.focus,
         detail: 2,
       };
-    if (!prev?.active) resize = true;
+    if (!prev?.active) {
+      observer.observe(host);
+      resize = true;
+    }
     if (!paint || next.low !== prev?.low) {
       autoLow = false;
       switchPaint();
@@ -402,6 +376,17 @@ export function createViewer(
       dirty = true;
     }
     if (frame.scene !== next.scene || frame.focus !== next.focus) {
+      if (
+        next.focus &&
+        next.scene.selected &&
+        !same(frame.scene.selected, next.scene.selected)
+      ) {
+        target.copy(next.scene.selected.p);
+        distance = 8.5;
+        orbit();
+      } else if (frame.focus && !next.focus && next.mode === "Orbit")
+        homeView();
+      marked = null;
       frame.scene = next.scene;
       frame.focus = next.focus;
       hover = null;
@@ -415,13 +400,12 @@ export function createViewer(
   }
   function markPin() {
     const s = settings.scene;
-    const n = hover ?? s.selected ?? s.path.at(-2);
+    const n = s.selected ?? hover ?? s.path.at(-2);
     if (
       !n ||
-      settings.focus ||
       settings.mode !== "Orbit" ||
       pointers.size ||
-      (frame.height < 490 && frame.width > frame.height)
+      (!settings.focus && frame.height < 310 && frame.width > frame.height)
     ) {
       pin.hidden = true;
       return;
@@ -431,15 +415,21 @@ export function createViewer(
       z < 0.2 ||
       x < 20 ||
       x > frame.width - 20 ||
-      y < 60 ||
-      y > frame.height - 110
+      y < (settings.focus ? 15 : 60) ||
+      y > frame.height - (settings.focus ? 15 : 92)
     ) {
       pin.hidden = true;
       return;
     }
     pin.hidden = false;
-    pin.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-    pin.dataset.side = x > frame.width - 254 ? "left" : "right";
+    pin.style.transform =
+      "translate3d(" +
+      (x + host.offsetLeft) +
+      "px," +
+      (y + host.offsetTop) +
+      "px,0)";
+    // Reserve the zoom column when positioning a tag on the right.
+    pin.dataset.side = x > frame.width - 316 ? "left" : "right";
     pin.dataset.high = String(y < (frame.width < 720 ? 253 : 170));
     pin.style.setProperty(
       "--bp-callout",

@@ -63,6 +63,7 @@ export function xorTrial(units: number) {
   const f = r.history[100];
   return {
     accuracy: evaluate(r.net, f.w, r.validation).accuracy,
+    validation: r.validation,
     net: r.net,
     w: f.w,
   };
