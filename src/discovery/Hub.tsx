@@ -1,7 +1,8 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, RotateCcw } from "lucide-react";
 import { destinations, type Model } from "./story";
-import { examples, type Signal } from "../model";
+import type { AtlasInput } from "../brain/Brain";
+import { examples, type Drawing, type Signal } from "../model";
 import { walker } from "../arena/walker";
 import { spawn, training, genome, random } from "../arena/physics";
 import { Portrait } from "./Portrait";
@@ -12,9 +13,11 @@ type Place = (typeof destinations)[number];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const Illustration = memo(function Illustration({
   id,
+  ink,
   signal,
 }: {
   id: Place["id"];
+  ink: Drawing;
   signal: Signal;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -64,7 +67,7 @@ const Illustration = memo(function Illustration({
               viewBox="-1 -1 14 14"
               color={night}
             >
-              <Strokes ink={examples[7]} />
+              <Strokes ink={ink} />
             </svg>
           </g>
           {range(12).map((i) => (
@@ -220,12 +223,20 @@ const Illustration = memo(function Illustration({
 export function Hub({
   model,
   theme,
+  trial,
 }: {
+  trial?: AtlasInput;
   model: Model;
   theme: React.ReactNode;
 }) {
   const [index, pick] = useState<number | null>(null);
-  const signal = useMemo(() => model(examples[7], []), [model]);
+  const resume = trial?.ink.length ? trial : null;
+  const ink = resume?.ink ?? examples[7];
+  const signal = useMemo(
+    () => model(ink, resume?.disabled ?? []),
+    [model, ink, resume],
+  );
+  const own = resume && !examples.includes(ink);
   const four = useMemo(() => model(examples[4], []), [model]);
   const progress = useMemo(() => readProgress().length, []);
   const groups = ["How AI makes decisions", "How AI learns"];
@@ -255,8 +266,9 @@ export function Hub({
       <div className="ds-index">
         <h1>Pick an experiment</h1>
         <p>
-          Try your handwriting first, or choose any of the six activities to see
-          how AI works.
+          {resume
+            ? "Your ink and switches are still here. Open Digits or Atlas to pick up where you left off."
+            : "Start with your handwriting, or pick a question to test for yourself."}
         </p>
         <div className="ds-directory">
           {groups.map((group, gi) => (
@@ -276,15 +288,28 @@ export function Hub({
                   >
                     <div className={"ds-print print-" + place.id}>
                       {place.id === "brain" ? (
-                        <Portrait model={model} signal={four} />
+                        <Portrait
+                          model={model}
+                          signal={resume ? signal : four}
+                        />
                       ) : (
-                        <Illustration id={place.id} signal={signal} />
+                        <Illustration id={place.id} signal={signal} ink={ink} />
                       )}
                     </div>
                     <div className="ds-brief">
                       <span className="ds-lab-name">{place.short}</span>
-                      <strong>{place.action}</strong>
-                      <p>{place.line}</p>
+                      <strong>
+                        {place.id === "digits" && own
+                          ? "Continue your drawing"
+                          : place.action}
+                      </strong>
+                      <p>
+                        {resume && place.id === "digits"
+                          ? `The AI reads ${signal.winner}. ${resume.disabled.length || "No"} ${resume.disabled.length === 1 ? "neuron" : "neurons"} switched off.`
+                          : resume && place.id === "brain"
+                            ? "Trace the signals behind the same guess."
+                            : place.line}
+                      </p>
                       {place.id === "academy" && progress > 0 && (
                         <small>
                           {progress} of {lessons.length} solved

@@ -137,8 +137,8 @@
   max-width: 74ch;
 }
 .ac .ac-chart {
-  cursor: crosshair;
-  touch-action: manipulation;
+  cursor: ew-resize;
+  touch-action: pan-y;
 }
 .ac .ac-stage {
   grid-area: stage;
@@ -301,6 +301,13 @@
   align-items: end;
   width: 65%;
   justify-content: center;
+}
+.ac .ac-bars small {
+  font: 13px Mono;
+  color: var(--secondary);
+}
+.ac .ac-dial text:not([font-size]) {
+  font-size: 15px;
 }
 .ac .ac-bars i {
   width: 100%;

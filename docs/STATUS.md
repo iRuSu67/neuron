@@ -1,10 +1,8 @@
 # NEURON · Release progress
 
-Version 2.3 opens on a [one-neuron experiment](https://irusu67.github.io/neuron/#intro). The diagram connects the original drawing to the prediction. **How it works** compares the scores before and after the switch and can send the current example to Atlas. Returning visitors can [choose a lab](https://irusu67.github.io/neuron/#explore) or replay the opening. Direct links and saved training recipes still open their destinations.
+Version 2.4 keeps the [one-neuron opening](https://irusu67.github.io/neuron/#intro) and adds an experiment based on [your handwriting](https://irusu67.github.io/neuron/#digits/draw). **Digits** tests individual switches against the ink on screen. **Why** links straight to the neuron it names. The trained **Atlas** shares the drawing and switches with Digits, and distinguishes an active route from a previous intervention. **Explore** resumes the current experiment in the same tab.
 
-**Digits** and **Atlas** compare consecutive switch states. The **Why** view tests individual ink squares with the local classifier. The default Atlas shows the drawing and ten outputs in the same projection. The previous brain shape is optional. **Copy to lab** brings the current clean challenge into the network editor. **Cars** can run one winning driver on a second road without changing the two populations. **Walkers** identifies the individual and the generation winner separately with a direct replay.
-
-All six experiments guide a first attempt and a comparison. [Handwriting, Atlas and Academy](UX-UNDERSTAND.md) link the same ink to a result, an active signal path and five puzzles. [Training, driving and walking](UX-EXPERIMENTS.md) show individual mistakes, inherited changes and the difference between motion and earned distance. The release runs both sets of browser checks in addition to the shared journeys.
+**Puzzles** gives feedback on the current attempt and grades on request. In **Train**, the loss curve lets you inspect a pass and return to your checkpoint. **Cars** keeps the chosen playback speed across generations and keeps the course visible beside the records on desktop. **Walkers** marks the cause and time of each fall, including in tournaments. Its history graph compares both teams at the selected generation. Each tournament course has its own skyline.
 
 The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal journey. The [playground notes](PLAYGROUND.md) explain the challenges, comparisons and scoring. These experiences cover the 14 original goals.
 

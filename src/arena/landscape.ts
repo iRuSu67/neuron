@@ -1,5 +1,6 @@
 import {
   DENSITY,
+  heldOut,
   random,
   ground,
   training,
@@ -424,13 +425,236 @@ function track(
   }
 }
 
+// The five test courses have separate landmarks. All art is cached in
+// the same parallax strips as the training view, outside the physics loop.
+const horizons = [
+  // Zenith, horizon, distant rock, foreground rock, rim light, lower lane.
+  ["#0f203e", "#ffcb8b", "#936c6f", "#543e52", "#ffe6bd", "#835e57"], // Salt flats
+  ["#031532", "#4acddc", "#11608d", "#113759", "#9be7ea", "#225977"], // Blue dunes
+  ["#171633", "#e8a191", "#774e61", "#382e4c", "#ffbc99", "#674663"], // Shale pass
+  ["#07172b", "#5aa5ae", "#47778c", "#163853", "#cef6ec", "#296464"], // North rim
+  ["#160e26", "#ff8045", "#85374b", "#391f38", "#ff9956", "#753534"], // Fault line
+];
+function courseSky(p: Pen, w: number, h: number, id: number) {
+  const [top, low] = horizons[id];
+  const rng = random(heldOut[id].seed + 52);
+  const sky = p.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, top);
+  sky.addColorStop(0.22, top);
+  sky.addColorStop(0.81, low);
+  sky.addColorStop(1, top);
+  p.fillStyle = sky;
+  p.fillRect(0, 0, w, h);
+  for (let i = 0; i < 110; i++) {
+    p.fillStyle = i % 8 ? "#d4f0ff54" : "#fffce6bd";
+    p.fillRect(rng() * w, rng() * h * 0.63, i % 8 ? 0.8 : 1.6, 1);
+  }
+  const disc = (x: number, y: number, r: number, fill: string) => {
+    p.fillStyle = fill;
+    p.beginPath();
+    p.arc(x * w, y * h, r * h, 0, tau);
+    p.fill();
+  };
+  if (id === 0) {
+    haze(p, w * 0.71, h * 0.55, h * 0.74, "#ffbb697d");
+    disc(0.71, 0.57, 0.147, "#fff1c9");
+    disc(0.71 - (0.245 * h) / w, 0.44, 0.038, "#ffd595");
+    for (let i = 0; i < 45; i++) {
+      p.fillStyle = i % 2 ? "#ffecb961" : "#934b4d4a";
+      p.fillRect(
+        w * rng(),
+        h * (0.48 + rng() * 0.32),
+        w * rng() * 0.25,
+        0.35 + rng() * 1.4,
+      );
+    }
+  } else if (id === 1) {
+    const x = 0.255,
+      y = 0.42,
+      r = 0.205;
+    haze(p, x * w, y * h, r * h * 2, "#7fbfff46");
+    disc(x, y, r, "#abecf5");
+    disc(x + (0.038 * h) / w, y - 0.039, r * 0.974, "#163b5b");
+    for (let i = 0; i < 35; i++) {
+      const a = rng() * w,
+        b = (0.47 + rng() * 0.28) * h;
+      polygon(
+        p,
+        "#a0eff62e",
+        a,
+        b,
+        a + w * 0.3,
+        b - h * 0.09,
+        a + w * 0.1,
+        b - h * 0.016,
+      );
+    }
+  } else if (id === 3) {
+    // Translucent, folded curtains rising from a continuous bright edge.
+    for (let k = 0; k < 2; k++) {
+      const band = p.createLinearGradient(0, 0, 0, h * 0.4);
+      band.addColorStop(0, "#62dda600");
+      band.addColorStop(0.8, k ? "#51cdc259" : "#8afbae73");
+      band.addColorStop(1, k ? "#7bcbbbcc" : "#8dfedfc9");
+      p.fillStyle = band;
+      for (let i = 0; i < w; i += 2) {
+        const t = i / w,
+          v =
+            k * 0.13 +
+            0.12 * Math.sin(t * 8 + k * 4) +
+            0.026 * Math.sin(t * 22);
+        p.save();
+        p.translate(i, h * v);
+        p.transform(1, 0, -0.22, 1, 0, 0);
+        p.globalAlpha = 0.46 + 0.51 * rng();
+        p.fillRect(0, 0, 2.2, h * 0.4);
+        p.restore();
+      }
+    }
+  } else if (id === 4) {
+    haze(p, w * 0.69, h * 0.73, h * 0.97, "#ff502798");
+    disc(0.69, 0.48, 0.135, "#ff813e");
+    disc(0.69, 0.48, 0.12, "#341b32");
+    for (let i = 0; i < 80; i++) {
+      const a = rng() * w,
+        b = h * (0.43 + 0.48 * rng());
+      polygon(p, "#ffbd7da8", a, b, a + 1.9, b, a + 5, b - 4);
+    }
+  }
+}
+
+function courseRidge(p: Pen, w: number, h: number, id: number, near: boolean) {
+  const palette = horizons[id];
+  const body = palette[near ? 3 : 2],
+    edge = palette[4];
+  const rng = random(heldOut[id].seed + (near ? 11 : 0));
+  const offset = near ? 0.14 : 0;
+  const fill = p.createLinearGradient(0, 0.44 * h, 0, h);
+  fill.addColorStop(0, body);
+  fill.addColorStop(1, near ? "#0c2036" : palette[3]);
+  const cap = (x: number) => {
+    const t = (x / w) * tau + (near ? 1.13 : 0);
+    if (id === 0)
+      return (
+        0.715 + offset + 0.025 * Math.cos(3 * t) + 0.008 * Math.sin(11 * t)
+      );
+    if (id === 1)
+      return 0.604 + offset + 0.097 * Math.sin(2 * t) + 0.04 * Math.sin(4 * t);
+    if (id === 2)
+      return 0.52 + offset - 0.194 * Math.cos(2 * t) + 0.11 * Math.sin(6 * t);
+    if (id === 3)
+      return 0.59 + offset + 0.085 * Math.sin(3 * t) + 0.078 * Math.cos(7 * t);
+    return (
+      0.54 + offset + 0.16 * Math.sin(3 * t + 1.4) + 0.07 * Math.sin(5 * t)
+    );
+  };
+  const count = [50, 112, 32, 52, 36][id];
+  const noise = [0.012, 0, 0.085, 0.045, 0.09][id];
+  p.fillStyle = fill;
+  p.beginPath();
+  p.moveTo(0, h);
+  let y = cap(0) * h;
+  for (let i = 0; i < count; i++) {
+    const x = (i * w) / count,
+      b = x + w / count;
+    const z = h * (cap(b) + (i + 1 === count ? 0 : (rng() - 0.5) * noise));
+    p.lineTo(x, y);
+    if (id === 2 || id === 4) p.lineTo(x + (b - x) * 0.77, y + (z - y) * 0.08);
+    p.lineTo(b, z);
+    y = z;
+  }
+  p.lineTo(w, h);
+  p.closePath();
+  p.fill();
+  p.save();
+  p.clip();
+  p.strokeStyle = edge + "ba";
+  p.lineWidth = 2.7;
+  p.stroke();
+  if (id <= 1) {
+    // Salt shelves are horizontal. Dune crests curl with the wind.
+    for (let j = 0; j < 32; j++) {
+      const start = rng() * w,
+        span = w * (0.035 + 0.19 * rng()),
+        shift = rng() * 0.22;
+      p.strokeStyle = edge + (j % 4 ? "33" : "73");
+      p.lineWidth = j % 5 ? 0.75 : 1.8;
+      p.beginPath();
+      for (let i = 0; i <= 25; i++) {
+        const x = start + (i * span) / 25;
+        p.lineTo(
+          x,
+          h *
+            ((id === 0 ? 0.7 + offset : cap(x) + 0.026 * Math.sin(i * 0.125)) +
+              shift),
+        );
+      }
+      p.stroke();
+    }
+  } else
+    for (let i = 0; i < count; i++) {
+      const x = (i * w) / count,
+        y = h * cap(x),
+        d = w / count;
+      const lean = id === 2 ? -0.43 : id === 3 ? -0.16 : 0.26;
+      polygon(
+        p,
+        i % 2 ? "#080e253e" : edge + "26",
+        x,
+        y - h * 0.1,
+        x + d * 0.63,
+        y - h * 0.12,
+        x + h * lean,
+        h,
+        x - d * 0.35,
+        y + h * 0.18,
+      );
+      if (id === 3)
+        polygon(
+          p,
+          "#bafff380",
+          x - d * 0.6,
+          y - 0.09 * h,
+          x + d,
+          y - 0.09 * h,
+          x + d * 0.65,
+          y + h * 0.13,
+          x,
+          y + 0.024 * h,
+          x - d * 0.23,
+          y + 0.15 * h,
+        );
+      if (id === 4 && i % 5 === 1) {
+        const a = x + d * 0.45,
+          b = y + 0.15 * h;
+        polygon(
+          p,
+          "#ff8435b5",
+          x,
+          y - h * 0.05,
+          a + 2,
+          b,
+          x + 5,
+          h,
+          a,
+          b,
+          x - 2,
+          y - h * 0.05,
+        );
+        haze(p, a, b, 0.14 * h, "#ff581c54");
+      }
+    }
+  p.restore();
+}
+
 export function scene(canvas: HTMLCanvasElement) {
   const p = canvas.getContext("2d", { alpha: false })!;
   let layers: HTMLCanvasElement[] = [];
   let width = 0,
     height = 0,
     dpr = 0,
-    dual = false;
+    dual = false,
+    skyline = -1;
   function rebuild(w: number, h: number, r: number, pair: boolean) {
     width = w;
     height = h;
@@ -440,12 +664,20 @@ export function scene(canvas: HTMLCanvasElement) {
     canvas.height = Math.round(h * r);
     p.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
     const horizon = h * (pair ? 0.485 : 0.743);
-    layers = [
-      sky,
-      (g: Pen, a: number, b: number) => ridge(g, a, b, false),
-      (g: Pen, a: number, b: number) => ridge(g, a, b, true),
-      relays,
-    ].map((draw) => {
+    const strips: ((g: Pen, a: number, b: number) => void)[] =
+      skyline < 0
+        ? [
+            sky,
+            (g, a, b) => ridge(g, a, b, false),
+            (g, a, b) => ridge(g, a, b, true),
+            relays,
+          ]
+        : [
+            (g, a, b) => courseSky(g, a, b, skyline),
+            (g, a, b) => courseRidge(g, a, b, skyline, false),
+            (g, a, b) => courseRidge(g, a, b, skyline, true),
+          ];
+    layers = strips.map((draw) => {
       const tile = document.createElement("canvas");
       tile.width = canvas.width;
       tile.height = Math.ceil((horizon + 5) * r);
@@ -467,10 +699,19 @@ export function scene(canvas: HTMLCanvasElement) {
       1,
       Math.min(2, window.devicePixelRatio, Math.sqrt(1120000 / (w * h))),
     );
-    if (w !== width || h !== height || dpr !== r || dual !== !!pair)
-      rebuild(w, h, r, !!pair);
-    const [a, b] = pair ?? [session.subject, undefined];
     const course = match?.course ?? training;
+    const skyIndex = heldOut.indexOf(course);
+    if (
+      w !== width ||
+      h !== height ||
+      dpr !== r ||
+      dual !== !!pair ||
+      skyIndex !== skyline
+    ) {
+      skyline = skyIndex;
+      rebuild(w, h, r, !!pair);
+    }
+    const [a, b] = pair ?? [session.subject, undefined];
     const center = b ? (a.x + b.x) / 2 : a.x;
     // Leave room for the raised tail and forebody during a tumble.
     const headroom = (agent: Walker) =>
@@ -492,7 +733,7 @@ export function scene(canvas: HTMLCanvasElement) {
     const horizon = h * (b ? 0.485 : 0.743);
     const base = p.createLinearGradient(0, horizon, 0, h);
     base.addColorStop(0, "#0b1b2e");
-    base.addColorStop(0.72, "#45677b");
+    base.addColorStop(0.72, horizons[skyline]?.[5] ?? "#45677b");
     base.addColorStop(1, "#5a889a");
     p.fillStyle = base;
     p.fillRect(0, 0, w, h);

@@ -11,7 +11,7 @@ Based on `60162e9fecd9b9ac8e63150bae98dc5a6d4f120d`. Integrate the route files t
 ## Contract notes for integration
 
 - Digits compares each switch to the previous state of the same ink. The score chart retains the all-on reference. The optional four-row comparison varies only IDs 32 and 47. Other masks stay fixed. A partial-mark warning uses fewer than ten nonzero pixels and never changes inference. Ranking uses unrounded scores, with the lowest index winning an exact tie.
-- Atlas receives one independent snapshot. Follow uses the existing strongest positive contributions, so after muting it traces surviving signals. The camera tour is separate. Math pauses motion. Editing in Atlas restores that view’s switches. The opening portrait APIs are unchanged.
+- The trained Atlas shares the current drawing and switch states with Digits. Follow uses the existing strongest positive contributions, so after muting it traces surviving signals. The camera tour is separate. Math pauses motion. Applying new ink in the trained Atlas restores the shared switches. The opening portrait APIs are unchanged.
 - Academy plots the same 256 XOR validation examples used for accuracy. The boundary samples an 80×80 grid. Checkpoint spacing represents ordered trials, with actual training passes labeled. Reset puzzle clears the attempt. Reset progress still requires confirmation.
 
 ## Verification

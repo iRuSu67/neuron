@@ -111,7 +111,8 @@ try {
     await p.keyboard.press("r");
     await button("Inspect highlighted neuron").waitFor();
     await link("Digits").click();
-    await score(".score b", "3");
+    await score(".score b", "7");
+    assert.match(await p.locator(".dg-note").innerText(), /0 of 48 off/);
     await button("Play animation").waitFor();
     await fits();
     await finish();

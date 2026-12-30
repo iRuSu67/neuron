@@ -9,7 +9,7 @@ import {
   RotateCcw,
   StepForward,
 } from "lucide-react";
-import { W, H, tracks, type Track } from "./driving";
+import { W, H, tracks, rays, type Track } from "./driving";
 import { trackArt, paint } from "./playground/asphalt";
 import {
   choices,
@@ -261,7 +261,7 @@ export function Circuit({ active }: { active: boolean }) {
   if (active && !garages.has(track)) garages.set(track, garage(track));
   const g = garages.get(track);
   const [playing, play] = useState(false),
-    [speed, pace] = useState(1),
+    [playbackRate, pace] = useState(0.5),
     [ghost, show] = useState(true),
     [chase, follow] = useState(false);
   const [, redraw] = useState(0);
@@ -315,7 +315,7 @@ export function Circuit({ active }: { active: boolean }) {
           refresh();
         }
       } else {
-        credit += dt * 0.06 * speed;
+        credit += dt * 0.06 * playbackRate;
         if (credit >= 1) {
           while (credit >= 1 && !g.race.done) {
             tick(g);
@@ -328,7 +328,7 @@ export function Circuit({ active }: { active: boolean }) {
     };
     id = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(id);
-  }, [active, g, playing, speed, auto]);
+  }, [active, g, playing, playbackRate, auto]);
   if (!active || !g) return null;
   const r = g.race,
     driver = r.leader,
@@ -387,7 +387,6 @@ export function Circuit({ active }: { active: boolean }) {
     scrub(null);
     show(true);
     follow(false);
-    pace(1);
     refresh();
     seeRoad();
   }
@@ -448,82 +447,195 @@ export function Circuit({ active }: { active: boolean }) {
         ))}
       </div>
       <div className="pgGrid">
-        <div className="pgBoard" ref={board}>
-          <div className="pgBar">
-            <strong>
-              <HeatTitle g={g} />
-            </strong>
-            <span>
-              {r.done && finished ? "Gen " + r.generation + " · " : ""}
-              {setup}
-              {!r.done &&
-                !idle &&
-                " · " + (playing ? seconds(r.tick) : "Paused")}
-            </span>
-          </div>
-          <div className="pgRoad">
-            <TrackView
-              g={g}
-              ghost={ghost && !!first}
-              chase={chase}
-              inspection={inspection}
-            />
-            <div className="pgHUD">
-              {idle ? (
-                <span>24 cars share the start · Watch the ring</span>
-              ) : inspection !== null ? (
-                <>
-                  <span>Path review · {seconds(inspection)}</span>
-                  <span>Best {number(driver.id)}</span>
-                </>
-              ) : r.done ? (
-                <>
-                  <span>
-                    Best {number(driver.id)} · {seconds(driver.stopped)}
-                  </span>
-                  <span>
-                    {finished ? finished + " finished" : out + " out"}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>Front {number(car.id)}</span>
-                  <span>
-                    {count} driving · {out} out
-                    {finished ? " · " + finished + " home" : ""}
-                  </span>
-                </>
-              )}
+        <div className="pgCourseView">
+          <div className="pgBoard" ref={board}>
+            <div className="pgBar">
+              <div className="pgHeatName">
+                <strong>
+                  <HeatTitle g={g} />
+                </strong>
+                <span>
+                  {r.done && finished ? "Gen " + r.generation + " · " : ""}
+                  {setup}
+                  {!r.done &&
+                    !idle &&
+                    " · " + (playing ? seconds(r.tick) : "Paused")}
+                </span>
+              </div>{" "}
+              <button
+                className="pgCamera"
+                aria-pressed={chase}
+                onClick={() => {
+                  follow(!chase);
+                  seeRoad();
+                }}
+              >
+                <Camera />
+                {chase ? "Full track" : "Follow leader"}
+              </button>
             </div>
-          </div>
-          <div className="pgStripe">
-            <i style={{ width: pct(driver.fitness) }} />
-            {first && ghost && <b style={{ left: pct(first.fitness) }} />}
-          </div>
-          {inspection !== null && (
-            <div className="pgReview">
-              <label>
-                {first && ghost ? "Compare paths" : "Best path"} ·{" "}
-                {seconds(inspection)}
-                <input
-                  ref={slider}
-                  aria-valuetext={seconds(inspection)}
-                  aria-label="Time along best path"
-                  type="range"
-                  min={0}
-                  max={Math.ceil(terminal / 3)}
-                  value={Math.ceil(inspection / 3)}
-                  onChange={(e) => scrub(+e.target.value * 3)}
-                />
-              </label>
-              <button onClick={() => scrub(null)}>Exit review</button>
-              <p>
-                The ring follows this heat.{" "}
-                {first && ghost && "The dot follows Gen 1."} Samples every 0.05
-                s. A marker stays where the car stopped.
-              </p>
+            <div className="pgRoad">
+              <TrackView
+                g={g}
+                ghost={ghost && !!first}
+                chase={chase}
+                inspection={inspection}
+              />
+              <div className="pgHUD">
+                {idle ? (
+                  <span>24 cars share the start · Watch the ring</span>
+                ) : inspection !== null ? (
+                  <>
+                    <span>Path review · {seconds(inspection)}</span>
+                    <span>Best {number(driver.id)}</span>
+                  </>
+                ) : r.done ? (
+                  <>
+                    <span>
+                      Best {number(driver.id)} · {seconds(driver.stopped)}
+                    </span>
+                    <span>
+                      {finished ? finished + " finished" : out + " out"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>Front {number(car.id)}</span>
+                    <span>
+                      {count} driving · {out} out
+                      {finished ? " · " + finished + " home" : ""}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
-          )}
+            <div className="pgStripe">
+              <i style={{ width: pct(driver.fitness) }} />
+              {first && ghost && <b style={{ left: pct(first.fitness) }} />}
+            </div>
+            {inspection !== null && (
+              <div className="pgReview">
+                <label>
+                  {first && ghost ? "Compare paths" : "Best path"} ·{" "}
+                  {seconds(inspection)}
+                  <input
+                    ref={slider}
+                    aria-valuetext={seconds(inspection)}
+                    aria-label="Time along best path"
+                    type="range"
+                    min={0}
+                    max={Math.ceil(terminal / 3)}
+                    value={Math.ceil(inspection / 3)}
+                    onChange={(e) => scrub(+e.target.value * 3)}
+                  />
+                </label>
+                <button onClick={() => scrub(null)}>Exit review</button>
+                <p>
+                  The ring follows this heat.{" "}
+                  {first && ghost && "The dot follows Gen 1."} Samples every
+                  0.05 s. A marker stays where the car stopped.
+                </p>
+              </div>
+            )}
+          </div>
+          <details
+            className="pgTelemetry"
+            onToggle={(e) => {
+              if (
+                e.currentTarget.open &&
+                matchMedia("(max-width:980px)").matches
+              )
+                board.current?.scrollIntoView({ block: "start" });
+            }}
+          >
+            <summary>
+              {idle
+                ? "How sensors work"
+                : "Inside " + number(car.id) + " · Sensors"}
+            </summary>
+            {!!r.tick && (
+              <>
+                <div className="pgSensors">
+                  {car.sensors.map((s, i) => (
+                    <div key={i}>
+                      <div>
+                        <i style={{ height: pct(s) }} />
+                      </div>
+                      {rays[i] === 0
+                        ? "Ahead"
+                        : Math.round((Math.abs(rays[i]) * 180) / Math.PI) +
+                          "° " +
+                          (rays[i] < 0 ? "L" : "R")}
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  Last steering command ·{" "}
+                  {Math.abs(car.steer) < 0.01
+                    ? "straight"
+                    : pct(Math.abs(car.steer)) +
+                      (car.steer < 0 ? " left" : " right")}
+                  .{" "}
+                  {car.parent === null
+                    ? "Random start."
+                    : "From " +
+                      number(car.parent) +
+                      " with " +
+                      car.changes +
+                      " of 42 settings changed."}
+                </p>
+              </>
+            )}
+            <p>
+              Taller bars mean more open road. The five readings guide steering
+              and speed.
+            </p>
+          </details>
+          <div className="pgTools">
+            <div className="pgSpeeds" role="group" aria-label="Heat speed">
+              {[0.5, 1, 4, 16].map((n) => (
+                <button
+                  key={n}
+                  aria-label={"Race speed " + n}
+                  aria-pressed={playbackRate === n}
+                  onClick={() => pace(n)}
+                >
+                  {n}×
+                </button>
+              ))}
+            </div>
+            <button
+              aria-label="Reset track"
+              title={"Reset " + track.name + " only"}
+              onClick={reset}
+            >
+              <RotateCcw />
+              Reset {track.name}
+            </button>
+            {first && (
+              <button
+                aria-pressed={ghost}
+                onClick={() => {
+                  show(!ghost);
+                  seeRoad();
+                }}
+              >
+                <Eye />
+                Gen 1 trail
+              </button>
+            )}
+            {ready && inspection === null && (
+              <button
+                onClick={() => {
+                  scrub(0);
+                  show(true);
+                  board.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                Review best path
+              </button>
+            )}
+          </div>
         </div>
         <div className="pgRight">
           <div className="pgCoach">
@@ -543,7 +655,7 @@ export function Circuit({ active }: { active: boolean }) {
               </div>
               <p>
                 {idle
-                  ? "24 random drivers, one heat. Start to watch or finish instantly."
+                  ? "Watch 24 drivers race, or skip straight to the result."
                   : !r.done
                     ? "× marks exits. Best keeps the furthest distance, even after a crash."
                     : (finished
@@ -622,10 +734,7 @@ export function Circuit({ active }: { active: boolean }) {
                     </button>
                   ))}
                 </div>
-                <p role="status">
-                  {choices[g.choice].info} Both buttons run this setup. Next
-                  result skips the animation.
-                </p>
+                <p role="status">{choices[g.choice].info}</p>
               </div>
             )}
             {last && (
@@ -638,9 +747,8 @@ export function Circuit({ active }: { active: boolean }) {
                     {number(driver.parent)}.{" "}
                   </>
                 )}
-                The best two return unchanged. The other 22 copy one of the top
-                four
-                {g.choice ? " with possible changes." : " exactly."}
+                {driver.parent === null &&
+                  "The top two return. The other 22 inherit from the best four."}
               </p>
             )}
             {last && (
@@ -697,47 +805,12 @@ export function Circuit({ active }: { active: boolean }) {
               </div>
             )}
             <details>
-              <summary>
-                {idle
-                  ? "How the cars drive"
-                  : "Inside " +
-                    number(car.id) +
-                    " · " +
-                    (car.reason || "Front car")}
-              </summary>
+              <summary>How the cars drive</summary>
               <p>
-                Five rays measure road ahead. A neural network turns them into
-                steering and speed. Its 42 settings stay fixed during a heat.
+                Five sensors look ahead, left and right. Taller bars mean more
+                open road. The network turns these readings into steering and
+                speed. Its 42 settings stay fixed during a heat.
               </p>
-              {!!r.tick && (
-                <>
-                  <div className="pgSensors">
-                    {car.sensors.map((s, i) => (
-                      <div key={i}>
-                        <div>
-                          <i style={{ height: pct(s) }} />
-                        </div>
-                        {["Left", "L ↖", "Ahead", "R ↗", "Right"][i]}
-                      </div>
-                    ))}
-                  </div>
-                  <p>
-                    Last steering command ·{" "}
-                    {Math.abs(car.steer) < 0.01
-                      ? "straight"
-                      : pct(Math.abs(car.steer)) +
-                        (car.steer < 0 ? " left" : " right")}
-                    .{" "}
-                    {car.parent === null
-                      ? "Random start."
-                      : "From " +
-                        number(car.parent) +
-                        " with " +
-                        car.changes +
-                        " of 42 settings changed."}
-                  </p>
-                </>
-              )}
               <p>
                 Drive furthest along the road in 21 seconds. A full lap beats
                 any shorter run. Among finishers, fastest wins. Leaving the
@@ -778,61 +851,6 @@ export function Circuit({ active }: { active: boolean }) {
               </details>
             )}
           </div>
-        </div>
-        <div className="pgTools">
-          <div className="pgSpeeds" role="group" aria-label="Heat speed">
-            {[1, 4, 16].map((n) => (
-              <button
-                key={n}
-                aria-label={"Race speed " + n}
-                aria-pressed={speed === n}
-                onClick={() => pace(n)}
-              >
-                {n}×
-              </button>
-            ))}
-          </div>
-          <button
-            aria-pressed={chase}
-            onClick={() => {
-              follow(!chase);
-              seeRoad();
-            }}
-          >
-            <Camera />
-            {chase ? "Full track" : "Follow leader"}
-          </button>
-          <button
-            aria-label="Reset track"
-            title={"Reset " + track.name + " only"}
-            onClick={reset}
-          >
-            <RotateCcw />
-            Reset {track.name}
-          </button>
-          {first && (
-            <button
-              aria-pressed={ghost}
-              onClick={() => {
-                show(!ghost);
-                seeRoad();
-              }}
-            >
-              <Eye />
-              Gen 1 trail
-            </button>
-          )}
-          {ready && inspection === null && (
-            <button
-              onClick={() => {
-                scrub(0);
-                show(true);
-                board.current?.scrollIntoView({ block: "start" });
-              }}
-            >
-              Review best path
-            </button>
-          )}
         </div>
       </div>
     </main>

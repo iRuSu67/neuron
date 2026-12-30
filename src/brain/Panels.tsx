@@ -145,6 +145,7 @@ export function Inspector({
   select,
   close,
   aim,
+  findReason,
   toggle,
   restore,
 }: {
@@ -158,6 +159,7 @@ export function Inspector({
   select: (unit: Unit) => void;
   close: () => void;
   aim: () => void;
+  findReason: (index: number) => void;
   toggle: () => void;
   restore: () => void;
 }) {
@@ -193,7 +195,7 @@ export function Inspector({
     : outgoing
       ? "This square measures ink from 0 (empty) to 1 (full)."
       : muted
-        ? "This neuron now sends zero. Restore it to compare."
+        ? "This switch is off. Restore it to check your result."
         : val === 0
           ? "This neuron is already quiet. Muting it alone won’t affect this guess."
           : layer === 1
@@ -326,7 +328,13 @@ export function Inspector({
       {(changed || signal.disabled.length > 0) && (
         <Difference base={base} signal={signal} changed={changed} />
       )}
-      <Why model={model} net={net} signal={signal} previous={base} />
+      <Why
+        model={model}
+        net={net}
+        signal={signal}
+        previous={base}
+        inspect={findReason}
+      />
       {signal.disabled.length > 0 && (
         <>
           <button className="bp-link" onClick={restore}>

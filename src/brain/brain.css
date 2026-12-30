@@ -1486,3 +1486,43 @@
   border-color: #fff1de;
   background: none;
 }
+.brain-page[data-sheet="true"] .bp-options {
+  border-radius: 7px;
+  gap: 0;
+  border: 1px solid var(--line);
+  background: #0c1c28f7;
+  align-items: center;
+}
+.brain-page[data-sheet="true"] :is(.bp-options > button, .bp-select) {
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+.brain-page[data-sheet="true"] .bp-options > button {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+.brain-page[data-sheet="true"] :is(.bp-options > button, .bp-select):hover {
+  background: #203649;
+}
+.brain-page[data-sheet="true"] .bp-caption {
+  display: none;
+}
+.brain-page[data-sheet="true"] .bp-tools {
+  border-radius: 7px;
+}
+.brain-page[data-sheet="true"] .bp-tools button {
+  border-radius: 5px;
+}
+.brain-page[data-sheet="true"] .bp-tools button[aria-pressed="true"] {
+  border-color: transparent;
+  box-shadow: inset 0 -2px #ffae68;
+  background: none;
+}
+.brain-page[data-sheet="true"] .bp-tag {
+  color: #eff8ff;
+}
+.brain-page[data-sheet="true"] .bp-count {
+  font-family: Manrope, sans-serif;
+  font-weight: 600;
+}

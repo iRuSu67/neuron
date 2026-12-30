@@ -728,3 +728,115 @@
     font-size: 12px;
   }
 }
+.dg .dg-title,
+.dg .visual {
+  scroll-margin-block: 12px;
+}
+.dg .dg-title:focus,
+.dg .visual:focus {
+  outline: none;
+}
+.dg .dg-personal {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  gap: 6px;
+}
+.dg .dg-personal .dg-trial {
+  order: -2;
+}
+.dg .dg-personal .dg-reason {
+  order: -1;
+  min-height: 0;
+  margin: 0 0 6px;
+}
+.dg .dg-personal .dg-pair {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--edge);
+}
+.dg .dg-personal .dg-pair:after {
+  display: none;
+}
+.dg .dg-both {
+  background: var(--tile);
+  font-size: 14px;
+}
+.dg button.dg-find {
+  gap: 6px;
+  color: var(--positive);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.dg .dg-rank div div {
+  position: relative;
+}
+.dg .dg-rank em {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 2px solid var(--ink);
+  transform: translateX(-1px);
+}
+.dg .display {
+  background:
+    radial-gradient(#293b47a3 0.8px, transparent 1px) 50% 50% / 18px 18px,
+    #091923;
+}
+.dg .labels div b {
+  color: #bfddef;
+}
+.dg .labels div:first-child b {
+  color: #ffdbab;
+}
+.dg .labels div:last-child b {
+  color: #ffab67;
+}
+.dg .inspector select {
+  display: block;
+  max-width: 100%;
+  font: 600 15px Space;
+  min-height: 35px;
+  color: var(--ink);
+  background: var(--panel);
+  border: none;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 0;
+}
+.dg .dg-caption {
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.dg .dg-caption > span {
+  flex: 1 0 100%;
+}
+.dg .dg-caption .text {
+  color: var(--positive);
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 375px) {
+  .dg .inspector .switch svg {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .dg .dg-personal {
+    gap: 4px;
+  }
+  .dg .dg-personal .dg-reason {
+    margin-bottom: 0;
+  }
+  .dg .dg-personal .dg-pair {
+    padding-top: 8px;
+  }
+  .dg .inspector select {
+    font-size: 14px;
+  }
+}

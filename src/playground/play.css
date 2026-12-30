@@ -787,3 +787,150 @@
   background: none;
   border-color: transparent;
 }
+.pgRace .pgCourseView {
+  min-width: 0;
+  display: contents;
+}
+@media (min-width: 981px) {
+  .pgRace .pgCourseView {
+    display: block;
+    grid-row: 1/3;
+    position: sticky;
+    top: 12px;
+    align-self: start;
+  }
+  .pgRace .pgTools {
+    gap: 5px;
+  }
+  .pgRace .pgTools button {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 981px) and (max-height: 635px) {
+  .pgRace .pgCourseView {
+    position: static;
+  }
+}
+.pgTeach .pgHistory {
+  position: relative;
+  cursor: ew-resize;
+}
+.pgTeach .pgHistory:focus-within {
+  outline: 2px solid var(--positive);
+  outline-offset: 3px;
+}
+.pgTeach .pgHistory input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.pgTeach .pgPlotReadout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  font-size: 14px;
+}
+.pgTeach .pgPlotReadout button {
+  border: 0;
+  background: none;
+  color: var(--positive);
+  padding: 0;
+  font-size: 14px;
+}
+.pgTeach .pgCopyInfo {
+  font-size: 14px;
+  color: var(--ink);
+  border-left: 2px solid var(--action);
+  padding-left: 10px;
+}
+.pgTeach #stop-options .pgSwitch {
+  background: transparent;
+  gap: 8px;
+  padding: 0;
+}
+.pgTeach #stop-options .pgSwitch button {
+  border: 1px solid var(--positive);
+  background: var(--panel);
+  color: var(--positive);
+  min-height: 50px;
+}
+.pgTeach #stop-options .pgSwitch button:is(:hover, [aria-pressed="true"]) {
+  color: var(--panel);
+  background: var(--positive);
+}
+.pgRace .pgBar {
+  padding: 5px 9px 5px 14px;
+}
+.pgRace .pgHeatName {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.pgRace .pgHeatName span {
+  text-align: left;
+}
+.pgRace .pgBar button.pgCamera {
+  flex: none;
+  border: 1px solid #445367;
+  background: #152639;
+  color: #fff;
+  min-height: 44px;
+  font: 650 13px Manrope;
+  padding: 4px 9px;
+}
+.pgRace .pgBar button.pgCamera:is(:hover, [aria-pressed="true"]) {
+  background: #284958;
+  border-color: #67e0e2;
+}
+.pgRace .pgCamera svg {
+  width: 16px;
+  height: 16px;
+}
+.pgRace .pgTelemetry {
+  margin: 0;
+  border-top: 0;
+}
+.pgRace .pgTelemetry p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 5px 0;
+}
+.pgRace .pgTelemetry summary {
+  font-size: 13px;
+  padding: 12px 0;
+}
+@media (max-width: 980px) {
+  .pgRace .pgHeatName {
+    display: grid;
+    gap: 1px;
+  }
+  .pgRace .pgTelemetry {
+    order: 0;
+  }
+  .pgRace .pgCoach {
+    padding-top: 2px;
+  }
+}
+@media (max-width: 450px) {
+  .pgRace .pgHeatName strong {
+    font-size: 15px;
+  }
+  .pgRace .pgBar button.pgCamera {
+    min-width: 120px;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 980px) and (max-height: 720px) {
+  .pgRace .pgTelemetry:not([open]) {
+    order: 2;
+  }
+}

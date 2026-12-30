@@ -200,7 +200,7 @@ function Field({
   function nearest(e: React.PointerEvent<HTMLCanvasElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     let near: number | null = null,
-      best = e.pointerType === "touch" ? 22 : 13;
+      best = e.pointerType === "touch" ? 26 : 18;
     for (const p of projected.current) {
       const dist = Math.hypot(
         (p.x * r.width) / 1000 - e.clientX + r.left,
@@ -371,6 +371,11 @@ function Field({
                   " · " +
                   pct(Math.max(prob, 1 - prob))}
             </span>
+            {unit && (
+              <small>
+                This is the signal this neuron sends for this point.
+              </small>
+            )}
             {pinned !== null && (
               <button
                 aria-label="Close point"
@@ -416,7 +421,9 @@ function Field({
               unitName(unit) + " · activation"
             ) : (
               <>
-                <span className="longHint">Height · </span>Scaled logit
+                <span title="Height shows the model’s scaled score before it is turned into a probability.">
+                  Model score
+                </span>
               </>
             )}
           </b>

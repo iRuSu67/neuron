@@ -314,7 +314,8 @@ export function createViewer(
       camera.position.set(0, 0, 0);
       for (let j = -4; j <= 4; j++) camera.position.add(at(x + 0.045 * j));
       camera.position.multiplyScalar(1 / 9).addScaledVector(up, 0.67);
-      camera.position.z += 2.58;
+      // Include the source and destination around the pulse, even near the input tiles.
+      camera.position.z += 6.9;
       camera.position.x += Math.sin(t * 5) * 0.75;
       const back = smooth((t - 0.9) / 0.1);
       camera.position.lerp(home, back);

@@ -53,8 +53,33 @@ function Mark({ team }: { team: number }) {
 }
 
 function Chart({ labs }: { labs: Pair<Population> }) {
+  const [pick, select] = useState<number | null>(null);
   const rows = labs[0].history;
   if (!rows.length) return null;
+  const at =
+    pick === null
+      ? rows.length - 1
+      : Math.min(rows.length - 1, Math.max(0, pick - rows[0].generation));
+  const readout =
+    "Gen " +
+    rows[at].generation +
+    " · " +
+    indices
+      .map((i) => teams[i] + " " + metres(labs[i].history[at].best))
+      .join(" · ");
+  const point = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType !== "mouse" && !e.buttons && e.type !== "pointerdown")
+      return;
+    const matrix = e.currentTarget.getScreenCTM();
+    if (!matrix) return;
+    const { x } = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+      matrix.inverse(),
+    );
+    const index = Math.round(
+      Math.min(1, Math.max(0, (x - 34) / 273)) * (rows.length - 1),
+    );
+    select(rows[index].generation);
+  };
   const high = Math.max(
     100,
     ...labs.map((p) => Math.ceil(p.history.at(-1)!.best / 200) * 200),
@@ -62,77 +87,140 @@ function Chart({ labs }: { labs: Pair<Population> }) {
   const x = (i: number) => 34 + (273 * i) / Math.max(1, rows.length - 1);
   const y = (cm: number) => 108 - (98 * cm) / high;
   return (
-    <svg
-      className="ar-chart"
-      viewBox="0 0 316 135"
-      role="img"
-      aria-label={
-        "Best training scores from generation " +
-        rows[0].generation +
-        " to " +
-        rows.at(-1)!.generation
-      }
-    >
-      {[0, 0.5, 1].map((t) => (
-        <g key={t}>
-          <path
-            d={"M34 " + y(t * high) + "h273"}
-            stroke="var(--edge)"
-            strokeDasharray={t ? "3 4" : ""}
-          />
-          <text x={0} y={y(t * high) + 4}>
-            {(high * t) / 100}m
-          </text>
-        </g>
-      ))}
-      {indices.map((j) => {
-        const path = labs[j].history
-          .map((r, i) => (i ? "L" : "M") + x(i) + " " + y(r.best))
-          .join("");
-        return (
-          <g key={j}>
-            <defs>
-              <linearGradient id={"ar-fill-" + j} x1="0" x2="0" y1="0" y2="1">
-                <stop stopColor={paints[j]} stopOpacity=".15" />
-                <stop offset="1" stopColor={paints[j]} stopOpacity=".01" />
-              </linearGradient>
-            </defs>
-            <path d={path + "V108H34Z"} fill={"url(#ar-fill-" + j + ")"} />
+    <>
+      <div className="ar-label ar-scoreline">
+        {pick === null ? (
+          <>
+            <TrendingUp />
+            Best score by generation
+          </>
+        ) : (
+          <span>{readout}</span>
+        )}
+      </div>
+      <svg
+        className="ar-chart"
+        viewBox="0 0 316 135"
+        role="slider"
+        aria-label="Compare scores by generation"
+        aria-valuemin={rows[0].generation}
+        aria-valuemax={rows.at(-1)!.generation}
+        aria-valuenow={rows[at].generation}
+        aria-valuetext={readout}
+        tabIndex={0}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          point(e);
+        }}
+        onPointerMove={point}
+        onPointerLeave={(e) => {
+          if (
+            e.pointerType === "mouse" &&
+            document.activeElement !== e.currentTarget
+          )
+            select(null);
+        }}
+        onFocus={() => select((current) => current ?? rows.at(-1)!.generation)}
+        onBlur={() => select(null)}
+        onKeyDown={(e) => {
+          const targets: Record<string, number> = {
+            ArrowLeft: at - 1,
+            ArrowDown: at - 1,
+            ArrowRight: at + 1,
+            ArrowUp: at + 1,
+            Home: 0,
+            End: rows.length - 1,
+          };
+          if (e.key === "Escape") select(null);
+          if (e.key in targets) {
+            e.preventDefault();
+            select(
+              rows[Math.min(rows.length - 1, Math.max(0, targets[e.key]))]
+                .generation,
+            );
+          }
+        }}
+      >
+        {[0, 0.5, 1].map((t) => (
+          <g key={t}>
             <path
-              d={path}
-              fill="none"
-              stroke={paints[j]}
-              strokeWidth="2"
-              strokeDasharray={j ? "5 3" : ""}
-              strokeLinejoin="round"
+              d={"M34 " + y(t * high) + "h273"}
+              stroke="var(--edge)"
+              strokeDasharray={t ? "3 4" : ""}
             />
-            {labs[j].history.map((r, i) => (
-              <circle
-                key={i}
-                cx={x(i)}
-                cy={y(r.best)}
-                r={i === rows.length - 1 ? 3.6 : rows.length <= 14 ? 2 : 0}
-                fill={paints[j]}
-              >
-                <title>
-                  {teams[j] + " · Gen " + r.generation + " · " + metres(r.best)}
-                </title>
-              </circle>
-            ))}
-          </g>
-        );
-      })}
-      {rows.map(
-        (r, i) =>
-          (i === rows.length - 1 ||
-            (i % Math.ceil(rows.length / 8) === 0 &&
-              ((rows.length - 1 - i) * 273) / (rows.length - 1) > 25)) && (
-            <text key={r.generation} x={x(i)} y="130" textAnchor="middle">
-              {r.generation}
+            <text x={0} y={y(t * high) + 4}>
+              {(high * t) / 100}m
             </text>
-          ),
-      )}
-    </svg>
+          </g>
+        ))}
+        {pick !== null && (
+          <path
+            d={"M" + x(at) + " 6V112"}
+            stroke="var(--soft)"
+            strokeDasharray="3 3"
+          />
+        )}
+        {indices.map((j) => {
+          const path = labs[j].history
+            .map((r, i) => (i ? "L" : "M") + x(i) + " " + y(r.best))
+            .join("");
+          return (
+            <g key={j}>
+              <defs>
+                <linearGradient id={"ar-fill-" + j} x1="0" x2="0" y1="0" y2="1">
+                  <stop stopColor={paints[j]} stopOpacity=".15" />
+                  <stop offset="1" stopColor={paints[j]} stopOpacity=".01" />
+                </linearGradient>
+              </defs>
+              <path d={path + "V108H34Z"} fill={"url(#ar-fill-" + j + ")"} />
+              <path
+                d={path}
+                fill="none"
+                stroke={paints[j]}
+                strokeWidth="2"
+                strokeDasharray={j ? "5 3" : ""}
+                strokeLinejoin="round"
+              />
+              {labs[j].history.map((r, i) => (
+                <circle
+                  key={i}
+                  cx={x(i)}
+                  cy={y(r.best)}
+                  r={
+                    pick !== null && i === at
+                      ? 4.8
+                      : i === rows.length - 1
+                        ? 3.6
+                        : rows.length <= 14
+                          ? 2
+                          : 0
+                  }
+                  fill={paints[j]}
+                >
+                  <title>
+                    {teams[j] +
+                      " · Gen " +
+                      r.generation +
+                      " · " +
+                      metres(r.best)}
+                  </title>
+                </circle>
+              ))}
+            </g>
+          );
+        })}
+        {rows.map(
+          (r, i) =>
+            (i === rows.length - 1 ||
+              (i % Math.ceil(rows.length / 8) === 0 &&
+                ((rows.length - 1 - i) * 273) / (rows.length - 1) > 25)) && (
+              <text key={r.generation} x={x(i)} y="130" textAnchor="middle">
+                {r.generation}
+              </text>
+            ),
+        )}
+      </svg>
+    </>
   );
 }
 
@@ -151,13 +239,7 @@ function Evolution({ s, act, canvas }: Controls) {
       </div>
       <div className="ar-chartbox">
         {s.completed ? (
-          <>
-            <div className="ar-label">
-              <TrendingUp />
-              Best score by generation
-            </div>
-            <Chart labs={s.labs} />
-          </>
+          <Chart labs={s.labs} />
         ) : (
           <div className="ar-learn">
             <h2>Who earns distance?</h2>
@@ -175,12 +257,15 @@ function Evolution({ s, act, canvas }: Controls) {
       <div className="ar-teams">
         <p>
           {s.completed
-            ? "Watch team · Gen " + s.completed + " best"
+            ? s.replay
+              ? "Switch replay team · Gen " + s.completed + " best"
+              : "Watch #01 · Team best in Gen " + s.completed
             : "Choose a team to watch"}
         </p>
         {indices.map((i) => (
           <button
             className="ar-lineage"
+            data-team={i}
             key={i}
             aria-pressed={i === s.focus}
             aria-label={"Watch " + teams[i]}
@@ -206,7 +291,7 @@ function Evolution({ s, act, canvas }: Controls) {
           </button>
         ))}
       </div>
-      {s.completed > 0 && (
+      {s.completed > 1 && (
         <div className="ar-replays">
           {s.completed > 1 && (
             <button
@@ -231,16 +316,6 @@ function Evolution({ s, act, canvas }: Controls) {
               <History /> Replay Gen 1
             </button>
           )}
-          <button
-            disabled={!s.completed || s.warming}
-            onClick={() => {
-              act(() => s.playReplay(false));
-              canvas.current?.scrollIntoView({ block: "start" });
-            }}
-          >
-            <Play />
-            Replay champion
-          </button>
         </div>
       )}
     </>
@@ -327,6 +402,19 @@ function Ranking({ match }: { match: Match }) {
               })}
             </tbody>
           </table>
+          {match.results.map((result, i) =>
+            result.contacts.map(
+              (hit, j) =>
+                hit && (
+                  <p className="ar-fall" key={i + "." + j}>
+                    <b>
+                      {match.courses[i].name} · {teams[j]}
+                    </b>{" "}
+                    {hit.reason} at {(hit.tick / HZ).toFixed(2)} s. Zero metres.
+                  </p>
+                ),
+            ),
+          )}
           <p>
             Add the metres, with zero for falls. Equal totals tie. These five
             courses were excluded from training. One result can’t establish a
@@ -527,20 +615,21 @@ function Stage({
           </span>
         </div>
       )}
+      {!s.warming &&
+        (pair ?? [w]).map(
+          (runner, i) =>
+            runner.contact && (
+              <div className="ar-incident" key={i}>
+                <span aria-hidden="true">×</span>
+                {pair
+                  ? (match ? teams[i] : "Gen " + (i ? s.completed : 1)) + " · "
+                  : ""}
+                {runner.contact.reason} at{" "}
+                {(runner.contact.tick / HZ).toFixed(2)} s. Score reset to zero.
+              </div>
+            ),
+        )}
       <Story s={s} act={act} canvas={canvas} />
-      {!match && !replay && !s.warming && s.tick === TICKS && (
-        <div className="ar-breed">
-          <button
-            onClick={() => {
-              act(() => s.playReplay(false));
-              canvas.current?.scrollIntoView({ block: "nearest" });
-            }}
-          >
-            <Play /> Replay winner {number(lab.rankedIds[0])}
-          </button>
-          <span>Next round keeps the top two and changes the other 22.</span>
-        </div>
-      )}
       <div className="ar-controls">
         <button
           className="ar-primary"
@@ -576,6 +665,17 @@ function Stage({
             ? "Skip to result"
             : "Skip next round"}
         </button>
+        {!match && !replay && !s.warming && s.tick === TICKS && (
+          <button
+            className="ar-watch"
+            onClick={() => {
+              act(() => s.playReplay(false));
+              canvas.current?.scrollIntoView({ block: "nearest" });
+            }}
+          >
+            <Play /> Replay winner {number(lab.rankedIds[0])}
+          </button>
+        )}
         <div className="ar-speed" role="group" aria-label="Simulation speed">
           {[1, 4, 12].map((n) => (
             <button
@@ -746,7 +846,7 @@ function Guide({ s, act, canvas }: Controls) {
         <p>
           {match || s.replay?.comparison
             ? "Two feet must step before distance counts. Only supported travel scores, up to 0.9 m per step. Foot slip costs distance. Falling scores zero. Equal scores to the centimetre tie."
-            : "Lit dots show ground contact. Each bar pair shows swing above lift. A fall scores zero, even if the body moved forward."}
+            : "Lit dots show ground contact. Each bar pair shows swing above lift. A knee or body touching the ground or a tilt past 50.4° ends the run. The red cross marks where it happened."}
         </p>
       </div>
       <details>

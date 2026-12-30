@@ -89,6 +89,10 @@ test("every Academy activity evaluates real results and keeps the existing lesso
   assert.equal(trial(0, 1).pass, true);
   assert.equal(trial(1, 0).pass, false);
   assert.equal(trial(1, 4).pass, true);
+  const larger = trial(1, 8);
+  assert.ok(larger.trial.accuracy >= 0.95);
+  assert.equal(larger.pass, false);
+  assert.match(larger.response, /smaller choice/);
   for (const delta of [-2, -0.05, 0, 0.05, 1]) {
     const result = trial(2, delta);
     assert.equal(result.loss, slope.values[Math.round((delta + 2) * 20)]);

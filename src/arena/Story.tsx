@@ -180,7 +180,7 @@ export function Next({ s, act, canvas }: Controls) {
     });
   const switchMode = () => {
     act(() => s.switchTo(mode));
-    canvas.current?.scrollIntoView({ block: "nearest" });
+    canvas.current?.closest("main")?.scrollIntoView({ block: "start" });
   };
   if (match)
     return match.done ? (
@@ -210,7 +210,7 @@ export function Next({ s, act, canvas }: Controls) {
       <button
         onClick={() => {
           act(() => s.switchTo("Race"));
-          canvas.current?.scrollIntoView({ block: "nearest" });
+          canvas.current?.closest("main")?.scrollIntoView({ block: "start" });
         }}
       >
         <Flag />

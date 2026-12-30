@@ -8,7 +8,13 @@ import { cover, explain, mapInk, reason } from "./evidence";
 import { percent } from "./compare";
 import "./why.css";
 
-type Data = { model: Model; net: Network; signal: Signal; previous: Signal };
+type Data = {
+  inspect: (index: number) => void;
+  model: Model;
+  net: Network;
+  signal: Signal;
+  previous: Signal;
+};
 const label = (i: number) =>
   "Row " + (Math.floor(i / 12) + 1) + ", column " + ((i % 12) + 1);
 
@@ -57,7 +63,14 @@ export function Why({
               >
                 <X size={19} />
               </button>
-              <Evidence {...data} id={id} />
+              <Evidence
+                {...data}
+                id={id}
+                inspect={(index) => {
+                  ref.current?.close();
+                  data.inspect(index);
+                }}
+              />
             </article>
           </dialog>,
           document.fullscreenElement ?? document.body,
@@ -66,7 +79,14 @@ export function Why({
   );
 }
 
-function Evidence({ model, net, signal, previous, id }: Data & { id: string }) {
+function Evidence({
+  model,
+  net,
+  signal,
+  previous,
+  id,
+  inspect,
+}: Data & { id: string }) {
   const e = useMemo(
     () => explain(net, signal, previous),
     [net, signal, previous],
@@ -78,11 +98,21 @@ function Evidence({ model, net, signal, previous, id }: Data & { id: string }) {
   );
   const [at, choose] = useState(best);
   const [hidden, hide] = useState(false);
+  const [loupe, zoom] = useState(false);
+  const gridId = useId();
   const cells = signal.layers[0].flatMap((v, i) => (v > 0 ? [i] : []));
   const intensity = Math.max(...effects.map(Math.abs), 1e-9);
   const move = (i: number) => {
     choose(i);
     hide(false);
+  };
+  const pick = (event: React.PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (12 * (event.clientX - box.left)) / box.width,
+      y = (12 * (event.clientY - box.top)) / box.height;
+    const distance = (i: number) =>
+      Math.hypot((i % 12) + 0.5 - x, Math.floor(i / 12) + 0.5 - y);
+    move(cells.reduce((a, b) => (distance(b) < distance(a) ? b : a)));
   };
   const step = (n: number) =>
     move(cells[(cells.indexOf(at) + n + cells.length) % cells.length]);
@@ -96,6 +126,25 @@ function Evidence({ model, net, signal, previous, id }: Data & { id: string }) {
   const otherScore = percent(trial.layers[3][other]);
   const before = previous.winner !== winner;
   const ties = signal.layers[3][winner] === signal.layers[3][other];
+  const key = ties
+    ? null
+    : before && e.swing.change > 0
+      ? e.swing
+      : e.leader.value > 0
+        ? e.leader
+        : null;
+  const old = signal.layers[3][winner],
+    now = test.layers[3][winner];
+  const delta = Math.abs(old - now) * 100;
+  const change = test.blank
+    ? "No ink remains."
+    : test.winner !== winner
+      ? `The guess changed from ${winner} to ${test.winner}.`
+      : delta > 0
+        ? `${winner} ${now > old ? "gained" : "lost"} ${delta < 0.1 ? "less than 0.1" : delta.toFixed(1)} percentage points.`
+        : effect
+          ? `The balance shifted toward ${effect > 0 ? other : winner}, too little to change the displayed score for ${winner}.`
+          : "This square made no difference to the two scores.";
   const f = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
   const sum = e.terms.reduce((a, c) => a + c.value, 0);
   return (
@@ -105,12 +154,18 @@ function Evidence({ model, net, signal, previous, id }: Data & { id: string }) {
       </h2>
       <p>
         {before ? "Before the switch, " + other + " led. " : ""}
-        {reason(net, signal, previous)}{" "}
-        {!ties && "The AI combines every signal before it picks a digit."}
+        {reason(net, signal, previous)}
       </p>
+      {key && (
+        <button className="why-locate" onClick={() => inspect(key.i)}>
+          Show neuron {String(key.i + 1).padStart(2, "0")} in layer 2{" "}
+          <ChevronRight />
+        </button>
+      )}
       <h3>Which ink mattered?</h3>
       <p>
-        Cover one square and see what the AI reads. Your drawing stays intact.
+        Tap or slide to pick a square. Cover it to test the guess. Your drawing
+        stays intact.
       </p>
       <div className="why-experiment">
         <div className="why-map">
@@ -118,47 +173,79 @@ function Evidence({ model, net, signal, previous, id }: Data & { id: string }) {
             viewBox="0 0 120 120"
             aria-label={"Effect of each ink square. Selected " + label(at)}
             role="img"
-            onClick={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              const x = (12 * (event.clientX - box.left)) / box.width,
-                y = (12 * (event.clientY - box.top)) / box.height;
-              const distance = (i: number) =>
-                Math.hypot((i % 12) + 0.5 - x, Math.floor(i / 12) + 0.5 - y);
-              move(cells.reduce((a, b) => (distance(b) < distance(a) ? b : a)));
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              zoom(event.pointerType !== "mouse");
+              pick(event);
             }}
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId))
+                pick(event);
+            }}
+            onLostPointerCapture={() => zoom(false)}
           >
-            {effects.map((v, i) => (
+            <g id={gridId}>
+              {effects.map((v, i) => (
+                <rect
+                  key={i}
+                  width={9.4}
+                  height={9.4}
+                  x={(i % 12) * 10 + 0.3}
+                  y={Math.floor(i / 12) * 10 + 0.3}
+                  fill={
+                    !(hidden && at === i) && signal.layers[0][i]
+                      ? v > 0
+                        ? "var(--positive)"
+                        : v < 0
+                          ? "var(--negative)"
+                          : "var(--soft)"
+                      : "var(--edge)"
+                  }
+                  opacity={
+                    signal.layers[0][i]
+                      ? 0.36 + 0.64 * Math.sqrt(Math.abs(v) / intensity)
+                      : 0.35
+                  }
+                />
+              ))}
               <rect
-                key={i}
-                width={9.4}
-                height={9.4}
-                x={(i % 12) * 10 + 0.3}
-                y={Math.floor(i / 12) * 10 + 0.3}
-                fill={
-                  !(hidden && at === i) && signal.layers[0][i]
-                    ? v > 0
-                      ? "var(--positive)"
-                      : v < 0
-                        ? "var(--negative)"
-                        : "var(--soft)"
-                    : "var(--edge)"
-                }
-                opacity={
-                  signal.layers[0][i]
-                    ? 0.36 + 0.64 * Math.sqrt(Math.abs(v) / intensity)
-                    : 0.35
-                }
+                x={(at % 12) * 10 - 0.5}
+                y={Math.floor(at / 12) * 10 - 0.5}
+                width={11}
+                height={11}
+                stroke="var(--ink)"
+                fill="none"
+                strokeWidth={1.7}
               />
-            ))}
-            <rect
-              x={(at % 12) * 10 - 0.5}
-              y={Math.floor(at / 12) * 10 - 0.5}
-              width={11}
-              height={11}
-              stroke="var(--ink)"
-              fill="none"
-              strokeWidth={1.7}
-            />
+            </g>
+            {loupe && (
+              <svg
+                aria-hidden="true"
+                x={at % 12 < 6 ? 65 : -3}
+                y={at < 72 ? 65 : -3}
+                width={58}
+                height={58}
+                viewBox="0 0 26 26"
+                className="why-loupe"
+              >
+                <rect width={26} height={26} fill="var(--panel)" />
+                <use
+                  href={"#" + gridId}
+                  x={8 - (at % 12) * 10}
+                  y={8 - Math.floor(at / 12) * 10}
+                />
+                <rect
+                  x=".3"
+                  y=".3"
+                  width={25.4}
+                  height={25.4}
+                  fill="none"
+                  stroke="var(--ink)"
+                  strokeWidth=".6"
+                />
+              </svg>
+            )}
           </svg>
           <div className="why-step">
             <button aria-label="Previous ink square" onClick={() => step(-1)}>
@@ -191,19 +278,31 @@ function Evidence({ model, net, signal, previous, id }: Data & { id: string }) {
             {hidden ? "Put ink back" : "Cover square"}
           </button>
           <p>
-            {label(at)}.{" "}
-            {test.blank
-              ? "This is the only ink."
-              : !effect
-                ? "No change between these two digits."
-                : "This square helps " +
-                  (effect > 0 ? winner : other) +
-                  " more than " +
-                  (effect > 0 ? other : winner) +
-                  "."}
+            {hidden ? (
+              change
+            ) : (
+              <>
+                {label(at)}.{" "}
+                {test.blank
+                  ? "This is the only ink."
+                  : !effect
+                    ? "No change between these two digits."
+                    : "This square helps " +
+                      (effect > 0 ? winner : other) +
+                      " more than " +
+                      (effect > 0 ? other : winner) +
+                      "."}
+              </>
+            )}
           </p>
         </div>
       </div>
+      {hidden && (
+        <p className="why-before">
+          Before covering · {winner} scored {percent(old)} · {other} scored{" "}
+          {percent(signal.layers[3][other])}
+        </p>
+      )}
       <p className="why-key">
         <span>Helps {winner}</span>
         <span>Helps {other}</span> Stronger color means a bigger effect.

@@ -164,7 +164,8 @@ try {
     await see(".ar-story", "gain of 0.99 m");
     await snap("comparison");
     await hit("Back to training");
-    await hit("Replay champion");
+    assert.equal(await button("Replay champion").count(), 0);
+    await page.getByRole("button", { name: /^Replay winner #/ }).click();
     await hit("Finish replay");
     await see(".ar-readout", "1.38 m");
     await hit("Back to training");

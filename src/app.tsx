@@ -2,7 +2,7 @@ import { FieldGuide } from "./discovery/FieldGuide";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BookOpen, LayoutGrid, Moon, Sun } from "lucide-react";
-import { loadModel } from "./model";
+import { examples, loadModel } from "./model";
 import { Digits } from "./discovery/Digits";
 import { Training } from "./Training";
 import { Circuit } from "./Circuit";
@@ -46,6 +46,13 @@ function route() {
     return { id: "explore", title: "Explore" };
   return { id: "intro", title: "How AI reads handwriting" };
 }
+function startDrawing(routeId: string): AtlasInput {
+  return {
+    ink: routeId === "#digits/draw" ? [] : examples[7],
+    disabled: [],
+    origin: "digits",
+  };
+}
 function Lab() {
   const [night, setNight] = useState(() => {
     try {
@@ -67,14 +74,32 @@ function Lab() {
   const view = current.id;
   // Start only the chosen experiment. Keep its state for return visits in this tab.
   const [visited, setVisited] = useState(() => new Set([view]));
-  const [entry, sendToAtlas] = useState<AtlasInput>();
-  const drawing = useRef<AtlasInput | null>(null);
+  // A single experiment follows the visitor between the pad and the trained Atlas.
+  // Intro demonstrations and generated networks keep their own controls.
+  const [trial, save] = useState<AtlasInput | undefined>(() =>
+    view === "digits" ? startDrawing(location.hash) : undefined,
+  );
+  const [intro, sendToAtlas] = useState<AtlasInput>();
   const focusStart = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const change = () => {
       guide.current?.close();
       const next = route();
+      if (next.id !== "brain") sendToAtlas(undefined);
+      if (next.id === "digits") {
+        const fromLesson = current.id === "academy";
+        const draw =
+          location.hash === "#digits/draw" &&
+          (fromLesson || current.id === "intro");
+        save((old) =>
+          !old || (draw && examples.includes(old.ink))
+            ? { ...startDrawing(location.hash), fromLesson }
+            : old.origin === "atlas" || fromLesson
+              ? { ...old, origin: "digits", fromLesson }
+              : old,
+        );
+      }
       setVisited((ids) =>
         ids.has(next.id) ? ids : new Set([...ids, next.id]),
       );
@@ -84,7 +109,7 @@ function Lab() {
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, []);
+  }, [current.id]);
   useEffect(() => {
     document.title = "NEURON · " + current.title;
   }, [current]);
@@ -106,7 +131,7 @@ function Lab() {
       {view === "intro" && (
         <Opening model={model!} sendToAtlas={sendToAtlas} theme={theme} />
       )}
-      {view === "explore" && <Hub model={model!} theme={theme} />}
+      {view === "explore" && <Hub model={model!} theme={theme} trial={trial} />}
       {view !== "intro" && view !== "explore" && (
         <header className="lab-header">
           <div className="nav wrap">
@@ -127,18 +152,6 @@ function Lab() {
                   aria-label={short}
                   title={action}
                   href={"#" + id}
-                  onClick={(e) => {
-                    if (
-                      id === "brain" &&
-                      view === "digits" &&
-                      drawing.current &&
-                      !e.metaKey &&
-                      !e.ctrlKey &&
-                      !e.shiftKey &&
-                      !e.altKey
-                    )
-                      sendToAtlas({ ...drawing.current });
-                  }}
                   aria-current={view === id ? "page" : undefined}
                 >
                   <span>{short}</span>
@@ -168,7 +181,11 @@ function Lab() {
         </header>
       )}
       {place && <FieldGuide key={view} place={place} guide={guide} />}
-      <Brain entry={entry} active={view === "brain"} />
+      <Brain
+        entry={intro ?? (trial?.ink.length ? trial : undefined)}
+        save={save}
+        active={view === "brain"}
+      />
       {visited.has("arena") && <Arena active={view === "arena"} />}
       {view === "academy" && <Academy model={model!} />}
       {visited.has("training") && (
@@ -176,12 +193,11 @@ function Lab() {
           <Training active={training} />
         </div>
       )}
-      {visited.has("digits") && (
+      {visited.has("digits") && trial && (
         <div hidden={view !== "digits"}>
           <Digits
-            snapshot={drawing}
-            startBlank={"draw" in current && current.draw === true}
-            sendToAtlas={sendToAtlas}
+            trial={trial}
+            save={save}
             model={model!}
             active={view === "digits"}
             help={guide}

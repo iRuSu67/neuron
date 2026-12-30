@@ -7,12 +7,14 @@ import {
   TICKS,
   type Course,
   type Walker,
+  type FallContact,
 } from "./physics.ts";
 export type Pair<T> = [T, T];
 export const teams = ["Kestrel", "Vesper"] as const;
 export type Result = {
   scores: Pair<number>;
   falls: Pair<boolean>;
+  contacts: Pair<FallContact | null>;
 };
 export const outcome = ([a, b]: Pair<number>) =>
   a === b ? "Tie" : teams[a > b ? 0 : 1];
@@ -53,7 +55,11 @@ export class Match {
     step(b, this.course);
     if (++this.tick === TICKS) {
       const scores: Pair<number> = [score(a), score(b)];
-      this.results.push({ scores, falls: [a.fallen, b.fallen] });
+      this.results.push({
+        scores,
+        falls: [a.fallen, b.fallen],
+        contacts: [a.contact, b.contact],
+      });
       this.totals[0] += scores[0];
       this.totals[1] += scores[1];
     }

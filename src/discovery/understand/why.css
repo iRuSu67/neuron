@@ -57,8 +57,26 @@
   width: 18px;
 }
 .why-sheet .why-close {
+  position: sticky;
+  top: 6px;
+  z-index: 1;
   float: right;
   margin: -5px -5px 0 0;
+}
+.why-sheet[open] .why-locate {
+  display: flex;
+  gap: 8px;
+  padding-inline: 12px;
+  color: var(--positive);
+  background: var(--selection);
+  border-color: transparent;
+}
+.why-sheet[open] .why-before {
+  font-size: 13px;
+  font-weight: 700;
+}
+.why-sheet[open] {
+  overscroll-behavior: contain;
 }
 .why-experiment {
   display: grid;
@@ -72,7 +90,14 @@
   height: auto;
   overflow: visible;
   cursor: crosshair;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+}
+.why-sheet[open] svg.why-loupe {
+  width: 58px;
+  height: 58px;
+  pointer-events: none;
+  overflow: hidden;
 }
 .why-step,
 .why-score,

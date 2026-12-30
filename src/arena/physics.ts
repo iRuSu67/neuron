@@ -119,6 +119,13 @@ function foot(i: number) {
   };
 }
 
+export type FallContact = {
+  reason: "Knee hit the ground" | "Body touched down" | "Tipped over";
+  x: number;
+  y: number;
+  tick: number;
+};
+
 export function spawn(weights: Float64Array) {
   return {
     weights,
@@ -133,6 +140,7 @@ export function spawn(weights: Float64Array) {
     omega: 0,
     tick: 0,
     fallen: false,
+    contact: null as FallContact | null,
     progress: 0,
     slip: 0,
     steps: 0,
@@ -290,7 +298,6 @@ export function step(w: Walker, c: Course) {
   const hx = HALF * Math.cos(w.angle),
     hy = HALF * Math.sin(w.angle);
   let support = false,
-    kneeStrike = false,
     com = w.x,
     moved = 0;
   for (const f of w.feet) {
@@ -326,17 +333,37 @@ export function step(w: Walker, c: Course) {
       const k = bend(xGap, drop, f.hip < 0);
       const kneeX = x + xGap * 0.5 + drop * k;
       const kneeY = y - drop * 0.5 + xGap * k;
-      if (kneeY < ground(c, kneeX) + 0.065) kneeStrike = true;
+      if (!w.contact && kneeY < ground(c, kneeX) + 0.065)
+        w.contact = {
+          reason: "Knee hit the ground",
+          x: kneeX,
+          y: kneeY,
+          tick: w.tick,
+        };
     }
     support ||= f.locked;
     com += f.x * FOOT_MASS;
     if (f.steps > 0) moved++;
   }
-  w.fallen =
-    kneeStrike ||
-    Math.abs(w.angle) > 0.88 ||
-    w.y - hy < ground(c, w.x - hx) + 0.37 ||
-    w.y + hy < ground(c, w.x + hx) + 0.37;
+  if (!w.contact) {
+    if (Math.abs(w.angle) > 0.88)
+      w.contact = { reason: "Tipped over", x: w.x, y: w.y, tick: w.tick };
+    else if (w.y - hy < ground(c, w.x - hx) + 0.37)
+      w.contact = {
+        reason: "Body touched down",
+        x: w.x - hx,
+        y: w.y - hy - 0.37,
+        tick: w.tick,
+      };
+    else if (w.y + hy < ground(c, w.x + hx) + 0.37)
+      w.contact = {
+        reason: "Body touched down",
+        x: w.x + hx,
+        y: w.y + hy - 0.37,
+        tick: w.tick,
+      };
+  }
+  w.fallen = !!w.contact;
   // No credit for a ballistic finish or drifting backwards after takeoff.
   // Even a locked contact cannot earn unlimited travel by shuffling in place.
   const net = com / (1 + FOOT_MASS * 4);

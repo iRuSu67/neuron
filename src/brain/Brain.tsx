@@ -51,7 +51,7 @@ import { layout, scene } from "./anatomy";
 import { createViewer, type Mode } from "./viewer";
 import { Guide, InputEditor, Inspector, Pixels } from "./Panels";
 import { Why } from "../discovery/understand/Why";
-import { reason } from "../discovery/understand/evidence";
+import { explain } from "../discovery/understand/evidence";
 import "./brain.css";
 
 type Model = Awaited<ReturnType<typeof loadModel>>;
@@ -74,14 +74,19 @@ const steps = [
 export type AtlasInput = {
   ink: Drawing;
   disabled: number[];
-  origin?: "intro" | "digits";
+  origin?: "intro" | "digits" | "atlas";
+  prior?: number[];
+  selected?: number;
+  fromLesson?: boolean;
 };
 export function Brain({
   active,
   entry,
+  save,
 }: {
   active: boolean;
   entry?: AtlasInput;
+  save: (input: AtlasInput) => void;
 }) {
   const [model, setModel] = useState<Model | null>(null);
   const [failed, setFailed] = useState(false);
@@ -110,17 +115,19 @@ export function Brain({
         </p>
       </main>
     ) : null;
-  return <Atlas active={active} model={model} entry={entry} />;
+  return <Atlas active={active} model={model} entry={entry} save={save} />;
 }
 
 function Atlas({
   active,
   model,
   entry,
+  save,
 }: {
   active: boolean;
   model: Model;
   entry?: AtlasInput;
+  save: (input: AtlasInput) => void;
 }) {
   const page = useRef<HTMLElement>(null),
     viewport = useRef<HTMLDivElement>(null),
@@ -167,7 +174,21 @@ function Atlas({
           : model(ink, disabled),
     [model, ink, base, net, large, disabled],
   );
+  function publish(next: AtlasInput) {
+    imported.current = next;
+    save(next);
+  }
   function mute(ids: number[]) {
+    if (!large && !fromIntro) {
+      const id = unit ? maskId(net, unit) : -1;
+      publish({
+        ink,
+        disabled: ids,
+        prior: disabled,
+        origin: fromLab ? "digits" : "atlas",
+        selected: id >= 0 ? id : undefined,
+      });
+    }
     setPrevious(signal);
     setDisabled(ids);
   }
@@ -182,11 +203,11 @@ function Atlas({
   const guided = mode === "Follow" || mode === "Tour";
   const showing = unit ?? preview ?? picked;
   const fromIntro = entry?.origin === "intro" && ink === entry.ink;
-  const fromLab = !fromIntro && entry && ink === entry.ink;
+  const fromLab = entry?.origin === "digits" && ink === entry.ink && !large;
   const source = fromIntro
     ? "From intro"
     : fromLab
-      ? "From Digits"
+      ? "From Digits · synced"
       : examples.includes(ink)
         ? "Sample " + examples.indexOf(ink)
         : "Your drawing";
@@ -226,6 +247,11 @@ function Atlas({
     mark(null);
     select({ layer: n.layer, index: n.index });
   }, []);
+  function findReason(index: number) {
+    const n = { layer: 2, index };
+    inspect(n);
+    viewer.current?.aim(n);
+  }
   function change(next: Mode) {
     if (next === "Follow" && path.length < 2) return;
     close();
@@ -258,7 +284,9 @@ function Atlas({
     change("Orbit");
     viewer.current?.homeView();
   }
-  function configure(big: boolean, input: Drawing) {
+  function configure(big: boolean, input: Drawing, importing = false) {
+    if (!importing && !big && !fromIntro)
+      publish({ ink: input, disabled: [], origin: "atlas" });
     setLarge(big);
     setInk(input);
     setPrevious(null);
@@ -305,14 +333,21 @@ function Atlas({
       focus,
     });
   }, [active, data, paused, panel, mode, low, focus]);
-  // Apply each in-tab handoff only once. Editing this copy leaves the source unchanged.
+  // Only re-focus the camera for external edits. Local edits already have a selection.
   useLayoutEffect(() => {
+    if (!active && large) imported.current = undefined;
+    if (active && !entry && imported.current) {
+      // A cleared pad must not leave a visitor's previous handwriting in Atlas.
+      imported.current = undefined;
+      configure(false, examples[4], true);
+    }
     if (active && entry && entry !== imported.current) {
       imported.current = entry;
-      configure(false, entry.ink);
+      configure(false, entry.ink, true);
+      if (entry.prior) setPrevious(model(entry.ink, entry.prior));
       setDisabled(entry.disabled);
     }
-  }, [entry, active]);
+  }, [entry, active, model, large]);
   useEffect(() => {
     if (!active) return;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -454,6 +489,43 @@ function Atlas({
     seek(follow ? 0.09 + (0.8 * (i + 0.5)) / total : (i + 0.5) / total);
 
   const done = fraction >= 1;
+  const conclusion = () => {
+    const via = path.at(-2);
+    if (!via) return "All active signals contribute to the final scores.";
+    const number = (i: number) => String(i + 1).padStart(2, "0");
+    const route = "You followed neuron " + number(via.index) + " in layer 2. ";
+    if (large) return route + "This model has generated weights.";
+    const { other, swing } = explain(net, signal, last);
+    if (signal.layers[3][winner] === signal.layers[3][other])
+      return route + "The top scores tied.";
+    if (winner !== last.winner && swing.change > 0) {
+      const id = net.sizes[1] + swing.i;
+      const event =
+        disabled.includes(id) && !last.disabled.includes(id)
+          ? "Muting "
+          : last.disabled.includes(id) && !disabled.includes(id)
+            ? "Restoring "
+            : signal.layers[2][swing.i] > last.layers[2][swing.i]
+              ? "A stronger signal from "
+              : "A weaker signal from ";
+      return (
+        route +
+        event +
+        number(swing.i) +
+        " helped " +
+        winner +
+        " beat " +
+        other +
+        "."
+      );
+    }
+    return (
+      route +
+      "Its signal added to " +
+      winner +
+      "’s score alongside other paths."
+    );
+  };
   const narration = !b
     ? ""
     : a.layer === 0
@@ -504,9 +576,9 @@ function Atlas({
             : path.length < 2
               ? "No positive path reaches this guess. Restore a signal or try new ink."
               : disabled.length
-                ? "Follow a signal that’s still on. Restore the others to compare guesses."
+                ? "Trace the remaining signals or tap a crossed-out neuron to restore it."
                 : sheet
-                  ? "The orange line follows one signal from ink to guess. Tap a neuron to switch it off."
+                  ? "Follow the orange line, or tap a neuron to test it."
                   : "Brighter neurons send stronger signals within each layer. Tap one to inspect it."}
         </p>
         <div className="bp-count">
@@ -533,7 +605,16 @@ function Atlas({
                 <button
                   key={String(big)}
                   aria-pressed={large === big}
-                  onClick={() => configure(big, ink)}
+                  onClick={() => {
+                    if (large === big) {
+                      setMenu(false);
+                      return;
+                    }
+                    if (!big && entry) {
+                      imported.current = undefined;
+                      setLarge(false);
+                    } else configure(big, ink);
+                  }}
                 >
                   <div>
                     {big ? "Large network" : "Digit classifier"}
@@ -577,7 +658,8 @@ function Atlas({
               <p>
                 {format(net.sizes.reduce((a, b) => a + b))} units ·{" "}
                 {format(net.matrices.reduce((a, m) => a + m.weights.length, 0))}{" "}
-                connections. Changing networks restores all signals.
+                connections. The large network runs separately from your drawing
+                experiment.
               </p>
               <button
                 className="bp-link"
@@ -757,6 +839,7 @@ function Atlas({
           unit={unit}
           select={inspect}
           close={close}
+          findReason={findReason}
           aim={() => viewer.current?.aim(unit)}
           toggle={() => {
             const id = maskId(net, unit);
@@ -844,7 +927,7 @@ function Atlas({
                 <p>
                   {done
                     ? follow
-                      ? reason(net, signal, last)
+                      ? conclusion()
                       : "You saw the layout. Now trace one signal through the calculation."
                     : follow
                       ? narration
@@ -904,7 +987,13 @@ function Atlas({
               large ? (
                 <button onClick={() => inspect(b)}>Inspect {label(b)}</button>
               ) : (
-                <Why model={model} net={net} signal={signal} previous={last} />
+                <Why
+                  model={model}
+                  net={net}
+                  signal={signal}
+                  previous={last}
+                  inspect={findReason}
+                />
               )
             ) : follow && b ? (
               <button onClick={() => inspect(b)}>
@@ -997,7 +1086,7 @@ function Atlas({
               : "Drag to orbit · Pinch to zoom · Tap a neuron"}
           </div>
           <div className="bp-caption">
-            Network map · Sampled connections · Illustrative motion
+            A selection of connections · Motion illustrates direction
           </div>
         </div>
       )}
@@ -1016,7 +1105,7 @@ function Atlas({
               initial={ink}
               close={() => setPanel(null)}
               apply={(input) => {
-                configure(large, input);
+                if (input !== ink) configure(large, input);
                 setPanel(null);
               }}
             />

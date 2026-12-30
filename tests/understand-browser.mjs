@@ -98,7 +98,8 @@ async function digits() {
   await p.getByRole("switch", { name: "Signal 16" }).tap();
   assert.equal(await guess(p), "7");
   assert.match(await p.locator(".dg-reason").innerText(), /3 to 7/);
-  assert.match(await p.locator(".dg-reason").innerText(), /turning off 16/);
+  assert.doesNotMatch(await p.locator(".dg-reason").innerText(), /Try turning/);
+  await button(p, "Find neuron 16 in layer 2").waitFor();
   await tap("Why 7?");
   const expl = p.getByRole("dialog", { name: "Why 7 instead of 3?" });
   await expl.waitFor();
@@ -129,7 +130,7 @@ async function digits() {
   await tap("Restore pair");
   await tap("See signal path");
   await tap("Previous neuron");
-  await tap("Disable");
+  await tap("Mute");
   await tap("Mute two neurons");
   await tap("Restore pair");
   assert.match(await p.locator(".dg-note").innerText(), /1 of 48 off/);
@@ -191,6 +192,7 @@ async function drawing() {
   assert.equal(await pad.locator("polyline").count(), 2);
   const pixels = await grid(p.locator(".dg-next svg"));
   assert.equal(pixels.length, 144);
+  await tap("Test a pair");
   await tap("Mute two neurons");
   const masked = await guess(p);
   await tap("Restore pair");
@@ -224,7 +226,11 @@ async function drawing() {
   await tap("Restore 2 muted");
   await link(p, "Digits").tap();
   await pad.waitFor();
-  assert.equal(await guess(p), masked);
+  assert.match(await p.locator(".dg-note").innerText(), /0 of 48 off/);
+  assert.equal(
+    await guess(p),
+    await p.locator(".bp-result strong").textContent(),
+  );
   assert.equal(await pad.locator("polyline").count(), 2);
   await p.setViewportSize({ width: 844, height: 390 });
   await ready(p);
@@ -233,7 +239,7 @@ async function drawing() {
   assert.deepEqual(await grid(p.locator(".dg-next svg")), pixels);
   await tap("Undo stroke");
   assert.equal(await pad.locator("polyline").count(), 1);
-  await tap("Restore pair");
+  await button(p, "Mute two neurons").waitFor();
   await tap("Clear");
   await stroke(point(0.5, 0.1), point(0.5, 0.9));
   const drawn = await guess(p);
@@ -322,7 +328,11 @@ async function atlas() {
     assert.equal(await paints(), off);
     await link(p, "Atlas").press("Enter");
     await p.locator(".bp-count").filter({ hasText: "From Digits" }).waitFor();
-    assert.equal(await p.locator(".bp-result strong").innerText(), "7");
+    // Editing the original trained four creates the shared drawing. Switching
+    // to generated weights leaves that trained session intact.
+    assert.equal(await p.locator(".bp-result strong").innerText(), "4");
+    assert.equal(await guess(p), "4");
+    assert.equal(await p.locator(".bp-generated").count(), 0);
     await p.waitForFunction((v) => window.atlasPaints > v, off);
   }
   await p.close();

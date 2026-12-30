@@ -6,6 +6,7 @@ import { Strokes } from "../discovery/Opening";
 import {
   assess,
   makeSlope,
+  counts,
   puzzles,
   type Result,
 } from "../discovery/activities";
@@ -49,7 +50,7 @@ function Dial({
       aria-label={`Input 0.80. Weight ${weight}. Output ${output.toFixed(2)}. Goal 0.70.`}
     >
       <g stroke="var(--edge)" fill="none">
-        <path d="M152 82H222" strokeWidth="2" />
+        <path d="M149 82H222" stroke="var(--secondary)" strokeWidth="2" />
         <path d="M204 76l8 6-8 6" stroke="var(--ink)" strokeWidth="2" />
         {series(51).map((i) => (
           <path
@@ -219,6 +220,27 @@ function Plot({
     max = Math.ceil(Math.max(...lines.flat()) * 20) / 20;
   const y = (v: number) => 133 - ((v - min) / (max - min)) * 106;
   const x = (i: number) => 55 + (i / (lines[0].length - 1)) * 288;
+  const drag = (e: React.PointerEvent<SVGSVGElement>) => {
+    const m = e.currentTarget.getScreenCTM();
+    if (!m) return;
+    const hit = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    if (e.type === "pointerdown") {
+      if (
+        !e.isPrimary ||
+        e.button !== 0 ||
+        hit.x < x(0) - 14 ||
+        hit.y < 8 ||
+        hit.y > 164
+      )
+        return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const i = Math.max(
+      0,
+      Math.min(lines[0].length - 1, Math.round((hit.x - x(0)) / (x(1) - x(0)))),
+    );
+    if (i !== index) set(slope ? (i - 40) / 20 : i);
+  };
   return (
     <>
       <div className="ac-readout">
@@ -233,20 +255,9 @@ function Plot({
       </div>
       <svg
         className="ac-chart"
-        onClick={(e) => {
-          const m = e.currentTarget.getScreenCTM();
-          if (!m) return;
-          const hit = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-            m.inverse(),
-          );
-          const index = Math.round((hit.x - x(0)) / (x(1) - x(0)));
-          if (
-            index >= 0 &&
-            index < lines[0].length &&
-            hit.y >= 8 &&
-            hit.y <= 164
-          )
-            set(slope ? (index - 40) / 20 : index);
+        onPointerDown={drag}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) drag(e);
         }}
         viewBox="0 0 364 180"
         role="img"
@@ -352,7 +363,7 @@ function Activity({
                 (value === 1 ? "neuron" : "neurons")}
           </p>
           <div className="ac-choices" role="group" aria-label="Extra neurons">
-            {[0, 1, 4, 8].map((n) => (
+            {counts.map((n) => (
               <button key={n} aria-pressed={value === n} onClick={() => set(n)}>
                 {n}
               </button>
@@ -391,12 +402,23 @@ function Activity({
                 key={i}
                 aria-pressed={off}
                 aria-label={`${off ? "Restore" : "Silence"} neuron ${i + 1}`}
+                aria-description={
+                  v === 0
+                    ? "Zero signal. This switch has no effect."
+                    : undefined
+                }
                 onClick={() =>
                   mute(off ? muted.filter((k) => k !== n) : [...muted, n])
                 }
               >
                 <span>
-                  {off ? "×" : <i style={{ height: (v / max) * 100 + "%" }} />}
+                  {off ? (
+                    "×"
+                  ) : !v ? (
+                    <small>0</small>
+                  ) : (
+                    <i style={{ height: (v / max) * 100 + "%" }} />
+                  )}
                 </span>
                 {i + 1}
               </button>
@@ -404,7 +426,7 @@ function Activity({
           })}
         </div>
         <div className="ac-repair">
-          <span>{muted.length} off · Height shows strength</span>
+          <span>{muted.length} off · 0 means no signal</span>
           <button onClick={() => mute([])} disabled={!muted.length}>
             Restore all
           </button>
@@ -506,11 +528,51 @@ function Puzzle({
       : result.kind === "xor"
         ? "Change the number of extra neurons. The points stay fixed."
         : result.kind === "slope"
-          ? "At zero, you’re on the dotted line. Try a small step either way."
+          ? "Drag the dot left or right. Can you get it below the dotted line?"
           : result.kind === "digits"
             ? "Try removing one strong signal. What changes?"
             : "Follow the solid test line. Does it keep falling?";
   const [tried, tryIt] = useState(false);
+  function observation() {
+    switch (result.kind) {
+      case "dial":
+        return result.y === 0
+          ? "The output stops at zero. Turn the weight up to lift it."
+          : result.pass
+            ? "The blue bar touches the dotted line. What did the −0.10 do?"
+            : `The bar is ${Math.abs(result.y - 0.7).toFixed(2)} ${result.y > 0.7 ? "above" : "below"} the target.`;
+      case "xor":
+        return result.trial.accuracy >= 0.95
+          ? value === counts.at(-1)
+            ? "The largest choice clears 95%. Can you stay above 95% with fewer neurons?"
+            : "Look at the two orange corners. Does the next smaller model separate them too?"
+          : "Look at the crosses in the corners. Try adding more neurons to separate the shapes.";
+      case "slope":
+        return value === 0
+          ? prompt
+          : `Your step ${result.loss < result.slope.before ? "lowered" : "raised"} the penalty by ${fmt(Math.abs(result.loss - result.slope.before))}.`;
+      case "digits":
+        return muted.length > 2
+          ? "Leave only two signals off."
+          : muted.some((i) => !result.reference.layers[2][i - 32])
+            ? "A zero sends no signal. Switch it back on and try a blue bar."
+            : muted.length === 2
+              ? result.pass
+                ? "The guess changed. Check your pair to see why."
+                : "It still reads " +
+                  result.signal.winner +
+                  ". Restore one signal and try a different partner."
+              : muted.length
+                ? "Try a second bar and watch the score for 3."
+                : prompt;
+      case "checkpoints":
+        return (
+          "Test loss is " +
+          fmt(result.current.validation) +
+          ". See whether a nearby checkpoint does better."
+        );
+    }
+  }
   function restart() {
     set(id === 0 ? 0.35 : 0);
     mute([]);
@@ -549,7 +611,13 @@ function Puzzle({
         <div role="status" className="ac-feedback">
           <p>
             {checked && <b>{solved ? "Solved." : "Try again."}</b>}{" "}
-            {solved ? puzzle.take : tried || checked ? result.response : prompt}
+            {solved
+              ? puzzle.take
+              : checked
+                ? result.response
+                : tried
+                  ? observation()
+                  : prompt}
           </p>
           {solved && <p>{puzzle.link}</p>}
           {hint && !solved && <p>{puzzle.hint}</p>}
@@ -570,7 +638,7 @@ function Puzzle({
           >
             {solved ? (
               <>
-                {id === puzzles.length - 1 ? "Explore the lab" : "Next lesson"}{" "}
+                {id === puzzles.length - 1 ? "Train a model" : "Next lesson"}{" "}
                 <ArrowRight size={17} />
               </>
             ) : (

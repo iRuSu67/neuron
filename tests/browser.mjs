@@ -206,7 +206,7 @@ try {
     await press("Rotate network left");
     await press("Rotate network right");
     await press("Reset rotation");
-    await press("Disable");
+    await press("Mute");
     await press("Restore all");
     await press("Next neuron");
     await press("Previous neuron");
@@ -307,7 +307,7 @@ try {
     const solve = async (last = false) => {
       await press("Check answer");
       await page.getByText("Solved.").waitFor();
-      await press(last ? "Explore the lab" : "Next lesson");
+      await press(last ? "Train a model" : "Next lesson");
     };
     await press("Check answer");
     await page.getByText("Try again.").waitFor();

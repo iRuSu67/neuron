@@ -7,6 +7,14 @@ import {
 import type { Signal } from "../model";
 import { percent } from "./understand/compare.ts";
 
+export const counts = [0, 1, 4, 8];
+// Each choice uses the same seed and validation set. Train it once on demand.
+const boundaries = new Map<number, ReturnType<typeof xorTrial>>();
+function boundary(n: number) {
+  if (!boundaries.has(n)) boundaries.set(n, xorTrial(n));
+  return boundaries.get(n)!;
+}
+
 export const puzzles = [
   {
     name: "One neuron",
@@ -19,9 +27,9 @@ export const puzzles = [
   },
   {
     name: "Layers",
-    goal: "Sort at least 95% correctly",
+    goal: "Reach 95% with the fewest extra neurons",
     intro:
-      "Circles belong on blue, squares on orange. Try extra neurons to bend the boundary. Crosses mark mistakes.",
+      "Circles belong on blue, squares on orange. Crosses mark mistakes. Find the smallest choice that sorts at least 95% correctly.",
     hint: "A straight cut can’t separate opposite corners. Try four neurons and look at the two orange regions.",
     take: "One line can’t separate opposite corners. Combining several cuts lets the model give each shape its own regions.",
     link: "How does the AI find better settings?",
@@ -40,7 +48,7 @@ export const puzzles = [
     goal: "Make the AI guess 3",
     intro:
       "Switch off exactly two signals. Tap a bar again to restore it. The ink stays the same.",
-    hint: "Try neuron 1. Watch the score for 3 as you test a partner near the far end of the row.",
+    hint: "Turn off neuron 1, then try 15 or 16 as its partner. Test one partner at a time.",
     take: "This pair put 3 ahead. Other pairs can work too. A signal can help one digit and hold another back.",
     link: "Can practice make an AI worse?",
   },
@@ -92,17 +100,21 @@ export function assess(
     } as const;
   }
   if (id === 1) {
-    const trial = xorTrial(value);
+    const trial = boundary(value);
+    const enough = trial.accuracy >= 0.95;
+    const smaller =
+      enough && counts.some((n) => n < value && boundary(n).accuracy >= 0.95);
     return {
       kind: "xor",
       trial,
-      pass: trial.accuracy >= 0.95,
-      response:
-        trial.accuracy >= 0.95
-          ? "Above 95%. Only a few points are on the wrong side."
+      pass: enough && !smaller,
+      response: smaller
+        ? "You reached 95%. A smaller choice works too. Try the next one down."
+        : enough
+          ? "This is the smallest choice that reaches 95%."
           : `${Math.round((1 - trial.accuracy) * trial.validation.length)} mistakes. Try more neurons to separate the corners.`,
       detail:
-        "This arrangement is called XOR. Each choice starts a new network with the same seed, trains it for 100 passes, then measures accuracy on 256 points held out of training.",
+        "This pattern is called XOR. Each model starts from a repeatable setup and practices 100 times. We score every model on the same 256 points it never practiced on.",
     } as const;
   }
   if (id === 2 && slope) {

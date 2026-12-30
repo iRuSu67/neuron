@@ -11,7 +11,7 @@ type NodePoint = {
   id: number;
   off: boolean;
 };
-const colors = ["88,232,235", "80,207,255", "163,140,255", "255,185,86"];
+const colors = ["252,221,182", "125,193,226", "195,228,244", "255,158,74"];
 const rgba = (layer: number, alpha: number) =>
   "rgba(" + colors[layer] + "," + alpha + ")";
 
@@ -79,20 +79,18 @@ function paint(
     layers[l].forEach((a, i) =>
       layers[l + 1].forEach((b, j) => {
         if (a.off || b.off) return;
-        const hot = hover >= 0 && (a.id === hover || b.id === hover);
+        const focus = hover >= 0 ? hover : selected;
+        const hot =
+          (a.id === focus || b.id === focus) && a.level > 0 && b.level > 0;
         const hash = (i * 29 + j * 43 + i * j * 7) % 97;
         const active = a.level * b.level;
         if (!hot && l === 0 && (a.level < 0.04 || hash % 5 !== 0)) return;
         if (!hot && l === 1 && hash % 2 !== 0 && active < 0.18) return;
         const alpha = hot
-          ? 0.44
-          : (l === 0 ? 0.045 : l === 1 ? 0.052 : 0.065) +
-            Math.sqrt(active) * 0.46;
-        const g = ctx.createLinearGradient(a.x, 0, b.x, 0);
-        g.addColorStop(0, rgba(l, alpha));
-        g.addColorStop(1, rgba(l === 2 && b.level < 0.01 ? 2 : l + 1, alpha));
-        ctx.strokeStyle = g;
-        ctx.lineWidth = hot ? 1.35 : small ? 0.55 : 0.86;
+          ? 0.28 + 0.55 * Math.sqrt(active)
+          : 0.035 + Math.sqrt(active) * 0.25;
+        ctx.strokeStyle = hot ? rgba(3, alpha) : rgba(1, alpha);
+        ctx.lineWidth = hot ? (small ? 1.2 : 1.6) : small ? 0.6 : 0.85;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.bezierCurveTo(
@@ -104,7 +102,7 @@ function paint(
           b.y,
         );
         ctx.stroke();
-        if (active > 0.03 && hash % 3 === 0)
+        if (active > 0.03 && (hot || hash % 7 === 0))
           lines.push({ a, b, phase: hash / 97 });
       }),
     );
@@ -120,14 +118,6 @@ function paint(
           : l === 3
             ? r * 1.9
             : r * (0.84 + v * 0.54);
-      if (v > 0) {
-        const rad = radius * (l === 0 ? 2.3 : win ? 4 : 5.1);
-        const gl = ctx.createRadialGradient(x, y, 0, x, y, rad);
-        gl.addColorStop(0, rgba(l, v * 0.74));
-        gl.addColorStop(1, rgba(l, 0));
-        ctx.fillStyle = gl;
-        ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-      }
       ctx.beginPath();
       if (l === 0)
         ctx.roundRect(
@@ -177,15 +167,42 @@ function paint(
           ctx.fill();
         }
         if (p.id === selected || p.id === hover) {
-          ctx.strokeStyle = "white";
-          ctx.lineWidth = 1.35;
+          ctx.strokeStyle = "#ffb473";
+          ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(x, y, radius + 4, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
     });
-  return { nodes: [...layers[1], ...layers[2]], lines, trace };
+  const nodes = [...layers[1], ...layers[2]];
+  const node = nodes[hover >= 0 ? hover : selected];
+  // Pin the label in the space beside its ring rather than covering adjacent dots.
+  const label =
+    "L" + node.layer + " · " + String((node.id % 32) + 1).padStart(2, "0");
+  ctx.font = "600 " + (small ? 11 : 13) + "px Mono, monospace";
+  const width = ctx.measureText(label).width + 14;
+  const left = node.layer === 2;
+  const labelY = Math.max(14, Math.min(h - 14, node.y));
+  const x = Math.max(
+    3,
+    Math.min(w - width - 3, node.x + (left ? -width - 17 : 17)),
+  );
+  ctx.beginPath();
+  ctx.moveTo(node.x + (left ? -8 : 8), node.y);
+  ctx.lineTo(x + (left ? width : 0), labelY);
+  ctx.strokeStyle = "#ffb473";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(x, labelY - 11, width, 22, 4);
+  ctx.fillStyle = "#ffb473";
+  ctx.fill();
+  ctx.fillStyle = "#132230";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + width / 2, labelY + 0.5);
+  return { nodes, lines, trace };
 }
 
 type Props = {

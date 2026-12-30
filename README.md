@@ -12,6 +12,8 @@ All six experiments run in the browser without a login, API keys or a remote inf
 
 ## Pick an experiment
 
+Try [your own drawing](https://irusu67.github.io/neuron/#digits/draw). The model tests each active neuron to find a switch that changes the guess or lowers its score. Open **Why** to inspect the evidence. **Digits** and **Atlas** keep the same drawing and switches while the tab stays open.
+
 The first three activities show how a prediction is made. The other three let you change how a system learns. Choose **Guide** in any experiment for help with the controls and results.
 
 | Experiment | Start here | What to watch |
@@ -19,9 +21,9 @@ The first three activities show how a prediction is made. The other three let yo
 | [Digits](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons**, then **Compare 01 & 16**. [Try your handwriting](https://irusu67.github.io/neuron/#digits/draw). | Either signal alone keeps the 7 ahead. Switch both off and the AI reads it as 3. |
 | [Atlas](https://irusu67.github.io/neuron/#brain) | Choose **Follow signal**. Find the highlighted square of ink and open **Signal math**. | The orange path shows one contribution. Step through it or press Play. |
 | [Puzzles](https://irusu67.github.io/neuron/#academy) | Turn the dial or slide the weight until the output reaches 0.70. | Five puzzles introduce signals, layers, learning, interventions and new data. |
-| [Train](https://irusu67.github.io/neuron/#training) | Choose **One pass** and watch circle #9. | The AI corrects a mistake. Switch to **Fresh** to test it on other points. |
+| [Train](https://irusu67.github.io/neuron/#training) | Choose **One pass** and watch circle #9. | Switch to **Fresh** to test new points. Drag along the loss chart to revisit a pass. |
 | [Cars](https://irusu67.github.io/neuron/#circuit) | Start the first heat. Compare **Copies** with **Mixed** in the next generations. | Small changes to a driver’s controls can help or hurt. Once a car completes a lap, test the winner on a different track. |
-| [Walkers](https://irusu67.github.io/neuron/#arena) | Watch #01, replay the winner and race the champions. | A walker can move forward and score zero if it falls. Test the champions on five new courses. |
+| [Walkers](https://irusu67.github.io/neuron/#arena) | Watch #01, replay the winner and race the champions. | The red mark shows where a fall erased the score. Trace the graph to compare both teams at any recorded generation. |
 
 ## Trace one training step
 
@@ -60,7 +62,7 @@ npx playwright install --with-deps chromium --only-shell
 npm run smoke
 ```
 
-Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The browser suite exercises the opening, drawing and signal tracing, all five puzzles, training history and sharing, car and walker evolution, and the visibility of the main actions at 14 viewport sizes. It also checks that a two-stroke drawing survives the guide and Atlas transfer, a training pass fixes the selected example, and the same race controls produce repeatable results.
+Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The browser suite exercises the opening, drawing and signal tracing, all five puzzles, training history and sharing, car and walker evolution, and the visibility of the main actions at 14 viewport sizes. It also checks that a two-stroke drawing survives the guide and Atlas transfer, a training pass fixes the selected example, and the same race controls produce repeatable results. The investigation suite also checks switching views with Back, restoring a neuron, seeking through training history, inspecting car sensors and comparing walkers.
 
 To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run npm run engine. To retrain, install training/requirements.txt in a Python environment, run OPENBLAS_NUM_THREADS=1 python training/train.py and rebuild the engine. The training step regenerates weights and independent reference fixtures.
 

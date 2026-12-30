@@ -268,6 +268,26 @@ export function walker(p: Pen, w: Walker, c: Course, team: number) {
   chassis(p, w, accent, team === 0 ? "A" : "B");
   p.restore();
 
+  if (w.contact) {
+    const x = (w.contact.x - w.x) * 100,
+      y = (w.y - w.contact.y) * 100;
+    p.save();
+    p.translate(x, y);
+    p.lineWidth = 2.8;
+    p.strokeStyle = "#ffefc2";
+    p.fillStyle = "#9e231a";
+    p.beginPath();
+    p.arc(0, 0, 13, 0, 2 * Math.PI);
+    p.fill();
+    p.stroke();
+    p.beginPath();
+    p.moveTo(-5, -5);
+    p.lineTo(5, 5);
+    p.moveTo(5, -5);
+    p.lineTo(-5, 5);
+    p.stroke();
+    p.restore();
+  }
   // Dust fans only on measured landings. Strike position stays on the course.
   for (const f of w.feet) {
     const age = (w.tick - f.strike) / HZ;

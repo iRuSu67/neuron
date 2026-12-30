@@ -31,48 +31,45 @@ import {
   compare,
   order,
   percent,
-  precise,
+  suggest,
+  unitName,
 } from "./understand/compare";
 import type { AtlasInput } from "../brain/Brain";
 import type { Model } from "./story";
 export function Digits({
-  startBlank,
+  trial,
+  save,
   model,
-  sendToAtlas,
-  snapshot,
   active,
   help,
 }: {
-  startBlank: boolean;
+  trial: AtlasInput;
+  save: (trial: AtlasInput) => void;
   model: Model;
   active: boolean;
-  snapshot: React.RefObject<AtlasInput | null>;
-  sendToAtlas: (input: AtlasInput) => void;
   help: React.RefObject<HTMLDialogElement | null>;
 }) {
-  const [ink, setInk] = useState<Drawing>(() =>
-    startBlank ? [] : examples[7],
-  );
-  const [sample, setSample] = useState(7);
-  useEffect(() => {
-    if (!startBlank || !active) return;
-    // Returning from the intro may replace a bundled sample, never the visitor's own ink.
-    setInk((old) => (examples.includes(old) ? [] : old));
-  }, [active, startBlank]);
-  const [muted, setMuted] = useState<number[]>([]);
-  const [last, setLast] = useState<{ ink: Drawing; ids: number[] } | null>(
-    null,
-  );
+  const { ink, disabled: muted, prior } = trial;
+  const [lastSample, setSample] = useState(7);
+  const sample = examples.includes(ink) ? examples.indexOf(ink) : lastSample;
+  const setInk = (ink: Drawing) =>
+    save({ ink, disabled: muted, origin: "digits" });
   const net = useMemo(() => readNetwork(model.weight), [model]);
   function mute(ids: number[]) {
     if (ids.length === muted.length && ids.every((id) => muted.includes(id)))
       return;
-    setLast({ ink, ids: muted });
-    setMuted(ids);
+    save({ ink, disabled: ids, prior: muted, origin: "digits" });
   }
+  const [showPair, expandPair] = useState(!!trial.fromLesson);
+  useEffect(() => {
+    if (active && trial.fromLesson) expandPair(true);
+  }, [active, trial.fromLesson]);
   const [compareOpen, showComparison] = useState(false);
   const [bar, inspectBar] = useState<number | null>(null);
   const [selected, select] = useState(32);
+  useEffect(() => {
+    if (trial.selected != null) select(trial.selected);
+  }, [trial.selected]);
   const [yaw, rotate] = useState(0);
   const [playing, play] = usePlayback();
 
@@ -109,11 +106,6 @@ export function Digits({
     [model, ink, muted, full],
   );
   const { winner, layers, blank } = signal;
-  useEffect(() => {
-    snapshot.current = signal.blank
-      ? null
-      : { ink, disabled: muted, origin: "digits" };
-  }, [signal, ink, muted, snapshot]);
   const off = muted.includes(selected);
   const layer = selected < 32 ? 1 : 2,
     index = selected < 32 ? selected : selected - 32;
@@ -124,21 +116,25 @@ export function Digits({
   };
   const demo = () => {
     // The guide can also be opened after drawing or inspecting other units.
-    if (blank) choose(7);
     select(47);
-    mute([...new Set([...muted, ...pair])]);
+    expandPair(true);
+    save({
+      ink: blank ? examples[7] : ink,
+      disabled: [...new Set([...muted, ...pair])],
+      prior: muted,
+      origin: "digits",
+    });
     help.current?.close();
     window.scrollTo(0, 0);
   };
   const reset = () => {
-    setLast(null);
-    setMuted([]);
+    save({ ink: examples[7], disabled: [], origin: "digits" });
     select(32);
     rotate(0);
     showComparison(false);
+    expandPair(false);
     inspectBar(null);
     setSample(7);
-    setInk(examples[7]);
   };
   const next = () => {
     choose((sample + 3) % 10);
@@ -149,46 +145,85 @@ export function Digits({
   };
   const named = ink === examples[sample];
   const choose = (i: number) => {
-    setLast(null);
     setSample(i);
     setInk(examples[i]);
     inspectBar(null);
   };
   const ranks = order(layers[3]);
-  const changed = last?.ink === ink;
+  const changed = !!prior;
   const previous = useMemo(
-    () => (last?.ink === ink ? model(ink, last.ids) : full),
-    [last, ink, model, full],
+    () => (prior ? model(ink, prior) : full),
+    [prior, ink, model, full],
   );
   const second = winner === previous.winner ? ranks[1] : previous.winner;
   const small = !blank && layers[0].filter((v) => v > 0).length < 10;
   const tied = !blank && layers[3][winner] === layers[3][ranks[1]];
   const comparison = compare(previous, signal);
+  const flipped = changed && previous.winner !== winner;
+  const suggestion = useMemo(
+    () =>
+      active && !small && !flipped ? suggest(signal, model.fromPixels) : null,
+    [signal, active, small, flipped, model],
+  );
+  const custom = !blank && !small && (!named || sample !== 7);
+  const benchTop = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLElement>(null);
+  function findUnit(id: number) {
+    select(id);
+    rotate(0);
+    const target = scene.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  }
+  const compareScores = () => {
+    benchTop.current?.focus({ preventScroll: true });
+    benchTop.current?.scrollIntoView({ block: "start" });
+  };
+  const changedIds = prior
+    ? Array.from(new Set([...prior, ...muted])).filter(
+        (i) => muted.includes(i) !== prior.includes(i),
+      )
+    : [];
+  const undoSwitch = () => {
+    if (prior) save({ ink, disabled: prior, origin: "digits" });
+  };
+  const lastId = changedIds.length === 1 ? changedIds[0] : null;
+  const pairVisible = !blank && !small && (named || showPair);
+  const lastMove =
+    lastId !== null
+      ? unitName(lastId) +
+        (muted.includes(lastId) ? " is off. " : " is back on. ")
+      : "";
+  const hint = suggestion && (
+    <button className="text dg-find" onClick={() => findUnit(suggestion.id)}>
+      Find {unitName(suggestion.id).toLowerCase()} in layer{" "}
+      {suggestion.id < 32 ? 1 : 2} <ArrowDown size={15} />
+    </button>
+  );
   const verdict = small
     ? "Even a dot gets a guess. Finish the digit before judging the result."
     : tied
       ? "The top scores tie. The lower digit wins the tie."
       : "The highest score wins. This AI learned from simulated handwriting. Even a high score can be wrong.";
   const atlas = (
-    <a
-      href="#brain"
-      onClick={() => sendToAtlas({ ink, disabled: muted, origin: "digits" })}
-    >
+    <a href="#brain">
       Trace this drawing in Atlas <ArrowRight size={16} />
     </a>
   );
   return (
     <>
       <main className="wrap digitsLab dg">
-        <div className="dg-title">
+        <div className="dg-title" ref={benchTop} tabIndex={-1}>
           <div>
             <h1>Test an AI on handwriting</h1>
             <p>
               {blank
                 ? "Draw one large digit from 0 to 9 in the center."
-                : named
-                  ? "Draw over the sample or turn off two neurons. Will the AI change its guess?"
-                  : "Add a stroke to update the guess. Clear to start over."}
+                : named && sample === 7
+                  ? "Can you change the AI’s guess without changing the 7?"
+                  : flipped
+                    ? "Same drawing, new guess. See which signal made the difference."
+                    : "Can you change the guess without touching the ink?"}
             </p>
           </div>
           <button
@@ -241,6 +276,7 @@ export function Digits({
                     net={net}
                     signal={signal}
                     previous={previous}
+                    inspect={(i) => findUnit(32 + i)}
                   />
                 )}
               </div>
@@ -268,6 +304,11 @@ export function Digits({
                     <span>{i}</span>
                     <div>
                       <i style={{ width: layers[3][i] * 100 + "%" }} />
+                      {changed && (
+                        <em
+                          style={{ left: previous.layers[3][i] * 100 + "%" }}
+                        />
+                      )}
                     </div>
                     <span>{percent(layers[3][i])}</span>
                   </div>
@@ -282,83 +323,149 @@ export function Digits({
               See signal path <ArrowDown size={16} />
             </button>
           </section>
-          <section className="dg-story">
-            <div className="dg-pair" role="group" aria-label="Hidden 2 signals">
-              {pair.map((id) => {
-                const silent = muted.includes(id);
-                const num = id === 32 ? "01" : "16";
-                return (
-                  <button
-                    key={id}
-                    role="switch"
-                    aria-checked={!silent}
-                    aria-label={"Signal " + num}
-                    disabled={blank}
-                    onClick={() => toggle(id)}
-                  >
-                    <span>{num}</span>
-                    <svg aria-hidden="true" viewBox="0 0 68 30">
-                      <path d="M0 17H19 M49 17H68" />
-                      <path d={silent ? "M19 17L47 4" : "M19 17H49"} />
-                      <circle cx="19" cy="17" r="3.4" />
-                      <circle cx="49" cy="17" r="3.4" />
-                    </svg>
-                    <span>{silent ? "Off" : "On"}</span>
+          <section className={"dg-story" + (custom ? " dg-personal" : "")}>
+            {custom && (
+              <div className="dg-trial">
+                {flipped ? (
+                  <button className="ds-primary" onClick={undoSwitch}>
+                    <Undo2 size={17} /> Undo last switch
                   </button>
-                );
-              })}
-            </div>
+                ) : suggestion ? (
+                  <button
+                    className="ds-primary"
+                    onClick={() => toggle(suggestion.id)}
+                  >
+                    <Power size={17} /> Switch off{" "}
+                    {unitName(suggestion.id).toLowerCase()}
+                  </button>
+                ) : (
+                  <button className="ds-primary" onClick={showPath}>
+                    Inspect the network <ArrowDown size={17} />
+                  </button>
+                )}
+              </div>
+            )}
+            {pairVisible && (
+              <div
+                className="dg-pair"
+                role="group"
+                aria-label="Hidden 2 signals"
+              >
+                {pair.map((id) => {
+                  const silent = muted.includes(id);
+                  const num = id === 32 ? "01" : "16";
+                  return (
+                    <button
+                      key={id}
+                      role="switch"
+                      aria-checked={!silent}
+                      aria-label={"Signal " + num}
+                      disabled={blank}
+                      onClick={() => toggle(id)}
+                    >
+                      <span>{num}</span>
+                      <svg aria-hidden="true" viewBox="0 0 68 30">
+                        <path d="M0 17H19 M49 17H68" />
+                        <path d={silent ? "M19 17L47 4" : "M19 17H49"} />
+                        <circle cx="19" cy="17" r="3.4" />
+                        <circle cx="49" cy="17" r="3.4" />
+                      </svg>
+                      <span>{silent ? "Off" : "On"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {blank ? (
               <button className="ds-primary" onClick={() => choose(7)}>
                 Try the sample 7
               </button>
             ) : (
-              <button className="ds-primary" onClick={togglePair}>
-                <Power size={18} />
-                {paired ? "Restore pair" : "Mute two neurons"}
-              </button>
+              pairVisible && (
+                <button
+                  className={custom ? "dg-both" : "ds-primary"}
+                  onClick={togglePair}
+                >
+                  <Power size={18} />
+                  {paired ? "Restore pair" : "Mute two neurons"}
+                </button>
+              )
             )}
             <div className="dg-reason" role="status">
               <p>
                 {blank
-                  ? "Or pick a sample to try the switches."
+                  ? "Or choose a sample below."
                   : changed
-                    ? comparison
-                    : muted.length
-                      ? "With all neurons on, this drawing scores highest for " +
-                        full.winner +
-                        "."
-                      : small
-                        ? verdict
-                        : "Mute turns off both signals. Tap 01 or 16 to try just one."}
+                    ? lastMove + comparison
+                    : small
+                      ? verdict
+                      : custom
+                        ? suggestion
+                          ? suggestion.after.winner !== winner
+                            ? "One switch can change the answer. Try it, then undo it to check."
+                            : "No single switch changes the answer. This one weakens the lead."
+                          : "No single active neuron lowers this score. Try another stroke."
+                        : "Try each switch alone, then both together."}
               </p>
-            </div>
-            <div className="dg-note">
-              <span>{muted.length} of 48 off</span>
-              {!blank && (
+              {flipped ? (
                 <button
-                  className="text"
-                  aria-expanded={compareOpen}
-                  onClick={() => showComparison(!compareOpen)}
+                  className="text dg-find"
+                  onClick={() => findUnit(lastId ?? selected)}
                 >
-                  {compareOpen ? "Hide comparison" : "Compare 01 & 16"}
+                  {lastId === null
+                    ? "See the switch in the network"
+                    : "Find " +
+                      unitName(lastId).toLowerCase() +
+                      " in layer " +
+                      (lastId < 32 ? 1 : 2)}{" "}
+                  <ArrowDown size={15} />
                 </button>
-              )}
-              {muted.length > 0 && (
-                <button className="text" onClick={() => mute([])}>
-                  Restore all
-                </button>
+              ) : (
+                (custom || changed) && hint
               )}
             </div>
+            {!blank && (
+              <div className="dg-note">
+                {custom && !named && (
+                  <button
+                    className="text"
+                    aria-expanded={showPair}
+                    onClick={() => {
+                      expandPair(!showPair);
+                      showComparison(false);
+                    }}
+                  >
+                    {showPair ? "Hide pair" : "Test a pair"}
+                  </button>
+                )}
+                <span>{muted.length} of 48 off</span>
+                {pairVisible && (
+                  <button
+                    className="text"
+                    aria-expanded={compareOpen}
+                    onClick={() => showComparison(!compareOpen)}
+                  >
+                    {compareOpen ? "Hide comparison" : "Compare 01 & 16"}
+                  </button>
+                )}
+                {muted.length > 0 && (
+                  <button className="text" onClick={() => mute([])}>
+                    Restore all
+                  </button>
+                )}
+              </div>
+            )}
           </section>
         </div>
-        {compareOpen && !blank && active && (
+        {compareOpen && pairVisible && active && (
           <PairEvidence model={model} muted={muted} ink={ink} />
         )}
         <div className="dg-samples">
-          <button onClick={next}>
-            <Shuffle size={16} /> Try another sample
-          </button>
+          {!blank && (
+            <button onClick={next}>
+              <Shuffle size={16} /> Try another sample
+            </button>
+          )}
           <div>
             {examples.map((_, i) => (
               <button
@@ -400,8 +507,8 @@ export function Digits({
                   <button
                     key={i}
                     type="button"
-                    title={i + " · " + precise(v)}
-                    aria-label={"Digit " + i + " scores " + precise(v)}
+                    title={i + " · " + percent(v)}
+                    aria-label={"Digit " + i + " scores " + percent(v)}
                     aria-pressed={bar === i}
                     tabIndex={i === (bar ?? winner) ? 0 : -1}
                     onKeyDown={(e) => {
@@ -433,9 +540,9 @@ export function Digits({
                   <>
                     Digit {bar} ·{" "}
                     {muted.length > 0 && (
-                      <>All on {precise(full.layers[3][bar])} → now </>
+                      <>All on {percent(full.layers[3][bar])} → now </>
                     )}
-                    {precise(layers[3][bar])}{" "}
+                    {percent(layers[3][bar])}{" "}
                     {bar !== winner &&
                     layers[3][bar] !== layers[3][winner] &&
                     percent(layers[3][bar]) === percent(layers[3][winner])
@@ -461,13 +568,18 @@ export function Digits({
               <div>
                 <PixelGrid values={layers[0]} />
                 <p>
-                  It reads 12 × 12 squares of ink. Two groups of neurons mix
-                  those numbers into ten scores. Brighter neurons send stronger
-                  signals in each group. The ring marks your selection.
+                  Each of the 144 squares measures ink. Two layers of neurons
+                  turn those readings into ten scores. Brighter dots send
+                  stronger signals.
                 </p>
               </div>
             </div>
-            <section className="visual">
+            <section
+              className="visual"
+              ref={scene}
+              tabIndex={-1}
+              aria-label="Selected neuron and signal path"
+            >
               <div className="top">
                 <h2>Signal path</h2>
 
@@ -556,7 +668,24 @@ export function Digits({
                 </div>
                 <div>
                   <small>Layer {layer}</small>
-                  <strong>Neuron {String(index + 1).padStart(2, "0")}</strong>
+                  <select
+                    aria-label="Select neuron"
+                    value={selected}
+                    onChange={(e) => select(+e.target.value)}
+                  >
+                    {[1, 2].map((l) => (
+                      <optgroup key={l} label={"Layer " + l}>
+                        {layers[l].map((_, i) => {
+                          const id = l === 1 ? i : i + 32;
+                          return (
+                            <option key={id} value={id}>
+                              {unitName(id)}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                    ))}
+                  </select>
                 </div>
                 <div className="metric">
                   <small>Layer strength</small>
@@ -581,21 +710,37 @@ export function Digits({
                   onClick={() => toggle(selected)}
                 >
                   <Power size={15} />
-                  {off ? "Enable" : "Disable"}
+                  {off ? "Restore" : "Mute"}
                 </button>
               </div>
               <div className="dg-caption">
-                {changed && last.ids.includes(selected) !== off
-                  ? comparison
-                  : off
-                    ? "This neuron is silent. Enable it to restore its signal."
-                    : layers[layer][index] === 0
-                      ? "This neuron is already quiet. Disabling it alone will have no effect."
-                      : "Strength compares this signal with the strongest in its layer. Turn it off to test its effect."}
+                <span>
+                  {changed && prior.includes(selected) !== off
+                    ? comparison
+                    : off
+                      ? "This neuron is muted. Restore it to bring its signal back."
+                      : layers[layer][index] === 0
+                        ? "This neuron is already quiet. Muting it alone will have no effect."
+                        : "Strength compares this signal with the strongest in its layer. Turn it off to test its effect."}
+                </span>
 
+                {changed && (
+                  <button className="text" onClick={compareScores}>
+                    Compare scores ↑
+                  </button>
+                )}
+                {suggestion && selected !== suggestion.id && !flipped && (
+                  <button
+                    className="text"
+                    onClick={() => findUnit(suggestion.id)}
+                  >
+                    Find {unitName(suggestion.id).toLowerCase()} · layer{" "}
+                    {suggestion.id < 32 ? 1 : 2}
+                  </button>
+                )}
                 {muted.length > 0 && (
                   <button className="text" onClick={() => mute([])}>
-                    Turn all back on
+                    Restore all neurons
                   </button>
                 )}
               </div>
@@ -632,6 +777,9 @@ export function Digits({
             {blank
               ? "Try the sample 7, or close this guide and draw a large digit in the center."
               : "You can test the drawing on the pad. The first stroke replaces a sample. Clear starts a new drawing."}{" "}
+            The suggested switch is tested on your drawing. It favors a change
+            of guess, then the biggest drop in the current score. Use Test a
+            pair to compare two fixed neurons in layer 2.{" "}
             <strong>Mute two neurons</strong> turns off signals 01 and 16.
             Choose <strong>Compare 01 &amp; 16</strong> to test them separately.
           </p>
@@ -643,7 +791,8 @@ export function Digits({
             Compare <strong>AI’s guess</strong> with <strong>Before</strong>{" "}
             after each switch. If they match, check the bars. A score can change
             without a new winner. <strong>Restore pair</strong> switches both
-            signals back on.
+            signals back on. The marks on the two bars show scores before the
+            last switch. Atlas shares the same ink and switches in this tab.
           </p>
           <details>
             <summary>How a drawing becomes ten scores</summary>

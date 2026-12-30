@@ -46,7 +46,15 @@ const miniatures = tasks.map((t) =>
   dataset(t === "Overfitting" ? "Spirals" : t, 42, 36),
 );
 
-function LossPlot({ lesson, epoch }: { lesson: Lesson; epoch: number }) {
+function LossPlot({
+  lesson,
+  epoch,
+  inspect,
+}: {
+  lesson: Lesson;
+  epoch: number;
+  inspect: (pass: number) => void;
+}) {
   const { run, checks } = lesson,
     last = run.history.length - 1;
   const max = Math.max(
@@ -61,38 +69,51 @@ function LossPlot({ lesson, epoch }: { lesson: Lesson; epoch: number }) {
       )
       .join(" ");
   return (
-    <svg
-      viewBox="-2 0 304 64"
-      preserveAspectRatio="none"
-      role="img"
-      aria-label="Loss across passes. Blue shows practice and orange shows fresh points. Lower is better."
-    >
-      {[run.history, checks].map((frames, i) => (
-        <polyline
-          key={i}
-          fill="none"
-          stroke={i ? "var(--negative)" : "var(--positive)"}
-          strokeWidth="2"
-          strokeDasharray={i ? "6 3" : undefined}
-          vectorEffect="non-scaling-stroke"
-          points={pts(frames)}
+    <div className="pgHistory">
+      <svg
+        viewBox="-2 0 304 64"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Loss across passes. Blue shows practice and orange shows fresh points. Lower is better."
+      >
+        {[run.history, checks].map((frames, i) => (
+          <polyline
+            key={i}
+            fill="none"
+            stroke={i ? "var(--negative)" : "var(--positive)"}
+            strokeWidth="2"
+            strokeDasharray={i ? "6 3" : undefined}
+            vectorEffect="non-scaling-stroke"
+            points={pts(frames)}
+          />
+        ))}
+        {[run.history, checks].map((frames, i) => (
+          <circle
+            key={i}
+            cx={(300 * epoch) / (last || 1)}
+            cy={60 - (57 * frames[epoch].loss) / max}
+            r={2.7}
+            fill={i ? "var(--negative)" : "var(--positive)"}
+          />
+        ))}
+        <path
+          stroke="var(--soft)"
+          strokeDasharray="3 3"
+          d={`M${(epoch * 300) / (last || 1)} 0v64`}
         />
-      ))}
-      {[run.history, checks].map((frames, i) => (
-        <circle
-          key={i}
-          cx={(300 * epoch) / (last || 1)}
-          cy={60 - (57 * frames[epoch].loss) / max}
-          r={2.7}
-          fill={i ? "var(--negative)" : "var(--positive)"}
+      </svg>
+      {last > 0 && (
+        <input
+          type="range"
+          aria-label="Inspect training pass"
+          aria-valuetext={"Pass " + epoch + " of " + last}
+          min={0}
+          max={last}
+          value={epoch}
+          onChange={(e) => inspect(+e.target.value)}
         />
-      ))}
-      <path
-        stroke="var(--soft)"
-        strokeDasharray="3 3"
-        d={`M${(epoch * 300) / (last || 1)} 0v64`}
-      />
-    </svg>
+      )}
+    </div>
   );
 }
 
@@ -106,6 +127,8 @@ export function Teach({
   const mainButton = useRef<HTMLButtonElement>(null);
   const [book] = useState(() => tasks.map((t) => experiment(t)));
   const [index, choose] = useState(0);
+  const [explainCopy, whyCopy] = useState(false);
+  const [preview, inspect] = useState<number | null>(null);
   const [playing, play] = useState(false);
   const [fresh, test] = useState(false);
   const [selected, select] = useState(() =>
@@ -122,6 +145,8 @@ export function Teach({
   const limit = noisy ? 600 : task === "Rings" ? 30 : 100;
   const complete = run.cursor >= limit;
   function resetView() {
+    inspect(null);
+    whyCopy(false);
     play(false);
     compare(false);
     test(false);
@@ -144,6 +169,7 @@ export function Teach({
     redraw((x) => x + 1);
   }
   function advance(n: number) {
+    inspect(null);
     practice(lesson, Math.min(n, limit - run.cursor), rate);
     if (run.cursor === limit) play(false);
     redraw((x) => x + 1);
@@ -171,7 +197,11 @@ export function Teach({
   }, [active, playing, lesson, rate]);
   if (!active) return null;
   const shown = before && linear ? linear : run;
-  const epoch = before ? (linear ? run.cursor : 0) : choice || shown.cursor;
+  const epoch = before
+    ? linear
+      ? run.cursor
+      : 0
+    : (preview ?? (choice || shown.cursor));
   const frame = shown.history[epoch];
   const data = fresh ? shown.validation : shown.data;
   const val =
@@ -192,7 +222,7 @@ export function Teach({
     prediction = guess(shown, epoch, point);
   const err = data.length - hits;
   const mode = fresh ? "fresh" : "practice";
-  const end = choice || run.cursor;
+  const end = preview ?? (choice || run.cursor);
   const base = linear ?? run,
     baseEpoch = linear ? end : 0;
   const current = before ? countRight(run, end, fresh) : hits,
@@ -221,6 +251,12 @@ export function Teach({
     }
   }
   function message() {
+    if (preview !== null)
+      return (
+        "The map shows the selected pass. Your latest weights are still at pass " +
+        run.cursor +
+        "."
+      );
     if (before)
       return linear
         ? "The same points and passes, with one straight cut. The dashed pairs cross."
@@ -273,6 +309,10 @@ export function Teach({
     select(firstMiss(shown, epoch, value ? shown.validation : shown.data));
   }
   function primary() {
+    if (preview !== null) {
+      inspect(null);
+      return;
+    }
     if (playing) {
       play(false);
       return;
@@ -315,6 +355,7 @@ export function Teach({
     window.scrollTo(0, 0);
   }
   function actionLabel() {
+    if (preview !== null) return "Back to result";
     if (playing) return "Pause";
     if (before) return "Back to result";
     if (!complete)
@@ -329,6 +370,7 @@ export function Teach({
     return solved ? "Try " + tasks[index + 1] : "Try medium steps";
   }
   function headline() {
+    if (preview !== null) return "Inspecting pass " + preview;
     if (before) return "Compare predictions";
     if (solved)
       return {
@@ -350,13 +392,27 @@ export function Teach({
         <div>
           <h1>Training lab</h1>
         </div>
-        {!noisy && (
+        {noisy ? (
+          <button
+            aria-expanded={explainCopy}
+            onClick={() => whyCopy(!explainCopy)}
+          >
+            Copy limits
+          </button>
+        ) : (
           <button
             title={"Copy " + task + " at pass " + epoch + " to Free lab"}
             onClick={() => open({ ...shown, cursor: epoch })}
           >
             <SlidersHorizontal size={16} /> Copy to lab
           </button>
+        )}
+        {noisy && explainCopy && (
+          <p className="pgCopyInfo">
+            This challenge flips one in five practice labels. Free lab uses the
+            original labels, so it opens separately. Your work here stays in
+            this tab.
+          </p>
         )}
         <p>
           {before
@@ -473,7 +529,7 @@ export function Teach({
               {playing ? <Pause /> : complete ? <ArrowRight /> : <Play />}
               {actionLabel()}
             </button>
-            {!complete && !before && (
+            {!complete && !before && preview === null && (
               <button
                 aria-label="Train for one pass"
                 onClick={() => {
@@ -494,7 +550,7 @@ export function Teach({
             </button>
           </div>
           <div className="pgCompare">
-            {!complete && !before && (
+            {!complete && !before && preview === null && (
               <button
                 onClick={() => {
                   play(false);
@@ -513,6 +569,7 @@ export function Teach({
               <button
                 onClick={() => {
                   play(false);
+                  inspect(null);
                   compare(true);
                   mainButton.current?.focus({ preventScroll: true });
                   scrollToMap();
@@ -532,6 +589,7 @@ export function Teach({
                     key={e}
                     aria-pressed={choice === e}
                     onClick={() => {
+                      inspect(null);
                       lesson.choice = e;
                       if (!fresh) select(firstMiss(run, e, run.validation));
                       test(true);
@@ -557,7 +615,7 @@ export function Teach({
         <div className="pgCoach">
           <div role="status" aria-live={playing ? "off" : "polite"}>
             <h2>
-              {solved && !before && <Check size={19} />}
+              {solved && preview === null && !before && <Check size={19} />}
               {headline()}
             </h2>
             <p>{message()}</p>
@@ -605,24 +663,42 @@ export function Teach({
               ? "Use these fresh points to choose a model. That’s validation. An independent test would need another set."
               : "Tap any shape or use the arrow keys on the map. The shaded regions show the two guesses."}
           </p>
-          <button className="pgLink" onClick={() => open()}>
-            Open Free lab <ArrowRight size={15} />
-          </button>
-          <small>
-            Opens the separate workspace as you left it.
-            {!noisy &&
-              " Use Copy to lab above to bring this challenge with you."}
-          </small>
           <details open={noisy || undefined} key={task}>
-            <summary>Loss over time</summary>
+            <summary>
+              Loss over time
+              {run.cursor && !(before && linear) ? " · Drag to inspect" : ""}
+            </summary>
             <p>
-              Lower is better. Confident mistakes cost more. Each pass is one
-              epoch. Solid shows practice, dashed shows fresh points.
+              Lower is better. Solid shows practice, dashed shows fresh points.
             </p>
             {before && linear ? (
               <p>One-line model at pass {epoch}</p>
             ) : (
-              <LossPlot lesson={lesson} epoch={epoch} />
+              <>
+                <LossPlot
+                  lesson={lesson}
+                  epoch={epoch}
+                  inspect={(pass) => {
+                    play(false);
+                    compare(false);
+                    inspect(pass === (choice || run.cursor) ? null : pass);
+                  }}
+                />
+                <div className="pgPlotReadout">
+                  <b>Pass {epoch}</b>
+                  {preview === null ? (
+                    <span>
+                      {run.cursor
+                        ? "Drag to inspect a pass"
+                        : "Train to see the curve"}
+                    </span>
+                  ) : (
+                    <button onClick={() => inspect(null)}>
+                      Return to pass {choice || run.cursor}
+                    </button>
+                  )}
+                </div>
+              </>
             )}
             <div className="pgBetween pgValues">
               <span>Practice {frame.loss.toFixed(3)}</span>
@@ -655,6 +731,14 @@ export function Teach({
               </div>
             </details>
           )}
+          <button className="pgLink" onClick={() => open()}>
+            Open Free lab <ArrowRight size={15} />
+          </button>
+          <small>
+            {noisy
+              ? "Your separate workspace opens with clean data. Return to Challenges to resume here."
+              : "Resume your separate workspace. To take this run with you, choose Copy to lab above."}
+          </small>
           <details>
             <summary>How this map works</summary>
             <p>
