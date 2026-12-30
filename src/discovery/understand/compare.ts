@@ -38,19 +38,21 @@ export function compare(base: Signal, current: Signal) {
     return (
       title + " The top scores tie. The model picks the lower digit first."
     );
-  const k = order(now.map((x, i) => Math.abs(x - before[i])))[0];
+  // Follow the digit on screen. The largest movement may belong to an unrelated class.
+  const k = b;
   const diff = now[k] - before[k];
   const remaining = pair.filter((n) => !current.disabled.includes(n));
   const next =
     remaining.length === 1
       ? "Try turning off " + (remaining[0] === 32 ? "01" : "16") + " too."
       : a === b
-        ? "Try another sample."
-        : "Restore the signals to check.";
-  if (!diff)
+        ? "Try a different neuron."
+        : "Compare the two scores.";
+  if (now.every((v, i) => v === before[i]))
     return (
       title + " All ten scores stayed the same at model precision. " + next
     );
+  if (!diff) return title + " Its score held steady. Other scores changed.";
   const points = Math.abs(diff) * 100;
   const evidence =
     percent(before[k]) === percent(now[k])

@@ -1457,3 +1457,42 @@
     font-size: 12px;
   }
 }
+.arena-page .ar-motion span {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.arena-page .ar-breed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--secondary);
+  margin-block: 9px;
+}
+.arena-page .ar-breed button {
+  flex: none;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--tile);
+}
+.arena-page .ar-breed svg {
+  width: 14px;
+}
+@media (max-width: 675px) {
+  .arena-page .ar-motion span {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .arena-page .ar-breed span {
+    line-height: 1.35;
+  }
+  .arena-page .ar-breed button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .arena-page .ar-controls .ar-primary {
+    min-width: 0;
+    font-size: 13px;
+  }
+}

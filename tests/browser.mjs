@@ -67,7 +67,7 @@ try {
     await press("Spirals");
     await press("Start training");
     await page.getByText("Spirals separated", { exact: true }).waitFor();
-    await press("Explore this model in free lab");
+    await press("Copy to lab");
     await epoch.waitFor();
     assert.equal(await epoch.inputValue(), "100");
     await snap("training");
@@ -132,6 +132,13 @@ try {
     await page.getByRole("heading", { name: "Feature map" }).waitFor();
     await press("Back to output");
     await press("XOR");
+    assert.equal(
+      await page.getByLabel("Activation", { exact: true }).isVisible(),
+      false,
+    );
+    await page
+      .getByText("Edit network & learning rate", { exact: true })
+      .click();
     await press("Remove layer");
     await press("Remove layer");
     await press("Add layer");
@@ -156,7 +163,7 @@ try {
     assert.equal(await epoch.inputValue(), epochAtPause);
     await press("Field guide");
     await press("Close guide");
-    await go("Evolution");
+    await go("Cars");
     await snap("circuit");
     await press("Finish heat");
     for (let i = 0; i < 4; i++) await press("Next result");
@@ -174,7 +181,7 @@ try {
     await page.getByRole("button", { name: "Resume heat" }).waitFor();
     await press("Field guide");
     await press("Close guide");
-    await go("Digit lab");
+    await go("Digits");
     await page.locator(".score b").waitFor();
     await page.locator(".micro summary").click();
     assert.equal(await page.locator(".micro tbody tr").count(), 32);
@@ -230,7 +237,7 @@ try {
     await page.mouse.up();
     assert.equal(await score(), "7");
     await press("Reset experiment");
-    await go("Training lab");
+    await go("Train");
     await epoch.waitFor();
     assert.equal(await epoch.inputValue(), epochAtPause);
     await press("Saved runs");
@@ -269,6 +276,9 @@ try {
     await input.setInputFiles(path);
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     assert.equal(await epoch.inputValue(), epochAtPause);
+    await page
+      .getByText("Edit network & learning rate", { exact: true })
+      .click();
     await press("Trace gradient");
     await page.getByLabel("Connection", { exact: true }).selectOption("0");
     await page.locator(".contributions input").press("End");
@@ -292,7 +302,7 @@ try {
     await page.evaluate(() => (location.hash = "training/run/bad"));
     await page.getByText(/run link is invalid/).waitFor();
     assert.equal(await epoch.inputValue(), epochAtPause);
-    await go("Academy");
+    await go("Puzzles");
     await snap("academy");
     const solve = async (last = false) => {
       await press("Check answer");
@@ -327,13 +337,13 @@ try {
     await page
       .getByRole("button", { name: "Start training", exact: true })
       .waitFor();
-    await go("Academy");
+    await go("Puzzles");
     await page.getByText("5 / 5", { exact: true }).waitFor();
     await press("Reset progress");
     await press("Clear results");
     await page.getByText("0 / 5", { exact: true }).waitFor();
 
-    await go("Arena");
+    await go("Walkers");
     await page.getByRole("heading", { name: "Walker arena" }).waitFor();
     assert.ok(
       await page
@@ -365,16 +375,16 @@ try {
     assert.equal(standings.length, 5);
     await snap("tournament");
 
-    await go("Neural atlas");
+    await go("Atlas");
     await page.locator(".bp-tag").waitFor();
     await snap("atlas");
     const prediction = () => page.locator(".bp-result strong").textContent();
     assert.equal(await prediction(), "4");
-    await press("Inspect highlighted unit");
-    await press("Mute unit");
+    await press("Inspect highlighted neuron");
+    await press("Mute neuron");
     assert.equal(await prediction(), "8");
     await snap("atlas-muted");
-    await press("Restore unit");
+    await press("Restore neuron");
     assert.equal(await prediction(), "4");
     await press("Close inspector");
     await press("Follow signal");
@@ -383,7 +393,7 @@ try {
     await press("Network and display settings");
     await page.getByRole("button", { name: /Large network/ }).click();
     await page.locator(".bp-generated").waitFor({ state: "attached" });
-    await go("Arena");
+    await go("Walkers");
     await page.getByRole("heading", { name: "Walker arena" }).waitFor();
     await results.first().waitFor();
     assert.deepEqual(await results.allTextContents(), standings);

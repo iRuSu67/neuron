@@ -48,7 +48,7 @@ The best two return unchanged. Each other driver samples one of the top four. Va
 
 ### Arena
 
-The page requests a zero-generation budget. No warmup occurs on entry. Start training watches a heat and stops on the actual contestant. **Skip to result** computes the remaining ticks. **Breed next** shows the returning champion while all 48 walkers are evaluated. **Train 1 now** computes the same generation immediately. **Train 4 more** computes four further generations. **Apply setup** replaces both populations and uses the requested starting budget.
+The page requests a zero-generation budget. No warmup occurs on entry. Start training watches a heat and stops on the actual contestant. **Skip to result** computes the remaining ticks. **Watch next round** shows the returning champion while all 48 walkers are evaluated. **Skip next round** computes the same generation immediately. **Train 4 more** computes four further generations. **Apply setup** replaces both populations and uses the requested starting budget.
 
 The top two per team survive and the remaining 22 draw from the top six. Starting numbers resolve equal scores in stable order. These numbers differ from team seeds. The first and latest champion comparison re-simulates both controllers on training ground in the selected team's livery. Replays preserve partial training and do not consume the selection random stream.
 

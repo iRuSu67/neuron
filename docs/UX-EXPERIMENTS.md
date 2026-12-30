@@ -12,7 +12,7 @@ Based on `60162e9`. The three routes use the same models, seeds, scoring, traini
 
 - Explain that white rings mark errors, the numbered pointer follows a point and the XOR dashes connect real examples. The boundary is sampled. Predictions use exact coordinates. A clean challenge opens a separate timeline copy. The noisy task uses validation to select a checkpoint, so it needs separate data for an independent test.
 - Describe the ring as the live front car, then the best run at rest. A retired car can still hold the best distance. Dashes show the first heat’s best path. Path review samples every third tick plus the terminal pose and holds stopped cars. Next result runs the selected variation instantly. Reset applies to one track with one level of undo.
-- The floor notch tracks the torso. The score uses supported travel after slip and the team best refers to a completed generation. Breed next and Train 1 now run the same round at different viewing speeds. Setup edits are drafts until applied. Wide view aligns lanes by default. The last course and the five-course total can have different winners.
+- The floor notch tracks the torso. The score uses supported travel after slip and the team best refers to a completed generation. Watch next round and Skip next round run the same round at different viewing speeds. Setup edits are drafts until applied. Wide view aligns lanes by default. The last course and the five-course total can have different winners.
 
 ## Review
 

@@ -109,8 +109,8 @@ try {
     await button("Forward").waitFor({ state: "attached" });
     await p.keyboard.press("w");
     await p.keyboard.press("r");
-    await button("Inspect highlighted unit").waitFor();
-    await link("Digit lab").click();
+    await button("Inspect highlighted neuron").waitFor();
+    await link("Digits").click();
     await score(".score b", "3");
     await button("Play animation").waitFor();
     await fits();
@@ -234,10 +234,10 @@ try {
     await button("Next stop").tap();
     await fits();
     await button("Exit journey").tap();
-    await link("Digit lab").tap();
+    await link("Digits").tap();
     await button("Undo stroke").tap();
     await score(".score b", "–");
-    await link("Academy").tap();
+    await link("Puzzles").tap();
     await p.getByLabel("Signal weight").press("End");
     for (let i = 0; i < 10; i++) await p.keyboard.press("ArrowLeft");
     await button("Check answer").tap();
@@ -331,9 +331,10 @@ try {
     assert.ok(fits, "Both scores must be visible together");
     await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
-    await button("How it works").press("Enter");
+    await button("Why did the AI guess 8?").tap();
     await link("Inspect this drawing in 3D").tap();
     await button("Restore 1 muted").waitFor();
+    assert.match(await p.locator(".bp-count").innerText(), /From intro/);
     await score(".bp-result strong", "8");
     await button("Restore 1 muted").tap();
     await score(".bp-result strong", "4");

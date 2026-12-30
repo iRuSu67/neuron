@@ -155,7 +155,7 @@ try {
   await p.locator("#stop-options button").nth(1).tap();
   await see(p, ".pgDelta", "252 of 256");
   await see(p, "#stop-options", "252 to 227");
-  assert.equal(await button(p, "Explore this model in free lab").count(), 0);
+  assert.equal(await button(p, "Copy to lab").count(), 0);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   console.log(
     "Pinned correction, partial validation, capacity, rate and noisy checkpoint passed under 4× CPU throttling",

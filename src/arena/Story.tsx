@@ -33,13 +33,15 @@ function trainingNote(s: Session) {
   if (s.warming)
     return "Both teams get the same six seconds per generation. The strongest two on each team return unchanged.";
   if (!s.tick)
-    return "All 24 per team run at once. Watch #01 try random controls. Early falls are normal.";
+    return "Watch #01. All 24 run together. Only steps with a firm foothold count. A fall wipes out the score.";
   if (s.tick === TICKS) {
     const best = score(lab.champion!),
       last = lab.history.at(-2);
     const gain = last ? best - last.best : 0;
     return (
-      credit(walker) +
+      (walker.fallen
+        ? "You watched #01 fall. That cancels its distance, so it scores zero."
+        : "You watched #01. " + credit(walker)) +
       " " +
       number(lab.rankedIds[0]) +
       " ranked first at " +
@@ -49,7 +51,7 @@ function trainingNote(s: Session) {
         ? gain > 0
           ? "Up " + metres(gain) + " from Gen " + last.generation + "."
           : "No new record this time."
-        : "Replay the winner.")
+        : "All 24 ran together.")
     );
   }
   return (

@@ -111,6 +111,7 @@ function surface(dir: Vector3, small: boolean, inset: number, out: Vector3) {
 }
 
 export type Node = Unit & {
+  sheet?: boolean;
   dir: Vector3;
   p: Vector3;
   small: boolean;
@@ -123,7 +124,7 @@ export type Wire = {
   phase: number;
   weight: number;
 };
-export type Layout = { nodes: Node[][]; wires: Wire[] };
+export type Layout = { sheet: boolean; nodes: Node[][]; wires: Wire[] };
 function place(net: Network, layer: number, index: number): Node {
   const n = net.sizes[layer],
     small = layer === 2 && (net.large ? index % 8 === 0 : index % 4 !== 3);
@@ -190,6 +191,15 @@ export function wire(net: Network, from: Node, to: Node): Wire {
   const phase = random(seed),
     points = new Float32Array(3 * 49);
   const p = new Vector3();
+  if (from.sheet) {
+    for (let j = 0; j <= 48; j++) {
+      const t = j / 48;
+      p.lerpVectors(from.p, to.p, t * t * (3 - 2 * t));
+      p.x = from.p.x * (1 - t) + to.p.x * t;
+      p.toArray(points, 3 * j);
+    }
+    return { from, to, phase, points, weight: weightAt(net, from, to) };
+  }
   const inset =
     phase < 0.19 ? 0.17 + phase * 2.6 : 0.01 + 0.105 * random(seed + 24);
   const route = arc(from.dir, to.dir, seed);
@@ -279,10 +289,36 @@ export function position(w: Wire, t: number, out = new Vector3()) {
   );
 }
 
-export function layout(net: Network): Layout {
+export function layout(net: Network, sheet = false): Layout {
   const nodes = net.sizes.map((n, l) =>
     Array.from({ length: n }, (_, i) => place(net, l, i)),
   );
+  // Keep the classifier in reading order. The input plane preserves raster
+  // addresses and each ellipse has one position per learned neuron.
+  if (sheet) {
+    for (const group of nodes)
+      for (const n of group) {
+        n.sheet = true;
+        const i = n.index;
+        if (n.layer === 0) {
+          const x = (i % 12) - 5.5;
+          n.p.set(
+            -4.05 + x * 0.215,
+            (5.5 - Math.floor(i / 12)) * 0.235,
+            x * 0.088,
+          );
+        } else if (n.layer === 3) n.p.set(4.7, 2.88 - i * 0.64, 0);
+        else {
+          const first = n.layer === 1;
+          const a = (tau * (i + 0.5)) / group.length + (first ? 0 : -1.35);
+          n.p.set(
+            (first ? -0.98 : 1.89) + (first ? 0.91 : 0.73) * Math.sin(a),
+            (first ? 3.62 : 2.92) * Math.cos(a),
+            (first ? 1.28 : 1.05) * Math.sin(a),
+          );
+        }
+      }
+  }
   const wires: Wire[] = [];
   // A stratified prefix provides coverage of every layer even at the
   // smallest edge budget. Extra strands resolve on approach.
@@ -314,7 +350,7 @@ export function layout(net: Network): Layout {
       }
     }
   }
-  return { nodes, wires };
+  return { nodes, wires, sheet };
 }
 
 export type Scene = ReturnType<typeof scene>;

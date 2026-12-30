@@ -41,9 +41,12 @@ export async function loadModel() {
     predict: (a: number, b: number) => void;
   };
   const values = new Float32Array(memory.buffer, buffer(), 202);
-  const infer = (ink: Drawing, disabled: number[]): Signal => {
+  const fromPixels = (
+    pixels: ArrayLike<number>,
+    disabled: number[],
+  ): Signal => {
     values.fill(0);
-    values.set(raster(ink));
+    values.set(pixels);
     const blank = !values.some(Boolean);
     let a = 0,
       b = 0;
@@ -61,5 +64,7 @@ export async function loadModel() {
       disabled,
     };
   };
-  return Object.assign(infer, { weight });
+  const infer = (ink: Drawing, disabled: number[]) =>
+    fromPixels(raster(ink), disabled);
+  return Object.assign(infer, { weight, fromPixels });
 }

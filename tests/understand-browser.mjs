@@ -97,7 +97,23 @@ async function digits() {
   assert.deepEqual(scores, ["7", "7", "7", "3"]);
   await p.getByRole("switch", { name: "Signal 16" }).tap();
   assert.equal(await guess(p), "7");
+  assert.match(await p.locator(".dg-reason").innerText(), /3 to 7/);
   assert.match(await p.locator(".dg-reason").innerText(), /turning off 16/);
+  await tap("Why 7?");
+  const expl = p.getByRole("dialog", { name: "Why 7 instead of 3?" });
+  await expl.waitFor();
+  await reachable(button(p, "Cover square"));
+  const scoresBefore = await expl.locator(".why-score").allTextContents();
+  await tap("Cover square");
+  await button(p, "Put ink back").waitFor();
+  await tap("Put ink back");
+  assert.deepEqual(
+    await expl.locator(".why-score").allTextContents(),
+    scoresBefore,
+  );
+  await tap("Next ink square");
+  await tap("Close explanation");
+  assert.equal(await guess(p), "7");
   assert.match(
     await p.locator(".dg-comparison tr[aria-current]").innerText(),
     /01 off/,
@@ -199,9 +215,14 @@ async function drawing() {
     await p.locator(".bp-evidence").innerText(),
     new RegExp("Guess " + masked),
   );
+  await tap("Signal math");
+  assert.match(await p.locator(".bp-formula").innerText(), /×.+≈/);
+  await tap("Why " + masked + "?");
+  await tap("Cover square");
+  await tap("Close explanation");
   await tap("Exit journey");
   await tap("Restore 2 muted");
-  await link(p, "Digit lab").tap();
+  await link(p, "Digits").tap();
   await pad.waitFor();
   assert.equal(await guess(p), masked);
   assert.equal(await pad.locator("polyline").count(), 2);
@@ -228,13 +249,40 @@ async function atlas() {
   const press = (name) => button(p, name).press("Enter");
   await p.locator(".bp-viewport[data-renderer=Canvas]").waitFor();
   await key("i");
-  await press("Mute unit");
+  await press("Mute neuron");
   assert.match(await p.locator(".bp-change").innerText(), /4[\s\S]*8/);
   await p.locator(".bp-pin[data-off=true]").waitFor();
-  await press("Restore unit");
+  await press("Restore neuron");
+  assert.match(
+    await p.locator(".bp-change").innerText(),
+    /Last switch[\s\S]*8[\s\S]*4/,
+  );
+  await press("Why 4?");
+  await button(p, "Cover square").waitFor();
+  await key("Escape");
   await press("Close inspector");
   await key("g");
   await button(p, "Play").waitFor();
+  await ready(p);
+  // At the first stop the pulse belongs to the selected ink square. A
+  // repeated paused frame used to put it at the chase camera's focal point.
+  const aligned = await p.locator(".bp-viewport").evaluate((host) => {
+    const [drawing, pulse] = [...host.querySelectorAll("canvas")].map((c) =>
+      c.getContext("2d").getImageData(0, 0, c.width, c.height),
+    );
+    let overlap = 0;
+    for (let i = 0; i < pulse.data.length; i += 4) {
+      if (
+        pulse.data[i + 3] > 80 &&
+        drawing.data[i] > 190 &&
+        drawing.data[i + 1] > 90 &&
+        drawing.data[i + 2] < 145
+      )
+        overlap++;
+    }
+    return overlap;
+  });
+  assert.ok(aligned > 0, "The paused pulse overlaps the first orange pixel");
   const cell = p.locator(".bp-journey svg.bp-pixels");
   const attr = await cell.getAttribute("aria-label");
   const [row, col] = attr.match(/\d+/g).map(Number);
@@ -266,13 +314,15 @@ async function atlas() {
   const count = await paints();
   await p.waitForFunction((v) => window.atlasPaints > v, count);
   for (let i = 0; i < 2; i++) {
-    await link(p, "Digit lab").press("Enter");
+    await link(p, "Digits").press("Enter");
     await button(p, "Mute two neurons").waitFor();
     await ready(p);
     const off = await paints();
     await ready(p);
     assert.equal(await paints(), off);
-    await link(p, "Neural atlas").press("Enter");
+    await link(p, "Atlas").press("Enter");
+    await p.locator(".bp-count").filter({ hasText: "From Digits" }).waitFor();
+    assert.equal(await p.locator(".bp-result strong").innerText(), "7");
     await p.waitForFunction((v) => window.atlasPaints > v, off);
   }
   await p.close();

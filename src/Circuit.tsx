@@ -19,6 +19,7 @@ import {
   evolve,
   skipHeat,
   tick,
+  testDriver,
   type Garage,
 } from "./playground/grid";
 import "./playground/play.css";
@@ -160,7 +161,101 @@ function Records({ g }: { g: Garage }) {
   );
 }
 
+function RoadTest({
+  original,
+  trial,
+  close,
+  train,
+  resume,
+}: {
+  original: Garage;
+  trial: Garage;
+  close: () => void;
+  train: () => void;
+  resume: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const winner = original.race.leader,
+    driver = trial.race.leader;
+  const [time, seek] = useState(driver.stopped);
+  useLayoutEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  const result = (d: typeof driver) =>
+    d.finished ? seconds(d.finished) : pct(d.fitness) + " of a lap";
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="pg-transfer-title"
+      className="pgTransfer"
+      onClose={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dialog.current?.close();
+      }}
+    >
+      <article>
+        <div className="pgTransferHead">
+          <h2 id="pg-transfer-title">
+            Driver {number(winner.id)} on {trial.track.name}
+          </h2>
+          <button onClick={() => dialog.current?.close()}>Close</button>
+        </div>
+        <p>
+          Same steering rules, different track. This is a single test. Both
+          training runs stay as you left them.
+        </p>
+        <div className="pgRoad">
+          <TrackView
+            g={trial}
+            ghost={false}
+            chase={false}
+            inspection={time === driver.stopped ? null : time}
+          />
+        </div>
+        <label>
+          Replay · {seconds(time)}
+          <input
+            aria-label="Test drive time"
+            type="range"
+            min={0}
+            max={driver.stopped}
+            value={time}
+            onChange={(e) => seek(+e.target.value)}
+          />
+        </label>
+        <div className="pgTransferStats">
+          <span>
+            {original.track.name}
+            <b>{result(winner)}</b>
+          </span>
+          <span>
+            {trial.track.name}
+            <b>{result(driver)}</b>
+          </span>
+        </div>
+        <p>
+          {driver.finished
+            ? "The same driver finished both tracks without more training."
+            : driver.reason +
+              ". Winning on " +
+              original.track.name +
+              " didn’t teach this driver every turn on " +
+              trial.track.name +
+              "."}
+        </p>
+        <button className="primary" onClick={train}>
+          {resume ? "Resume training on " : "Train new drivers on "}
+          {trial.track.name} <ArrowRight size={16} />
+        </button>
+      </article>
+    </dialog>
+  );
+}
 export function Circuit({ active }: { active: boolean }) {
+  const [trial, setTrial] = useState<Garage | null>(null);
+  useEffect(() => {
+    if (!active) setTrial(null);
+  }, [active]);
   const [garages] = useState(() => new Map<Track, Garage>());
   const [track, choose] = useState(tracks[0]);
   if (active && !garages.has(track)) garages.set(track, garage(track));
@@ -243,6 +338,10 @@ export function Circuit({ active }: { active: boolean }) {
     finished = r.cars.filter((c) => c.finished).length,
     out = r.cars.length - count - finished;
   const next = tracks.find((t) => !garages.get(t)?.results.at(-1)?.finished);
+  const testTrack =
+    next && next !== track
+      ? next
+      : tracks[(tracks.indexOf(track) + 1) % tracks.length];
   const idle = !r.tick && r.generation === 1,
     won = !!last?.finished,
     ready = r.done && !playing;
@@ -276,6 +375,7 @@ export function Circuit({ active }: { active: boolean }) {
     play(false);
     batch(false);
     scrub(null);
+    setTrial(null);
     choose(t);
     seeRoad();
   }
@@ -305,8 +405,17 @@ export function Circuit({ active }: { active: boolean }) {
   }
   return (
     <main className="wrap pgRace">
+      {trial && (
+        <RoadTest
+          original={g}
+          trial={trial}
+          resume={!!garages.get(trial.track)?.race.tick}
+          close={() => setTrial(null)}
+          train={() => switchTrack(trial.track)}
+        />
+      )}
       <div className="intro">
-        <h1>Evolution circuit</h1>
+        <h1>Train a driver</h1>
         <p>
           Get one car around the track. Cars steer themselves. You choose how
           the next drivers change.
@@ -467,11 +576,27 @@ export function Circuit({ active }: { active: boolean }) {
                 {r.done ? "Next result" : "Finish heat"}
               </button>
             </div>
-            {ready && won && next && (
-              <button className="pgAdvance" onClick={() => switchTrack(next)}>
-                Take on {next.name}
-                <ArrowRight size={16} />
-              </button>
+            {ready && won && (
+              <>
+                <button
+                  className="pgAdvance"
+                  onClick={() => setTrial(testDriver(testTrack, driver))}
+                >
+                  Test {number(driver.id)} on {testTrack.name}
+                  <ArrowRight size={16} />
+                </button>
+                {next && (
+                  <button
+                    className="pgAdvance"
+                    onClick={() => switchTrack(next)}
+                  >
+                    {garages.get(next)?.race.tick
+                      ? "Resume training on "
+                      : "Train new drivers on "}
+                    {next.name}
+                  </button>
+                )}
+              </>
             )}
             {r.done && (
               <div className="pgPlan">

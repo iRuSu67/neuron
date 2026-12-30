@@ -120,3 +120,15 @@ export function gain(g: Garage) {
     " than last heat."
   );
 }
+
+// A single held-out drive, with no population, selection or mutation. Never
+// insert a transfer score into either track's training history.
+export function testDriver(track: Track, driver: Car) {
+  const trial = garage(track);
+  const r = trial.race;
+  r.cars = [r.leader];
+  r.leader.genes = driver.genes.slice();
+  r.leader.id = driver.id;
+  while (!r.done) stepRace(r);
+  return trial;
+}

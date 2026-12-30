@@ -282,6 +282,7 @@ export function Hub({
                       )}
                     </div>
                     <div className="ds-brief">
+                      <span className="ds-lab-name">{place.short}</span>
                       <strong>{place.action}</strong>
                       <p>{place.line}</p>
                       {place.id === "academy" && progress > 0 && (

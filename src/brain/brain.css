@@ -231,7 +231,8 @@
   padding-top: 14px;
 }
 .brain-page .bp-menu p,
-.brain-page .bp-inspector p {
+.brain-page .bp-inspector > p,
+.brain-page .bp-inspector .bp-math p {
   font-size: 12px;
   margin: 10px 0 0;
   color: #abbbcf;
@@ -934,7 +935,7 @@
   cursor: pointer;
   margin: 0;
 }
-.brain-page .bp-stage button,
+.brain-page .bp-stage > button,
 .brain-page .bp-finish {
   background: #18334b;
   color: #eaffff;
@@ -948,12 +949,12 @@
   color: var(--aqua);
   padding-inline: 5px;
 }
-.brain-page .bp-stage button:first-child {
+.brain-page .bp-stage > button:first-child {
   background: var(--action);
   color: white;
   min-width: 97px;
 }
-.brain-page .bp-stage button:first-child:hover:enabled {
+.brain-page .bp-stage > button:first-child:hover:enabled {
   background: var(--action-hover);
 }
 .brain-page .bp-finish {
@@ -1179,12 +1180,12 @@
     font-size: 13px;
     margin-bottom: 0;
   }
-  .brain-page .bp-stage button {
+  .brain-page .bp-stage > button {
     padding-inline: 6px;
     font-size: 12px;
     gap: 5px;
   }
-  .brain-page .bp-stage button:first-child {
+  .brain-page .bp-stage > button:first-child {
     min-width: 82px;
   }
   .brain-page .bp-journey {
@@ -1253,7 +1254,7 @@
   .brain-page .bp-journey small {
     font-size: 11px;
   }
-  .brain-page .bp-stage button {
+  .brain-page .bp-stage > button {
     font-size: 11px;
   }
   .brain-page .bp-journey .bp-calc {
@@ -1304,7 +1305,7 @@
     font-size: 21px;
     line-height: 1.3;
   }
-  .brain-page .bp-stage button {
+  .brain-page .bp-stage > button {
     padding-inline: 6px;
     font-size: 12px;
     gap: 4px;
@@ -1414,4 +1415,74 @@
   .brain-page .bp-continue a {
     font-size: 11px;
   }
+}
+
+/* A dark drawing board keeps low signals visible without additive glow. */
+.brain-page[data-sheet="true"] {
+  --aqua: #ffc18d;
+  --mist: #b1c3ce;
+  --line: #345062;
+  background:
+    radial-gradient(circle, #8db7cb24 0.7px, transparent 1px) 50% 50%/18px 18px,
+    #0a1823;
+}
+.brain-page[data-sheet="true"] .bp-viewport canvas {
+  mix-blend-mode: normal;
+}
+.brain-page[data-sheet="true"] .bp-glass {
+  border-radius: 9px;
+  background: #0c1c28f7;
+  box-shadow: none;
+}
+.brain-page[data-sheet="true"] .bp-primary {
+  background: #ffae68;
+  color: #111e29;
+}
+.brain-page[data-sheet="true"] .bp-primary:hover {
+  background: #ffcca1;
+}
+.brain-page[data-sheet="true"] .bp-pin .bp-tag {
+  background: #0b1a27;
+  box-shadow: none;
+}
+.brain-page .bp-inspector .why-open {
+  color: var(--aqua);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 6px 10px;
+  min-height: 44px;
+}
+.brain-page .bp-inspector .ink-source svg {
+  width: 80px;
+  height: auto;
+}
+.brain-page .bp-inspector .ink-source p {
+  color: var(--mist);
+}
+.brain-page .bp-inspector h2 span {
+  font-size: 17px;
+}
+.brain-page[data-sheet="true"] .bp-pin[data-side] .bp-tag {
+  left: var(--tag-x);
+  top: var(--tag-y);
+  right: auto;
+  bottom: auto;
+  border-color: var(--line);
+  border-radius: 6px;
+}
+.brain-page[data-sheet="true"] .bp-pin[data-side] .bp-lead {
+  left: 0;
+  top: 0;
+  height: 1px;
+  width: var(--leader);
+  transform-origin: left center;
+  transform: rotate(var(--tilt)) translateX(17px);
+}
+.brain-page[data-sheet="true"] .bp-lead i {
+  display: none;
+}
+.brain-page[data-sheet="true"] .bp-ring {
+  box-shadow: none;
+  border-color: #fff1de;
+  background: none;
 }

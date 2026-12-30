@@ -17,13 +17,13 @@ const directions = {
       </>
     ),
     watch:
-      "Brighter lights send stronger signals in each group. The path shows one way the ink helps the winning digit. A muted neuron stays silent, so the path follows signals that still get through.",
+      "Brighter neurons send stronger signals within each layer. The path shows one way the ink helps the winning digit. A muted neuron stays silent, so the path follows signals that still get through.",
     try: (
       <>
         Use <strong>Next</strong> to move at your pace.{" "}
         <strong>Signal math</strong> pauses the journey and shows the
-        calculation. At the finish, compare the winner with the next highest
-        score.
+        calculation. At the finish, choose <strong>Why</strong> to cover a
+        square of ink and run the classifier again.
       </>
     ),
     detail: "Moving around the map",
@@ -91,7 +91,8 @@ const directions = {
         Choose <strong>Copies</strong>, then <strong>Next result</strong>. Try{" "}
         <strong>Mixed</strong> to vary the inherited controls and run another
         heat. <strong>Next result</strong> skips the animation. The dashed path
-        shows the first winner’s route.
+        shows the first winner’s route. After a full lap, use{" "}
+        <strong>Test</strong> to try the winning driver on a different track.
       </>
     ),
     detail: "How the drivers work",
@@ -108,18 +109,19 @@ const directions = {
     ),
     watch: (
       <>
-        <strong>Body</strong> shows how far the walker moved.{" "}
-        <strong>Score</strong> counts distance with feet on the ground and
-        subtracts slipping. A fall scores zero. <strong>Team best</strong>{" "}
+        The number beside <strong>moved</strong> identifies the walker on
+        screen. <strong>Score</strong> counts distance with feet on the ground
+        and subtracts slipping. A fall scores zero. <strong>Best</strong>{" "}
         belongs to the best walker in the last completed round.
       </>
     ),
     try: (
       <>
-        <strong>Breed next</strong> lets you watch the next round.{" "}
-        <strong>Train 1 now</strong> runs the same round instantly. Compare the
-        champions on familiar ground, then try <strong>Race</strong> on a new
-        course.
+        <strong>Replay winner</strong> shows who won. Choose{" "}
+        <strong>Watch next round</strong> to see the next attempt.{" "}
+        <strong>Skip next round</strong> runs the same round instantly. Compare
+        the champions on familiar ground, then try <strong>Race</strong> on a
+        new course.
       </>
     ),
     detail: "What counts as walking?",
@@ -156,16 +158,17 @@ export function FieldGuide({
         {place.id === "training" && (
           <>
             <p>
-              Open a copy of a clean challenge in Free lab or start a separate
-              model. Select a point to inspect its prediction. In 3D, drag or
-              use the orbit buttons to rotate. Select a hidden neuron to see
-              where it responds.
+              Choose Copy to lab to keep this model and timeline, or Open Free
+              lab to visit your separate workspace. Select a point to inspect
+              its prediction. In 3D, drag or use the orbit buttons to rotate.
+              Select a hidden neuron to see where it responds.
             </p>
             <p>
               Save a checkpoint, rewind and change the learning rate to try
-              another path. Trace gradient shows which examples push a weight up
-              or down. Restore returns to your checkpoint. Saved runs lets you
-              keep a copy, export it or share a link.
+              another path. Open Edit network &amp; learning rate. Trace
+              gradient shows which examples push a weight up or down. Restore
+              returns to your checkpoint. Saved runs lets you keep a copy,
+              export it or share a link.
             </p>
           </>
         )}

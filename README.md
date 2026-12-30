@@ -4,7 +4,7 @@
 
 NEURON is an interactive lab for learning how AI makes decisions. Start with a handwritten **4**. Switch off the orange neuron and watch the network read the same drawing as an **8**. Turn it back on to check what caused the mistake.
 
-Open **How it works** to compare the scores. You can carry the same drawing and switch setting into the 3D map, try your own handwriting or jump to training.
+Tap the AI’s guess to compare the scores. In [Digits](https://irusu67.github.io/neuron/#digits), choose **Mute two neurons**. Turn 16 back on. When the answer flips back to 7, choose **Why 7?** and cover one square of ink. The model runs again so you can test the explanation yourself.
 
 [![A handwritten 4, the network’s guess and a highlighted neuron you can switch off](docs/intro.jpg)](https://irusu67.github.io/neuron/#intro)
 
@@ -16,17 +16,17 @@ The first three activities show how a prediction is made. The other three let yo
 
 | Experiment | Start here | What to watch |
 | --- | --- | --- |
-| [Digit lab](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons**, then **Compare 01 & 16**. [Try your handwriting](https://irusu67.github.io/neuron/#digits/draw). | Either signal alone keeps the 7 ahead. Switch both off and the AI reads it as 3. |
-| [Neural atlas](https://irusu67.github.io/neuron/#brain) | Choose **Follow signal**. Find the highlighted square of ink and open **Signal math**. | One path carries evidence from a pixel to a prediction. Other paths also contribute. |
-| [Academy](https://irusu67.github.io/neuron/#academy) | Turn the dial or slide the weight until the output reaches 0.70. | Five puzzles introduce signals, layers, learning, interventions and new data. |
-| [Training lab](https://irusu67.github.io/neuron/#training) | Choose **One pass** and watch circle #9. | The AI corrects a mistake. Switch to **Fresh** to test it on other points. |
-| [Evolution circuit](https://irusu67.github.io/neuron/#circuit) | Start the first heat. Compare **Copies** with **Mixed** in the next generations. | Small changes to a driver’s controls can help or hurt. Compare its path with the dashed first run. |
-| [Walker arena](https://irusu67.github.io/neuron/#arena) | Watch the first trial, breed new walkers and race the champions. | A walker can move forward and score zero if it falls. Test the champions on five new courses. |
+| [Digits](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons**, then **Compare 01 & 16**. [Try your handwriting](https://irusu67.github.io/neuron/#digits/draw). | Either signal alone keeps the 7 ahead. Switch both off and the AI reads it as 3. |
+| [Atlas](https://irusu67.github.io/neuron/#brain) | Choose **Follow signal**. Find the highlighted square of ink and open **Signal math**. | The orange path shows one contribution. Step through it or press Play. |
+| [Puzzles](https://irusu67.github.io/neuron/#academy) | Turn the dial or slide the weight until the output reaches 0.70. | Five puzzles introduce signals, layers, learning, interventions and new data. |
+| [Train](https://irusu67.github.io/neuron/#training) | Choose **One pass** and watch circle #9. | The AI corrects a mistake. Switch to **Fresh** to test it on other points. |
+| [Cars](https://irusu67.github.io/neuron/#circuit) | Start the first heat. Compare **Copies** with **Mixed** in the next generations. | Small changes to a driver’s controls can help or hurt. Once a car completes a lap, test the winner on a different track. |
+| [Walkers](https://irusu67.github.io/neuron/#arena) | Watch #01, replay the winner and race the champions. | A walker can move forward and score zero if it falls. Test the champions on five new courses. |
 
 ## Trace one training step
 
-1. In Training lab, finish **Rings** and choose **Explore this model in free lab**. This copies your run so you can keep experimenting without changing the challenge.
-2. Select a hidden neuron and open **Trace gradient**. Choose a weight and tap a training point to see its contribution to the gradient.
+1. In **Train**, finish **Rings** and choose **Copy to lab**. This copies your run so you can keep experimenting without changing the challenge.
+2. Select a hidden neuron, expand **Edit network & learning rate** and open **Trace gradient**. Choose a weight and tap a training point to see its contribution to the gradient.
 3. Expand **Numerical check** to compare backpropagation with a measured slope. Read the predicted weight and select **Apply one step** to verify it.
 4. Open **Compare** and slide the divider. Both surfaces use the same camera. The counts show which predictions changed on held-out examples.
 5. In **Saved runs**, choose **Share link** to reproduce the timeline or **Export JSON** for an offline copy.

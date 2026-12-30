@@ -329,7 +329,7 @@
 .is-off .ds-display strong {
   color: var(--accent);
 }
-.ds-display svg {
+.ds-opening .ds-display svg {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -1047,4 +1047,34 @@
   .ds-explain > a {
     font-size: 14px;
   }
+}
+.ds-opening button.ds-display {
+  padding: 0;
+  display: grid;
+  grid-template-columns: 100%;
+  justify-content: stretch;
+  aspect-ratio: 1;
+  border: 0;
+  background: transparent;
+  min-height: 0;
+  width: 100%;
+  color: inherit;
+}
+.ds-opening button.ds-display:hover:enabled {
+  background: transparent;
+}
+.ds-display:is(:hover, :focus-visible) > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ds-brief .ds-lab-name {
+  display: block;
+  color: var(--secondary);
+  font:
+    500 12px/1.25 Mono,
+    monospace;
+  margin: 0 0 4px;
+}
+.ds-print.print-brain {
+  background: #0a1823;
 }

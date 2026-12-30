@@ -1,3 +1,4 @@
+import { drawSheet } from "./sheet";
 import { Vector3 } from "three";
 import {
   budget,
@@ -61,6 +62,7 @@ export function canvasPaint(
   const pt = new Vector3(),
     v = new Vector3();
   function draw(f: Frame) {
+    if (f.scene.graph.sheet) return drawSheet(ctx, f, moving);
     const { scene: s, focus, follow } = f;
     ctx.setTransform(f.ratio, 0, 0, f.ratio, 0, 0);
     ctx.clearRect(0, 0, f.width, f.height);

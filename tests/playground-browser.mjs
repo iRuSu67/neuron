@@ -76,7 +76,7 @@ try {
     await hit("Back to result");
     await hit("Test on fresh points");
     await see(".pgField b", "254 / 256");
-    await hit("Explore this model in free lab");
+    await hit("Copy to lab");
     const epoch = page.getByLabel("Training epoch");
     assert.equal(await epoch.inputValue(), "100");
     await hit("Step");
@@ -102,7 +102,7 @@ try {
     await see(".pgDelta", "252 of 256");
     await see(".pgCoach h2", "Overfitting spotted");
     await snap("overfit");
-    await go("Evolution");
+    await go("Cars");
     await snap("grid");
     await hit("Start first heat");
     await see(".pgRace .pgCoach h2", "Left the road");
@@ -124,18 +124,26 @@ try {
     await see(".pgRace .pgMark", "100.0%");
     await see(".pgRace .pgBar", "Best lap · 11.22 s");
     await snap("clear");
-    await hit("Take on Summit");
+    await click(page.getByRole("button", { name: /Test #\d+ on Summit/ }));
+    await see(".pgTransferStats", "11.22 s");
+    await page.getByLabel("Test drive time").press("Home");
+    await see(".pgTransfer label", "0.00 s");
+    await click(
+      page.getByRole("dialog").getByRole("button", { name: "Close" }),
+    );
+    await see(".pgRace .pgBar", "Best lap · 11.22 s");
+    await hit("Train new drivers on Summit");
     await hit("Finish heat");
     await see(".pgRace .pgCoach", "Missed the bend");
     await click(page.getByLabel("Auto-evolve until a lap is complete"));
     await hit("Evolve generation 2");
     await see(".pgRace .pgCount", "2 / 3");
-    await hit("Take on Switchback");
+    await hit("Train new drivers on Switchback");
     await hit("Finish heat");
     for (let i = 1; i < 9; i++) await hit("Next result");
     await see(".pgRace .pgCount", "3 / 3");
     await snap("portfolio");
-    await go("Arena");
+    await go("Walkers");
     await see(".ar-sub", "Generation 1");
     assert.ok(await button("Race").isDisabled());
     await snap("arena");
@@ -145,6 +153,11 @@ try {
     await see(".ar-readout", "0.00 m");
     await see(".ar-selection", "3 scored");
     await snap("selection");
+    await see(".ar-motion", "G1 best #24");
+    await hit("Replay winner #24");
+    await see(".ar-readout", "#24");
+    await hit("Finish replay");
+    await hit("Back to training");
     await hit("Train 4 more");
     await hit("Compare Gen 1 vs Gen 5");
     await hit("Finish replay");
@@ -192,14 +205,14 @@ try {
     await hit("Finish Tournament");
     assert.equal(await courses.filter({ hasText: "Tie" }).count(), 5);
     await snap("tie");
-    await go("Training lab");
+    await go("Train");
     await hit("Rings");
     await hit("Reset challenge");
     await hit("Start training");
     await page.waitForTimeout(380);
-    await go("Arena");
+    await go("Walkers");
     await page.waitForTimeout(400);
-    await go("Training lab");
+    await go("Train");
     await button("Continue training").waitFor();
     const pass = await page.locator(".pgTeach .pgBar span").textContent();
     await page.waitForTimeout(350);

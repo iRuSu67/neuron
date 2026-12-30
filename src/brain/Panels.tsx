@@ -1,4 +1,6 @@
-import { useState, useMemo } from "react";
+import { InkSource, Why } from "../discovery/understand/Why";
+import type { Model } from "../discovery/story";
+import { useState, useMemo, useLayoutEffect, useRef } from "react";
 import {
   Pad,
   PixelGrid as Pixels,
@@ -87,28 +89,46 @@ export function InputEditor({
 }
 
 const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(3);
-export function Difference({ base, signal }: { base: Signal; signal: Signal }) {
-  const delta = signal.layers[3].map((v, i) => v - base.layers[3][i]);
-  const k = delta.reduce(
-    (best, v, i) => (Math.abs(v) > Math.abs(delta[best]) ? i : best),
-    0,
-  );
+function Difference({
+  base,
+  signal,
+  changed,
+}: {
+  base: Signal;
+  signal: Signal;
+  changed: boolean;
+}) {
+  const k = signal.winner,
+    before = base.layers[3][k],
+    now = signal.layers[3][k];
+  const same = signal.layers[3].every((v, i) => v === base.layers[3][i]);
   return (
     <div className="bp-change" role="status">
-      <span>Same ink · All on → now</span>
+      <span>
+        {changed ? "Last switch · Before → now" : "Same ink · All on → now"}
+      </span>
       <div>
         <b>{base.winner}</b> {score(base.layers[3][base.winner])} <ArrowRight />{" "}
-        <b>{signal.winner}</b> {score(signal.layers[3][signal.winner])}
+        <b>{signal.winner}</b> {score(now)}
       </div>
       <span>
-        {delta[k] === 0
-          ? "The ten scores stayed the same. Try a brighter light."
-          : "Digit " +
-            k +
-            " changed most · " +
-            (delta[k] > 0 ? "+" : "") +
-            (delta[k] * 100).toPrecision(3) +
-            " percentage points"}
+        {same
+          ? "All scores stayed the same."
+          : now === before
+            ? "Other scores changed."
+            : score(before) === score(now)
+              ? "Digit " +
+                k +
+                (now > before ? " rose" : " fell") +
+                " by less than 0.1 percentage points."
+              : "Digit " +
+                k +
+                (now > before ? " rose" : " fell") +
+                " from " +
+                score(before) +
+                " to " +
+                score(now) +
+                "."}
       </span>
     </div>
   );
@@ -118,6 +138,9 @@ export function Inspector({
   net,
   signal,
   base,
+  model,
+  baseline,
+  changed,
   unit,
   select,
   close,
@@ -128,6 +151,9 @@ export function Inspector({
   net: Network;
   signal: Signal;
   base: Signal;
+  model: Model;
+  baseline: Signal;
+  changed: boolean;
   unit: Unit;
   select: (unit: Unit) => void;
   close: () => void;
@@ -145,6 +171,16 @@ export function Inspector({
     hidden = layer === 1 || layer === 2,
     output = layer === 3;
   const [all, showAll] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (panel.current) {
+      panel.current.scrollTop = 0;
+      panel.current
+        .querySelectorAll("details")
+        .forEach((d) => (d.open = false));
+    }
+    showAll(false);
+  }, [index, layer]);
   const step = (by: number) =>
     select({ layer, index: (index + by + count) % count });
   const val = signal.layers[layer][index];
@@ -170,6 +206,7 @@ export function Inspector({
               ". Mute it to test its effect.";
   return (
     <div
+      ref={panel}
       className="bp-inspector bp-glass"
       role="region"
       tabIndex={-1}
@@ -178,7 +215,13 @@ export function Inspector({
       <div className="bp-row">
         <h2>
           <Crosshair />
-          {muted ? "Switched off" : "Selected light"}
+          <span aria-live="polite">
+            {hidden
+              ? "Neuron " +
+                String(index + 1).padStart(2, "0") +
+                (muted ? " · off" : "")
+              : label(unit)}
+          </span>
         </h2>
         <button
           className="bp-icon"
@@ -244,14 +287,19 @@ export function Inspector({
         <div>
           <small>
             {output
-              ? "Softmax score"
+              ? "Digit score"
               : outgoing
-                ? "Pixel intensity"
-                : "Activation"}
+                ? "Ink in this square"
+                : "Signal vs. layer peak"}
             {muted ? " · muted" : ""}
           </small>
           <strong style={{ color: colors[layer] }}>
-            {output ? score(val) : val.toFixed(4)}
+            {output
+              ? score(val)
+              : Math.round(
+                  (100 * val) /
+                    (outgoing ? 1 : Math.max(1e-9, ...signal.layers[layer])),
+                ) + "%"}
           </strong>
         </div>
         <button
@@ -272,20 +320,34 @@ export function Inspector({
       {hidden && (
         <button className="bp-mute" aria-pressed={muted} onClick={toggle}>
           <Power />
-          {muted ? "Restore unit" : "Mute unit"}
+          {muted ? "Restore neuron" : "Mute neuron"}
         </button>
       )}
+      {(changed || signal.disabled.length > 0) && (
+        <Difference base={base} signal={signal} changed={changed} />
+      )}
+      <Why model={model} net={net} signal={signal} previous={base} />
       {signal.disabled.length > 0 && (
         <>
-          <Difference base={base} signal={signal} />
           <button className="bp-link" onClick={restore}>
             <RotateCcw />
             Restore all ({signal.disabled.length})
           </button>
         </>
       )}
+      {layer === 1 && <InkSource net={net} signal={signal} index={index} />}
       <details className="bp-math">
         <summary>Advanced · Weights &amp; inputs</summary>
+        {hidden && (
+          <p>
+            Raw activation {val.toFixed(4)} · highest in layer{" "}
+            {Math.max(...signal.layers[layer]).toFixed(4)}
+          </p>
+        )}
+        <p>
+          All neurons on · {baseline.winner} scored{" "}
+          {score(baseline.layers[3][baseline.winner])}
+        </p>
         <p>
           Each connection multiplies the incoming signal by a weight. The
           largest effects appear first.
@@ -354,7 +416,7 @@ export function Guide({
         </button>
       </div>
       <p>
-        Try the sample 4. Mute Hidden 2 unit 08 and watch the prediction.
+        Try the sample 4. Mute neuron 08 in layer 2 and watch the prediction.
         Restore it to compare.
       </p>
       <button className="bp-primary" onClick={demo}>
@@ -379,7 +441,7 @@ export function Guide({
       </div>
       <h3>What the lights mean</h3>
       <p>
-        Each point is a pixel, hidden unit or output. Brighter units have higher
+        Each point is a pixel, neuron or output. Brighter neurons have higher
         activations within their layer. The amber winner has the highest softmax
         score. The brain shape and moving pulses illustrate the network. They
         don’t measure anatomy or timing.

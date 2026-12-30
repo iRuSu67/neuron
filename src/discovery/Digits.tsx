@@ -1,3 +1,5 @@
+import { Why, InkSource } from "./understand/Why";
+import { readNetwork } from "../brain/network";
 import { usePlayback } from "./usePlayback";
 import { Microscope } from "../Microscope";
 import licenses from "../../THIRD_PARTY.txt?raw";
@@ -37,12 +39,14 @@ export function Digits({
   startBlank,
   model,
   sendToAtlas,
+  snapshot,
   active,
   help,
 }: {
   startBlank: boolean;
   model: Model;
   active: boolean;
+  snapshot: React.RefObject<AtlasInput | null>;
   sendToAtlas: (input: AtlasInput) => void;
   help: React.RefObject<HTMLDialogElement | null>;
 }) {
@@ -55,7 +59,17 @@ export function Digits({
     // Returning from the intro may replace a bundled sample, never the visitor's own ink.
     setInk((old) => (examples.includes(old) ? [] : old));
   }, [active, startBlank]);
-  const [muted, mute] = useState<number[]>([]);
+  const [muted, setMuted] = useState<number[]>([]);
+  const [last, setLast] = useState<{ ink: Drawing; ids: number[] } | null>(
+    null,
+  );
+  const net = useMemo(() => readNetwork(model.weight), [model]);
+  function mute(ids: number[]) {
+    if (ids.length === muted.length && ids.every((id) => muted.includes(id)))
+      return;
+    setLast({ ink, ids: muted });
+    setMuted(ids);
+  }
   const [compareOpen, showComparison] = useState(false);
   const [bar, inspectBar] = useState<number | null>(null);
   const [selected, select] = useState(32);
@@ -95,6 +109,11 @@ export function Digits({
     [model, ink, muted, full],
   );
   const { winner, layers, blank } = signal;
+  useEffect(() => {
+    snapshot.current = signal.blank
+      ? null
+      : { ink, disabled: muted, origin: "digits" };
+  }, [signal, ink, muted, snapshot]);
   const off = muted.includes(selected);
   const layer = selected < 32 ? 1 : 2,
     index = selected < 32 ? selected : selected - 32;
@@ -107,12 +126,13 @@ export function Digits({
     // The guide can also be opened after drawing or inspecting other units.
     if (blank) choose(7);
     select(47);
-    mute((ids) => [...new Set([...ids, ...pair])]);
+    mute([...new Set([...muted, ...pair])]);
     help.current?.close();
     window.scrollTo(0, 0);
   };
   const reset = () => {
-    mute([]);
+    setLast(null);
+    setMuted([]);
     select(32);
     rotate(0);
     showComparison(false);
@@ -129,22 +149,31 @@ export function Digits({
   };
   const named = ink === examples[sample];
   const choose = (i: number) => {
+    setLast(null);
     setSample(i);
     setInk(examples[i]);
     inspectBar(null);
   };
   const ranks = order(layers[3]);
-  const second = winner === full.winner ? ranks[1] : full.winner;
+  const changed = last?.ink === ink;
+  const previous = useMemo(
+    () => (last?.ink === ink ? model(ink, last.ids) : full),
+    [last, ink, model, full],
+  );
+  const second = winner === previous.winner ? ranks[1] : previous.winner;
   const small = !blank && layers[0].filter((v) => v > 0).length < 10;
   const tied = !blank && layers[3][winner] === layers[3][ranks[1]];
-  const comparison = compare(full, signal);
+  const comparison = compare(previous, signal);
   const verdict = small
     ? "Even a dot gets a guess. Finish the digit before judging the result."
     : tied
       ? "The top scores tie. The lower digit wins the tie."
       : "The highest score wins. This AI learned from simulated handwriting. Even a high score can be wrong.";
   const atlas = (
-    <a href="#brain" onClick={() => sendToAtlas({ ink, disabled: muted })}>
+    <a
+      href="#brain"
+      onClick={() => sendToAtlas({ ink, disabled: muted, origin: "digits" })}
+    >
       Trace this drawing in Atlas <ArrowRight size={16} />
     </a>
   );
@@ -204,13 +233,30 @@ export function Digits({
           <section className="dg-guess">
             <h2>AI’s guess</h2>
             <div className="score" aria-live="polite" aria-atomic="true">
-              <b key={winner}>{blank ? "–" : winner}</b>
+              <div className="dg-answer">
+                <b key={winner}>{blank ? "–" : winner}</b>
+                {active && !blank && (
+                  <Why
+                    model={model}
+                    net={net}
+                    signal={signal}
+                    previous={previous}
+                  />
+                )}
+              </div>
               <span>
                 {blank ? (
                   "Waiting for ink"
                 ) : (
                   <>
-                    Original <strong>{full.winner}</strong>
+                    {changed || muted.length ? (
+                      <>
+                        {changed ? "Before" : "All on"}{" "}
+                        <strong>{previous.winner}</strong>
+                      </>
+                    ) : (
+                      "All neurons on"
+                    )}
                   </>
                 )}
               </span>
@@ -276,11 +322,15 @@ export function Digits({
               <p>
                 {blank
                   ? "Or pick a sample to try the switches."
-                  : muted.length
+                  : changed
                     ? comparison
-                    : small
-                      ? verdict
-                      : "Mute turns off both signals. Tap 01 or 16 to try just one."}
+                    : muted.length
+                      ? "With all neurons on, this drawing scores highest for " +
+                        full.winner +
+                        "."
+                      : small
+                        ? verdict
+                        : "Mute turns off both signals. Tap 01 or 16 to try just one."}
               </p>
             </div>
             <div className="dg-note">
@@ -323,6 +373,7 @@ export function Digits({
           </div>
           <span>Drawing stays in this tab.</span>
         </div>
+        {!blank && <div className="dg-atlas">{atlas}</div>}
         {!blank && (
           <section className="dg-evidence">
             <div>
@@ -411,7 +462,7 @@ export function Digits({
                 <PixelGrid values={layers[0]} />
                 <p>
                   It reads 12 × 12 squares of ink. Two groups of neurons mix
-                  those numbers into ten scores. Brighter lights send stronger
+                  those numbers into ten scores. Brighter neurons send stronger
                   signals in each group. The ring marks your selection.
                 </p>
               </div>
@@ -477,7 +528,7 @@ export function Digits({
                         <b>{name}</b>
                         <small>
                           {layers[i].length}{" "}
-                          {i === 0 ? "pixels" : i === 3 ? "scores" : "units"}
+                          {i === 0 ? "pixels" : i === 3 ? "scores" : "neurons"}
                         </small>
                       </div>
                     ),
@@ -485,7 +536,7 @@ export function Digits({
                 </div>
                 <div className="hint">
                   <MoveHorizontal size={16} /> Drag to rotate <span>·</span> Tap
-                  a light in the middle
+                  a neuron in the middle
                 </div>
               </div>
               <div className="inspector">
@@ -504,17 +555,25 @@ export function Digits({
                   </button>
                 </div>
                 <div>
-                  <small>Group {layer}</small>
+                  <small>Layer {layer}</small>
                   <strong>Neuron {String(index + 1).padStart(2, "0")}</strong>
                 </div>
                 <div className="metric">
-                  <small>Activation</small>
-                  <strong>{layers[layer][index].toFixed(3)}</strong>
+                  <small>Layer strength</small>
+                  <strong>
+                    {Math.round(
+                      (layers[layer][index] * 100) /
+                        Math.max(1e-9, ...layers[layer]),
+                    )}
+                    %
+                  </strong>
                 </div>
                 <div className="dg-current" role="status">
                   <small>AI’s guess</small>
                   <strong>
-                    {muted.length ? full.winner + " → " + winner : winner}
+                    {changed && previous.winner !== winner
+                      ? previous.winner + " → " + winner
+                      : winner}
                   </strong>
                 </div>
                 <button
@@ -526,11 +585,13 @@ export function Digits({
                 </button>
               </div>
               <div className="dg-caption">
-                {off
-                  ? "This neuron is silent. Enable it to restore its signal."
-                  : layers[layer][index] === 0
-                    ? "This neuron is already quiet. Disabling it alone will have no effect."
-                    : "Activation measures how strong this neuron’s outgoing signal is."}
+                {changed && last.ids.includes(selected) !== off
+                  ? comparison
+                  : off
+                    ? "This neuron is silent. Enable it to restore its signal."
+                    : layers[layer][index] === 0
+                      ? "This neuron is already quiet. Disabling it alone will have no effect."
+                      : "Strength compares this signal with the strongest in its layer. Turn it off to test its effect."}
 
                 {muted.length > 0 && (
                   <button className="text" onClick={() => mute([])}>
@@ -538,11 +599,16 @@ export function Digits({
                   </button>
                 )}
               </div>
+              {layer === 1 && (
+                <InkSource net={net} signal={signal} index={index} />
+              )}
               <Microscope weight={model.weight} signal={signal} id={selected} />
             </section>
             <div className="dg-notes">
-              <span>Sampled connections · Motion illustrates direction</span>
-              {atlas}
+              <span>
+                Only some connections are shown. Dots show the direction of
+                travel.
+              </span>
             </div>
           </>
         )}
@@ -574,9 +640,10 @@ export function Digits({
           </button>
           <h3>What changed?</h3>
           <p>
-            Compare <strong>AI’s guess</strong> with <strong>Original</strong>.
-            If they match, check the bars. A score can change without a new
-            winner. <strong>Restore pair</strong> switches both signals back on.
+            Compare <strong>AI’s guess</strong> with <strong>Before</strong>{" "}
+            after each switch. If they match, check the bars. A score can change
+            without a new winner. <strong>Restore pair</strong> switches both
+            signals back on.
           </p>
           <details>
             <summary>How a drawing becomes ten scores</summary>
@@ -587,7 +654,7 @@ export function Digits({
               signal to zero and runs the calculation again.
             </p>
             <p>
-              Choose See signal path to inspect a neuron. Brighter lights send
+              Choose See signal path to inspect a neuron. Brighter neurons send
               stronger signals within each layer. The diagram shows some of the
               connections. Moving dots illustrate signal direction. Your drawing
               stays in this tab.

@@ -795,12 +795,16 @@ select {
   .trainingLab .timeline {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "meter meter" "plot plot" "buttons compare" "book book" "desc desc";
+    grid-template-areas: "meter meter" "reading reading" "plot plot" "buttons compare" "book book" "desc desc";
     gap: 8px 4px;
   }
   .trainingLab .timehead,
   .trainingLab .playback {
     display: contents;
+  }
+  .lab-reading {
+    grid-area: reading;
+    margin-bottom: 0;
   }
   .numbers {
     grid-area: meter;
@@ -1038,5 +1042,33 @@ select {
   }
   .trainingLab .commands .primary svg {
     display: none;
+  }
+}
+.trainingLab .networkOptions {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--edge);
+}
+.trainingLab .networkOptions summary {
+  padding: 15px 18px;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+}
+.trainingLab .networkOptions[open] summary {
+  padding-bottom: 2px;
+}
+.trainingLab .networkOptions .controls {
+  border-top: 0;
+}
+.trainingLab .lab-reading {
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--secondary);
+  margin-bottom: 12px;
+}
+@media (max-width: 960px) {
+  .trainingLab .builder .diagram {
+    grid-column: 1/-1;
   }
 }

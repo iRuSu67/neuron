@@ -41,7 +41,7 @@ export const destinations = [
   {
     id: "academy",
     title: "Academy",
-    short: "Learn",
+    short: "Puzzles",
     action: "Solve five puzzles",
     line: "Turn a dial to discover how a neuron works.",
     next: "The dotted line marks the goal.",
@@ -65,7 +65,7 @@ export const destinations = [
   {
     id: "arena",
     title: "Arena",
-    short: "Arena",
+    short: "Walkers",
     action: "Teach a robot to walk",
     line: "Train two teams, then race their best walkers.",
     next: "You’ll see one walker while both teams try 24 sets of controls each.",

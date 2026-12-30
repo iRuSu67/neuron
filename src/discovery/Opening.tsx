@@ -165,13 +165,20 @@ export function Opening({
             <Power aria-hidden="true" />
             <span>Neuron {off ? "off" : "on"}</span>
           </button>
-          <div className="ds-display">
+          <button
+            className="ds-display"
+            aria-label={"Why did the AI guess " + answer + "?"}
+            onClick={() => {
+              guide.current!.showModal();
+              guide.current!.scrollTop = 0;
+            }}
+          >
             <strong key={step}>
               <span>{answer}</span>
               <Readout digit={answer} />
             </strong>
             <span>AI’s guess</span>
-          </div>
+          </button>
         </div>
         <div className="ds-options">
           <p>
@@ -299,7 +306,9 @@ export function Opening({
         </p>
         <a
           href="#brain"
-          onClick={() => sendToAtlas({ ink, disabled: signal.disabled })}
+          onClick={() =>
+            sendToAtlas({ ink, disabled: signal.disabled, origin: "intro" })
+          }
         >
           Inspect this drawing in 3D <ArrowRight size={17} />
         </a>

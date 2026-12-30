@@ -350,9 +350,14 @@ export function Teach({
         <div>
           <h1>Training lab</h1>
         </div>
-        <button onClick={() => open()}>
-          <SlidersHorizontal size={16} /> Free lab
-        </button>
+        {!noisy && (
+          <button
+            title={"Copy " + task + " at pass " + epoch + " to Free lab"}
+            onClick={() => open({ ...shown, cursor: epoch })}
+          >
+            <SlidersHorizontal size={16} /> Copy to lab
+          </button>
+        )}
         <p>
           {before
             ? linear
@@ -600,20 +605,14 @@ export function Teach({
               ? "Use these fresh points to choose a model. That’s validation. An independent test would need another set."
               : "Tap any shape or use the arrow keys on the map. The shaded regions show the two guesses."}
           </p>
-          {!noisy && (
-            <>
-              <button
-                className="pgLink"
-                onClick={() => open({ ...shown, cursor: epoch })}
-              >
-                Explore this model in free lab <ArrowRight size={15} />
-              </button>
-              <small>
-                Opens a copy of this timeline at pass {epoch}. Challenges brings
-                you back.
-              </small>
-            </>
-          )}
+          <button className="pgLink" onClick={() => open()}>
+            Open Free lab <ArrowRight size={15} />
+          </button>
+          <small>
+            Opens the separate workspace as you left it.
+            {!noisy &&
+              " Use Copy to lab above to bring this challenge with you."}
+          </small>
           <details open={noisy || undefined} key={task}>
             <summary>Loss over time</summary>
             <p>

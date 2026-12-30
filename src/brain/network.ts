@@ -6,13 +6,13 @@ export type Unit = { layer: number; index: number };
 export type Link = { from: Unit; to: Unit };
 export type Layer = { weights: Float32Array; bias: Float32Array };
 export type Network = { sizes: number[]; matrices: Layer[]; large: boolean };
-export const names = ["Input", "Hidden 1", "Hidden 2", "Output"];
-export const colors = ["#58eeff", "#7aaaff", "#be96ff", "#ffbf71"];
+export const names = ["Ink", "Layer 1", "Layer 2", "Scores"];
+export const colors = ["#f7e8ce", "#9dd7ee", "#78b9ed", "#ffb36b"];
 
 export function label({ layer, index }: Unit) {
   if (layer === 3) return "Digit " + index;
   return (
-    (layer === 0 ? "Pixel " : "H" + layer + " · ") +
+    (layer === 0 ? "Pixel " : "Layer " + layer + " · ") +
     String(index + 1).padStart(2, "0")
   );
 }

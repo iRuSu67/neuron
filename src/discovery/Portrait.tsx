@@ -4,21 +4,19 @@ import { layout, scene } from "../brain/anatomy";
 import { readNetwork } from "../brain/network";
 import { canvasPaint } from "../brain/canvas";
 import type { Frame } from "../brain/paint";
-import { featured, type Model } from "./story";
+import { type Model } from "./story";
 import type { Signal } from "../model";
 
-// Render the index thumbnail at illustration size before shrinking it.
-// Glow sprites use screen pixels, so drawing at thumbnail size blows out
-// the highlights. The menu needs a single frame, with no animation loop.
+// Render the same projection once for the menu. No animation loop.
 export function Portrait({ model, signal }: { model: Model; signal: Signal }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const data = useMemo(() => {
     const net = readNetwork(model.weight);
-    return scene(net, layout(net), signal, featured);
+    return scene(net, layout(net, true), signal, null);
   }, [model, signal]);
   useLayoutEffect(() => {
     const plate = canvasPaint(canvas.current!, false);
-    const camera = new PerspectiveCamera(39, 1.4, 0.1, 100);
+    const camera = new PerspectiveCamera(32, 1.4, 0.1, 100);
     camera.position.set(0, 0, 15);
     camera.updateMatrixWorld();
     const frame: Frame = {

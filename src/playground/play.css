@@ -724,3 +724,66 @@
 .pgRace .pgControls .primary svg {
   flex-shrink: 0;
 }
+.pgRace .pgTransfer[open] {
+  padding: 0;
+  width: min(94vw, 670px);
+  max-height: 94dvh;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.pgTransfer article {
+  padding: clamp(14px, 3vw, 24px);
+}
+.pgTransferHead,
+.pgTransferStats,
+.pgTransfer label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pgTransfer h2 {
+  margin: 0;
+  font:
+    650 clamp(20px, 4vw, 28px) Space,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.pgTransfer label {
+  font:
+    12px Mono,
+    monospace;
+}
+.pgTransfer input {
+  min-width: 50px;
+  flex: 1;
+  height: 44px;
+}
+.pgTransferStats {
+  border-block: 1px solid var(--edge);
+  padding: 12px 0;
+}
+.pgTransferStats span {
+  flex: 1;
+  font-size: 14px;
+}
+.pgTransferStats b {
+  display: block;
+  font:
+    650 clamp(16px, 3vw, 21px) Space,
+    sans-serif;
+}
+.pgTransfer p {
+  margin: 12px 0 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--secondary);
+}
+.pgRace .pgAdvance + .pgAdvance {
+  color: var(--ink);
+  margin-top: 4px;
+  background: none;
+  border-color: transparent;
+}

@@ -116,7 +116,7 @@ export function createViewer(
     surface = document.createElement("canvas");
     host.prepend(surface);
     let gpu: Painter | undefined;
-    if (!settings.low && !autoLow) {
+    if (!settings.scene.graph.sheet && !settings.low && !autoLow) {
       try {
         gl = surface.getContext("webgl2", {
           alpha: false,
@@ -359,7 +359,11 @@ export function createViewer(
       observer.observe(host);
       resize = true;
     }
-    if (!paint || next.low !== prev?.low) {
+    if (
+      !paint ||
+      next.low !== prev?.low ||
+      next.scene.graph.sheet !== prev?.scene.graph.sheet
+    ) {
       autoLow = false;
       switchPaint();
     }
@@ -435,6 +439,30 @@ export function createViewer(
       "--bp-callout",
       clamp(-60, 12 - x, frame.width - 140 - x) + "px",
     );
+    if (s.graph.sheet) {
+      // Move the callout past the digit scores, or above the drawing on phones.
+      const right = project(frame, s.graph.nodes[3][4].p, screen).x;
+      const dx = Math.max(56, right + 34 - x);
+      const room = x + dx + 150 < frame.width - 76 && frame.width >= 900;
+      const above = frame.height * 0.5 - 39 - frame.width * 0.305 - 63;
+      const shift = room ? dx : clamp(-64, 12 - x, frame.width - 150 - x);
+      const top = room
+        ? -78
+        : frame.width < 720 && above > 122 && above < y - 54
+          ? above - y
+          : y < 218
+            ? 65
+            : -110;
+      pin.style.setProperty("--tag-x", shift + "px");
+      pin.style.setProperty("--tag-y", top + "px");
+      const a = room ? shift : 0,
+        b = room ? top + 30 : top < 0 ? top + 48 : top;
+      pin.style.setProperty(
+        "--leader",
+        Math.max(0, Math.hypot(a, b) - 17) + "px",
+      );
+      pin.style.setProperty("--tilt", Math.atan2(b, a) + "rad");
+    }
     if (!same(marked, n)) {
       marked = n;
       events.preview(n);
@@ -486,6 +514,9 @@ export function createViewer(
                 : 4 + settings.scene.route.length * 3.6),
         );
       guide();
+      // lookAt updates the inverse before the chase blends into the starting
+      // pose. A paused frame still needs the final transform for the pulse.
+      if (!dirty && !flying) camera.updateMatrixWorld();
       dirty = dirty || flying;
     }
     const changing = flying || moveUntil > now || keys.size > 0;
@@ -549,14 +580,16 @@ export function createViewer(
     const r = host.getBoundingClientRect();
     const x = e.clientX - r.left,
       y = e.clientY - r.top;
-    let best = e.pointerType === "touch" ? 25 : 14,
+    let best = e.pointerType === "touch" ? 29 : 18,
       hit: Node | null = null;
     for (const group of frame.scene.graph.nodes)
       for (const n of group) {
         if (!visible(frame.scene, n, frame.detail)) continue;
         const p = project(frame, n.p, screen);
         if (p.z < 0.12) continue;
-        const d = Math.hypot(p.x - x, p.y - y);
+        const d =
+          Math.hypot(p.x - x, p.y - y) -
+          (n.layer === 0 ? 0 : 1.7 * frame.scene.activity(n));
         if (d < best) {
           hit = n;
           best = d;
@@ -593,7 +626,11 @@ export function createViewer(
       dy = e.clientY - prev.y;
     prev.x = e.clientX;
     prev.y = e.clientY;
-    if (!dragged && Math.hypot(e.clientX - startX, e.clientY - startY) < 4)
+    if (
+      !dragged &&
+      Math.hypot(e.clientX - startX, e.clientY - startY) <
+        (e.pointerType === "touch" ? 8 : 4)
+    )
       return;
     dragged = true;
     if (pointers.size > 1) {

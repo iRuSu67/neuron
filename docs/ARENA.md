@@ -6,7 +6,7 @@
 
 1. Choose **Start training**. The first walker of the selected team starts with random controls. Each team evaluates 24 walkers. Lit feet indicate contact. Each pair of bars shows swing and lift.
 2. At the end of six seconds, check which walkers scored. **Skip to result** completes the remaining simulation immediately. Compare body position with scored distance and the team’s best result. Both teams now have a champion. The Race and Tournament tabs unlock.
-3. Use **Breed next** to watch one generation, **Train 1 now** to compute it instantly or **Train 4 more** to advance four generations. Compare the first champion against the latest one on the same course. A replay leaves the current populations intact.
+3. Use **Watch next round** to watch one generation, **Skip next round** to compute it instantly or **Train 4 more** to advance four generations. Compare the first champion against the latest one on the same course. A replay leaves the current populations intact.
 4. Open **Team setup** to choose the seeds, mutation scales and a shared starting budget. **Apply setup** restarts both teams. Set matching seeds and mutations to test the tie rule.
 5. Race on Relay ridge or try the five-course tournament. **Skip to result** computes the remaining ticks. Switching modes preserves the current generation. Completing another generation invalidates results for the previous champions.
 

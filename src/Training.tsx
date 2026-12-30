@@ -715,7 +715,7 @@ export function Training({ active }: { active: boolean }) {
     >
       <div className="intro">
         <div>
-          <h1>Free lab</h1>
+          <h1>Free lab · {config.shape}</h1>
           <button
             className="pgBack"
             onClick={() => {
@@ -727,7 +727,10 @@ export function Training({ active }: { active: boolean }) {
           >
             Challenges
           </button>
-          <p>{instructions[config.shape]}</p>
+          <p>
+            {instructions[config.shape]} Step runs one pass. Train runs
+            continuously.
+          </p>
         </div>
         <div className="commands">
           <button
@@ -929,103 +932,110 @@ export function Training({ active }: { active: boolean }) {
               </button>
             )}
           </div>
-          <div className="controls">
-            <div className="adjust">
-              <strong>Hidden layers</strong>
-              <div className="stepper">
-                <button
-                  aria-label="Remove layer"
-                  onClick={() => restart({ widths: widths.slice(0, -1) })}
-                  disabled={!widths.length}
-                >
-                  <Minus />
-                </button>
-                {widths.length}
-                <button
-                  aria-label="Add layer"
-                  onClick={() => restart({ widths: [...widths, 4] })}
-                  disabled={widths.length >= 3}
-                >
-                  <Plus />
-                </button>
-              </div>
-            </div>
-            {widths.map((n, i) => (
-              <div key={i} className="adjust">
-                <label>
-                  Layer {i + 1} <small>· units</small>
-                </label>
+          <details className="networkOptions">
+            <summary>Edit network &amp; learning rate</summary>
+            <div className="controls">
+              <div className="adjust">
+                <strong>Hidden layers</strong>
                 <div className="stepper">
                   <button
-                    aria-label={"Decrease layer " + (i + 1)}
-                    disabled={n === 1}
-                    onClick={() => edit(i, -1)}
+                    aria-label="Remove layer"
+                    onClick={() => restart({ widths: widths.slice(0, -1) })}
+                    disabled={!widths.length}
                   >
                     <Minus />
                   </button>
-                  {n}
+                  {widths.length}
                   <button
-                    aria-label={"Increase layer " + (i + 1)}
-                    disabled={n === 10}
-                    onClick={() => edit(i, 1)}
+                    aria-label="Add layer"
+                    onClick={() => restart({ widths: [...widths, 4] })}
+                    disabled={widths.length >= 3}
                   >
                     <Plus />
                   </button>
                 </div>
               </div>
-            ))}
-            <div className="selects">
-              <label>
-                Activation
-                <select
-                  aria-label="Activation"
-                  value={config.activation}
-                  disabled={!widths.length}
-                  onChange={(e) =>
-                    restart({
-                      activation: e.target.value as Config["activation"],
-                    })
-                  }
-                >
-                  <option>Tanh</option>
-                  <option>ReLU</option>
-                </select>
-              </label>
-              <label>
-                Learning rate
-                <select
-                  aria-label="Learning rate"
-                  value={rate}
-                  onChange={(e) => {
+              {widths.map((n, i) => (
+                <div key={i} className="adjust">
+                  <label>
+                    Layer {i + 1} <small>· units</small>
+                  </label>
+                  <div className="stepper">
+                    <button
+                      aria-label={"Decrease layer " + (i + 1)}
+                      disabled={n === 1}
+                      onClick={() => edit(i, -1)}
+                    >
+                      <Minus />
+                    </button>
+                    {n}
+                    <button
+                      aria-label={"Increase layer " + (i + 1)}
+                      disabled={n === 10}
+                      onClick={() => edit(i, 1)}
+                    >
+                      <Plus />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              <div className="selects">
+                <label>
+                  Activation
+                  <select
+                    aria-label="Activation"
+                    value={config.activation}
+                    disabled={!widths.length}
+                    onChange={(e) =>
+                      restart({
+                        activation: e.target.value as Config["activation"],
+                      })
+                    }
+                  >
+                    <option>Tanh</option>
+                    <option>ReLU</option>
+                  </select>
+                </label>
+                <label>
+                  Learning rate
+                  <select
+                    aria-label="Learning rate"
+                    value={rate}
+                    onChange={(e) => {
+                      setMode("idle");
+                      setRate(+e.target.value);
+                    }}
+                  >
+                    {rates.map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="insightRow">
+                <small>Changing the model restarts training.</small>
+                <button
+                  onClick={() => {
                     setMode("idle");
-                    setRate(+e.target.value);
+                    setPanel("gradient");
                   }}
                 >
-                  {rates.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
-              </label>
+                  <Microscope size={16} />
+                  Trace gradient
+                </button>
+              </div>
             </div>
-            <div className="insightRow">
-              <small>Changing the model restarts training.</small>
-              <button
-                onClick={() => {
-                  setMode("idle");
-                  setPanel("gradient");
-                }}
-              >
-                <Microscope size={16} />
-                Trace gradient
-              </button>
-            </div>
-          </div>
+          </details>
         </section>
         <section className="timeline" aria-label="Training history">
+          <div className="lab-reading">
+            Watch the fresh score. It measures guesses on unseen points. Lower
+            loss means less costly mistakes.
+          </div>
           <div className="timehead">
             <div className="numbers">
               <div>
-                <small>Epoch</small>
+                <small>Pass</small>
                 <b>
                   {cursor} <small>/ {last}</small>
                 </b>
@@ -1035,11 +1045,11 @@ export function Training({ active }: { active: boolean }) {
                 <b>{f.loss.toFixed(4)}</b>
               </div>
               <div>
-                <small>Training</small>
+                <small>Practice</small>
                 <b>{pct(f.accuracy)}</b>
               </div>
               <div>
-                <small>Validation</small>
+                <small>Fresh</small>
                 <b>{pct(validation)}</b>
               </div>
             </div>
@@ -1184,7 +1194,7 @@ export function Training({ active }: { active: boolean }) {
                 ? "Reached 600 epochs. Rewind or reset to train again."
                 : !last
                   ? "Start training to record the loss curve."
-                  : "Drag the loss curve to rewind. Save a checkpoint before changing the learning rate."}
+                  : "Drag the loss curve to rewind. A checkpoint saves a place to return to."}
           </small>
         </section>
       </div>
@@ -1206,11 +1216,16 @@ export function Training({ active }: { active: boolean }) {
                 { ...lesson, history: lesson.history.slice() },
                 lesson.history[lesson.cursor].rate,
               );
+            if (lesson && (run.cursor || run.history.length > 1 || bookmark))
+              remember({ run, rate, bookmark, unit });
             if (lesson)
               notify(
                 "Challenge copied at pass " +
                   lesson.cursor +
-                  ". Changes here stay in Free lab.",
+                  ". Changes stay here." +
+                  (run.cursor || run.history.length > 1 || bookmark
+                    ? " Undo brings back the previous run."
+                    : ""),
               );
             showAdvanced(true);
             window.scrollTo(0, 0);

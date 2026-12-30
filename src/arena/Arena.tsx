@@ -421,7 +421,7 @@ function Stage({
           : s.tick > 0 && s.tick < TICKS
             ? "Resume"
             : s.completed
-              ? "Breed next"
+              ? "Watch next round"
               : "Start training";
   return (
     <section className="ar-field" aria-label="Simulation">
@@ -514,22 +514,32 @@ function Stage({
       {!pair && !s.warming && (
         <div className="ar-motion">
           <span>
-            Body <b>{metres(w.x * 100)}</b>
+            {number(id)} moved <b>{metres(w.x * 100)}</b>
           </span>
           <span>
-            Steps <b>{w.steps}</b>
+            {number(id)} steps <b>{w.steps}</b>
           </span>
           <span>
-            {s.completed ? "Best G" + s.completed : "Team best"}{" "}
+            {s.completed
+              ? "G" + s.completed + " best " + number(lab.rankedIds[0])
+              : "Team best"}{" "}
             <b>{lab.champion ? metres(score(lab.champion)) : "pending"}</b>
           </span>
         </div>
       )}
       <Story s={s} act={act} canvas={canvas} />
       {!match && !replay && !s.warming && s.tick === TICKS && (
-        <p className="ar-breed">
-          Each team keeps two and varies 22. Watch or train instantly.
-        </p>
+        <div className="ar-breed">
+          <button
+            onClick={() => {
+              act(() => s.playReplay(false));
+              canvas.current?.scrollIntoView({ block: "nearest" });
+            }}
+          >
+            <Play /> Replay winner {number(lab.rankedIds[0])}
+          </button>
+          <span>Next round keeps the top two and changes the other 22.</span>
+        </div>
       )}
       <div className="ar-controls">
         <button
@@ -564,7 +574,7 @@ function Stage({
           <StepForward />
           {match || replay || s.tick !== TICKS
             ? "Skip to result"
-            : "Train 1 now"}
+            : "Skip next round"}
         </button>
         <div className="ar-speed" role="group" aria-label="Simulation speed">
           {[1, 4, 12].map((n) => (
@@ -747,8 +757,9 @@ function Guide({ s, act, canvas }: Controls) {
           <p>
             <b>Training.</b> Both teams start with independent random weights.
             Reset starts from scratch with the same seeds. Start training
-            watches a full trial. Skip to result computes the rest. Breed next
-            starts another trial. Train 1 now computes the same trial instantly.
+            watches a full trial. Skip to result computes the rest. Watch next
+            round starts another trial. Skip next round computes that trial
+            instantly.
           </p>
           <p>
             <b>Replays.</b> Choose a rank to inspect any member of the last

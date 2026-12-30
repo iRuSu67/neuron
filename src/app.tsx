@@ -68,6 +68,7 @@ function Lab() {
   // Start only the chosen experiment. Keep its state for return visits in this tab.
   const [visited, setVisited] = useState(() => new Set([view]));
   const [entry, sendToAtlas] = useState<AtlasInput>();
+  const drawing = useRef<AtlasInput | null>(null);
   const focusStart = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -120,15 +121,27 @@ function Lab() {
               </a>
             </div>
             <nav aria-label="Experiments">
-              {routes.map(({ id, title, short, action }) => (
+              {routes.map(({ id, short, action }) => (
                 <a
                   key={id}
-                  aria-label={title}
+                  aria-label={short}
                   title={action}
                   href={"#" + id}
+                  onClick={(e) => {
+                    if (
+                      id === "brain" &&
+                      view === "digits" &&
+                      drawing.current &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    )
+                      sendToAtlas({ ...drawing.current });
+                  }}
                   aria-current={view === id ? "page" : undefined}
                 >
-                  <span>{title}</span>
+                  <span>{short}</span>
                   <span>{short}</span>
                 </a>
               ))}
@@ -166,6 +179,7 @@ function Lab() {
       {visited.has("digits") && (
         <div hidden={view !== "digits"}>
           <Digits
+            snapshot={drawing}
             startBlank={"draw" in current && current.draw === true}
             sendToAtlas={sendToAtlas}
             model={model!}
