@@ -359,6 +359,16 @@ function Bench({
           <b>{count}</b> / {grid.length}{" "}
           {known ? "correct" : "match the first guess"}
         </div>
+        {hash && (
+          <a
+            className="rt-link"
+            aria-label="Train a copy"
+            title="Compare two copies on the raw move before centering"
+            href={hash.replace("#digits/shift/", "#digits/retrain/")}
+          >
+            Train a copy
+          </a>
+        )}
       </div>
     </div>
   );
