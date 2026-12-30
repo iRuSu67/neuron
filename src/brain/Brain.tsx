@@ -50,6 +50,7 @@ import {
 import { layout, scene } from "./anatomy";
 import { createViewer, type Mode } from "./viewer";
 import { Guide, InputEditor, Inspector, Pixels } from "./Panels";
+import { order } from "../discovery/understand/compare";
 import "./brain.css";
 
 type Model = Awaited<ReturnType<typeof loadModel>>;
@@ -163,21 +164,52 @@ function Atlas({
   );
   const focus = !!unit;
   const guided = mode === "Follow" || mode === "Tour";
-  const showing = preview ?? picked;
+  const showing = unit ?? preview ?? picked;
+  const fromLab = entry && ink === entry.ink;
+  const source = fromLab
+    ? "From Digit lab"
+    : examples.includes(ink)
+      ? "Sample " + examples.indexOf(ink)
+      : "Your drawing";
+  const highlightOff = disabled.includes(maskId(net, showing));
+  const switches = disabled.map((id) =>
+    id < net.sizes[1]
+      ? { layer: 1, index: id }
+      : { layer: 2, index: id - net.sizes[1] },
+  );
+  const maskLabel =
+    disabled.length === 0
+      ? "All signals on"
+      : disabled.length <= 2
+        ? switches.map(label).join(", ") + " off"
+        : disabled.length + " off";
 
+  const panelOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (!active) return;
+    const open = focus || guided;
+    const target = open
+      ? page.current?.querySelector<HTMLElement>(".bp-inspector,.bp-journey")
+      : panelOpen.current
+        ? viewport.current
+        : null;
+    target?.focus({ preventScroll: true });
+    panelOpen.current = open;
+  }, [active, focus, guided]);
   const close = useCallback(() => {
     select(null);
+    mark(null);
     setMenu(false);
   }, []);
   const inspect = useCallback((n: Unit) => {
     setMode("Orbit");
     setMenu(false);
+    mark(null);
     select({ layer: n.layer, index: n.index });
   }, []);
   function change(next: Mode) {
     if (next === "Follow" && path.length < 2) return;
     close();
-    mark(null);
     progress(0);
     showMath(false);
     setMode(next);
@@ -187,6 +219,7 @@ function Atlas({
     }
   }
   function playPause() {
+    showMath(false);
     if (guided && fraction >= 1) {
       viewer.current?.scrub(0);
       progress(0);
@@ -194,7 +227,9 @@ function Atlas({
     } else pause((p) => !p);
   }
   function seek(t: number) {
+    showMath(false);
     pause(true);
+    progress(t);
     viewer.current?.scrub(t);
   }
   function reset() {
@@ -218,7 +253,11 @@ function Atlas({
   useLayoutEffect(() => {
     const v = createViewer(viewport.current!, pin.current!, {
       inspect,
-      orbit: () => setMode("Orbit"),
+      orbit: () => {
+        showMath(false);
+        mark(null);
+        setMode("Orbit");
+      },
       finish: () => {
         progress(1);
         pause(true);
@@ -253,6 +292,7 @@ function Atlas({
     }
   }, [entry, active]);
   useEffect(() => {
+    if (!active) return;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const reduce = () => {
       if (media.matches) pause(true);
@@ -265,7 +305,7 @@ function Atlas({
       media.removeEventListener("change", reduce);
       document.removeEventListener("fullscreenchange", resize);
     };
-  }, []);
+  }, [active]);
   useLayoutEffect(() => {
     if (!active) {
       dialog.current?.close();
@@ -303,7 +343,7 @@ function Atlas({
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     if (e.key === "Escape") {
       if (menu) setMenu(false);
-      else if (unit) select(null);
+      else if (unit) close();
       else if (full && !document.fullscreenElement) fullscreen(false);
       else reset();
       return;
@@ -389,19 +429,30 @@ function Atlas({
     : Math.min(steps.length - 1, Math.floor(fraction * steps.length));
   const jump = (i: number) =>
     seek(follow ? 0.09 + (0.8 * (i + 0.5)) / total : (i + 0.5) / total);
-  const destination = b?.layer;
-  const narration =
-    destination === 1
-      ? "A pixel adds its ink to a pattern."
-      : destination === 2
-        ? "Several patterns combine in this neuron."
-        : "This neuron adds support for " + winner + ". Other paths vote too.";
+  const runner = order(signal.layers[3])[1];
+  const done = fraction >= 1;
+  const narration = !b
+    ? ""
+    : a.layer === 0
+      ? "Row " +
+        (1 + Math.floor(a.index / 12)) +
+        ", column " +
+        ((a.index % 12) + 1) +
+        ". Ink strength " +
+        signal.layers[0][a.index].toFixed(2) +
+        " goes to group H1."
+      : a.layer === 1
+        ? "H1 mixes pixel values. This light in H2 combines " +
+          net.sizes[1] +
+          " signals from H1."
+        : "This connection adds to " +
+          winner +
+          "’s total. The AI compares all ten totals to make scores.";
+  const precise = (n: number) => +n.toPrecision(4);
   const hint =
     mode === "Orbit"
-      ? ["Drag to orbit", "Scroll to zoom", "Select a light to inspect"]
-      : mode === "Fly"
-        ? ["Drag to look", "WASD to fly", "Q / E down and up"]
-        : ["Slide to seek", "Orbit to exit"];
+      ? ["Drag to orbit", "Scroll to zoom", "Pick a light or layer"]
+      : ["Drag to look", "WASD to fly", "Q / E down and up"];
   return (
     <main
       className="brain-page"
@@ -422,26 +473,19 @@ function Atlas({
         aria-label="Interactive neural network. Drag or use arrows to orbit. Press I to inspect a unit, G to follow a signal, or R to reset."
       />
       <div className="bp-heading">
-        <div className="bp-live">
-          <i />
-          {paused ? "Paused" : "Live inference"}
-          <span>Illustrative pulses</span>
-        </div>
-        <h1>Neural atlas</h1>
+        <h1>{mode === "Fly" ? "Fly inside the AI" : "From ink to guess"}</h1>
+        <p>
+          {mode === "Fly"
+            ? "Drag to look around. Hold Forward to move."
+            : path.length < 2
+              ? "No positive path reaches this guess. Restore a signal or try new ink."
+              : disabled.length
+                ? "Follow a signal that’s still on. Restore the others to compare guesses."
+                : "This map shows the AI at work. Brighter lights send stronger signals in each group."}
+        </p>
         <div className="bp-count">
-          {format(net.sizes.reduce((a, b) => a + b))} units <em>·</em>{" "}
-          {format(net.matrices.reduce((s, m) => s + m.weights.length, 0))}{" "}
-          connections
+          {source} · {maskLabel}
         </div>
-        {!focus && !large && (
-          <div className="bp-invite">
-            {mode === "Fly"
-              ? "Look around, then move forward."
-              : entry && ink === entry.ink
-                ? "Your drawing from Digit Lab"
-                : "How does ink become a guess?"}
-          </div>
-        )}
         {large && <div className="bp-generated">Generated weights</div>}
       </div>
       <div className="bp-options">
@@ -493,8 +537,9 @@ function Atlas({
                 </span>
               </button>
               <p>
-                Only a sample of connections is drawn. All weights contribute to
-                inference.
+                {format(net.sizes.reduce((a, b) => a + b))} units ·{" "}
+                {format(net.matrices.reduce((a, m) => a + m.weights.length, 0))}{" "}
+                connections. Changing networks restores all signals.
               </p>
               <button
                 className="bp-link"
@@ -526,28 +571,31 @@ function Atlas({
       <button
         className="bp-pin"
         ref={pin}
+        data-off={highlightOff}
+        disabled={focus}
+        aria-hidden={focus}
         onClick={() => inspect(showing)}
         aria-label="Inspect highlighted unit"
       >
         <span className="bp-anchor">
-          <span className="bp-ring" />
+          <span className="bp-ring">{highlightOff ? "×" : ""}</span>
           <span className="bp-lead">
             <i />
           </span>
           <span className="bp-tag">
             <span>
               <i style={{ backgroundColor: colors[showing.layer] }} />
-              {showing.layer === 3
-                ? "Digit " + showing.index
-                : showing.layer === 0
-                  ? "Pixel " + (showing.index + 1)
-                  : "Neuron " + (showing.index + 1)}
+              {label(showing)}
               <ChevronRight />
             </span>
             <small>
-              {showing.layer === 1 || showing.layer === 2
-                ? "Inspect & mute"
-                : "Inspect signal"}
+              {highlightOff
+                ? "Off · restore"
+                : showing.layer === 1 || showing.layer === 2
+                  ? (signal.layers[showing.layer][showing.index] > 0
+                      ? "Active"
+                      : "Quiet") + " · inspect"
+                  : "Inspect signal"}
             </small>
           </span>
         </span>
@@ -615,7 +663,7 @@ function Atlas({
           onClick={() => setPanel("input")}
         >
           <small>
-            Draw <PenLine />
+            Ink <PenLine />
           </small>
           <Pixels values={signal.layers[0]} />
         </button>
@@ -625,14 +673,20 @@ function Atlas({
           onClick={() => inspect({ layer: 3, index: winner })}
           aria-label="Inspect prediction"
         >
-          <small>Guess</small>
+          <small>AI guess</small>
           <span aria-live="polite">
             <strong>{winner}</strong>
             {score(signal.layers[3][winner])}
           </span>
         </button>
         {disabled.length > 0 && !focus && (
-          <button className="bp-restore" onClick={() => mute([])}>
+          <button
+            className="bp-restore"
+            onClick={() => {
+              mark(null);
+              mute([]);
+            }}
+          >
             <RotateCcw />
             Restore {disabled.length} muted
           </button>
@@ -676,17 +730,29 @@ function Atlas({
         />
       )}
       {guided && (
-        <div className="bp-journey bp-glass">
+        <div
+          className="bp-journey bp-glass"
+          role="region"
+          tabIndex={-1}
+          aria-label={follow ? "Signal journey" : "Camera tour"}
+        >
           <div className="bp-row">
             <small>
-              {follow ? "One signal" : "Guided tour"} ·{" "}
-              {fraction >= 1 ? total + 1 : stop + 1} / {total + 1}
+              {follow
+                ? disabled.length
+                  ? "Active path"
+                  : "Signal"
+                : "Camera tour"}{" "}
+              · {fraction >= 1 ? total + 1 : stop + 1} / {total + 1}
             </small>
             {follow && b && fraction < 1 && (
               <button
                 className="bp-calc"
                 aria-pressed={math}
-                onClick={() => showMath(!math)}
+                onClick={() => {
+                  pause(true);
+                  showMath(!math);
+                }}
               >
                 {math ? "Explain" : "Signal math"}
               </button>
@@ -700,41 +766,57 @@ function Atlas({
               <X />
             </button>
           </div>
-          <div aria-live="polite" aria-atomic="true">
-            <strong>
-              {fraction >= 1 ? (
-                follow ? (
-                  "The AI chose " + winner
-                ) : (
-                  "Back at the start"
-                )
-              ) : follow && b ? (
-                <>
-                  {label(a)} <ArrowRight /> {label(b)}
-                </>
-              ) : (
-                steps[stop][0]
-              )}
-            </strong>
-            {math && follow && b && fraction < 1 ? (
-              <p className="bp-formula">
-                Signal × weight = contribution
-                <br />
-                {signal.layers[a.layer][a.index].toFixed(3)} ×{" "}
-                {weightAt(net, a, b).toFixed(3)} ={" "}
-                {(
-                  signal.layers[a.layer][a.index] * weightAt(net, a, b)
-                ).toFixed(3)}
-              </p>
-            ) : (
-              <p>
-                {fraction >= 1
-                  ? "Try another drawing or inspect a light."
-                  : follow
-                    ? narration
-                    : steps[stop][1]}
-              </p>
+          <div className="bp-evidence" aria-live="polite" aria-atomic="true">
+            {follow && !math && (done || a.layer === 0) && (
+              <Pixels
+                values={signal.layers[0]}
+                cell={done ? undefined : a.index}
+              />
             )}
+            <div>
+              <strong>
+                {done ? (
+                  follow ? (
+                    "Guess " + winner + " · " + score(signal.layers[3][winner])
+                  ) : (
+                    "Back at the start"
+                  )
+                ) : follow && b ? (
+                  <>
+                    {label(a)} <ArrowRight /> {label(b)}
+                  </>
+                ) : (
+                  steps[stop][0]
+                )}
+              </strong>
+              {!done && math && follow && b ? (
+                <p className="bp-formula">
+                  Signal × weight ≈ contribution
+                  <br />
+                  {precise(signal.layers[a.layer][a.index])} ×{" "}
+                  {precise(weightAt(net, a, b))} ≈{" "}
+                  {precise(
+                    signal.layers[a.layer][a.index] * weightAt(net, a, b),
+                  )}
+                </p>
+              ) : (
+                <p>
+                  {done
+                    ? follow
+                      ? (signal.layers[3][runner] === signal.layers[3][winner]
+                          ? "Tied with " + runner + ". Lower digit wins."
+                          : "Ahead of " +
+                            runner +
+                            " (" +
+                            score(signal.layers[3][runner]) +
+                            ").") + " All paths count. You traced just one."
+                      : "You saw the layout. Now trace one signal through the calculation."
+                    : follow
+                      ? narration
+                      : steps[stop][1]}
+                </p>
+              )}
+            </div>
           </div>
           <div className="bp-row bp-seek">
             <button
@@ -759,12 +841,12 @@ function Atlas({
               </button>
             ) : (
               <button
-                className="bp-icon"
+                className="bp-advance"
                 disabled={fraction >= 1}
                 aria-label="Next stop"
                 onClick={() => jump(stop + 1)}
               >
-                <SkipForward />
+                Next <SkipForward />
               </button>
             )}
           </div>
@@ -773,7 +855,21 @@ function Atlas({
               {paused || fraction >= 1 ? <Play /> : <Pause />}
               {fraction >= 1 ? "Replay" : paused ? "Play" : "Pause"}
             </button>
-            {follow && b ? (
+            {follow && !done && (
+              <button
+                className="bp-rewind"
+                aria-label="Restart signal"
+                title="Restart signal"
+                onClick={() => seek(0)}
+              >
+                <RotateCcw />
+              </button>
+            )}
+            {done && follow ? (
+              <button onClick={() => setPanel("input")}>
+                Edit drawing <PenLine />
+              </button>
+            ) : follow && b ? (
               <button onClick={() => inspect(b)}>
                 Inspect {label(b)} <ChevronRight />
               </button>
@@ -786,82 +882,90 @@ function Atlas({
               </button>
             )}
           </div>
+          {done && follow && (
+            <div className="bp-continue">
+              <a href="#digits">
+                {fromLab ? "Back to Digit lab" : "Try Digit lab"}
+              </a>
+              <a href="#academy">
+                Learn with puzzles <ArrowRight size={15} />
+              </a>
+            </div>
+          )}
         </div>
       )}
-      <div className="bp-bottom">
-        <div
-          className="bp-tools bp-glass"
-          role="group"
-          aria-label="Camera controls"
-        >
-          {!guided && (
-            <>
-              <button
-                className="bp-icon"
-                aria-label={paused ? "Resume motion" : "Pause motion"}
-                title={paused ? "Resume motion" : "Pause motion"}
-                onClick={playPause}
-              >
-                {paused ? <Play /> : <Pause />}
-              </button>
-              <i />
-            </>
-          )}
-          {modes.map(([m, Icon]) => (
-            <button
-              key={m}
-              aria-label={m}
-              title={
-                m === "Orbit"
-                  ? "Rotate around the network (O)"
-                  : m === "Fly"
-                    ? "Move freely inside the network (F)"
-                    : "Take a guided camera tour (T)"
-              }
-              aria-pressed={mode === m}
-              onClick={() => (m === "Orbit" ? reset() : change(m))}
-            >
-              <Icon />
-              <span>{m}</span>
-            </button>
-          ))}
-          <i />
-          <button
-            className="bp-primary"
-            aria-label={follow ? "Restart signal" : "Follow signal"}
-            title={
-              path.length < 2
-                ? "No positive path reaches this output"
-                : "Follow signal (G)"
-            }
-            disabled={path.length < 2}
-            onClick={() => change("Follow")}
+      {!guided && !focus && (
+        <div className="bp-bottom">
+          <div
+            className="bp-tools bp-glass"
+            role="group"
+            aria-label="Camera controls"
           >
-            <Waypoints />{" "}
-            <span>
-              {follow ? (
-                "Restart"
-              ) : (
-                <>
-                  Follow <span>signal</span>
-                </>
-              )}
-            </span>
-          </button>
-        </div>
-        <div className="bp-tip">
-          {hint.map((s) => (
-            <span key={s}>{s}</span>
-          ))}
-        </div>
-        <div className="bp-tip bp-touch">
-          {guided
-            ? "Scrub to seek · Orbit to exit"
-            : mode === "Fly"
+            <button
+              className="bp-icon"
+              aria-label={paused ? "Resume motion" : "Pause motion"}
+              title={paused ? "Resume motion" : "Pause motion"}
+              onClick={playPause}
+            >
+              {paused ? <Play /> : <Pause />}
+            </button>
+            <i />
+            {modes.map(([m, Icon]) => (
+              <button
+                key={m}
+                aria-label={m}
+                title={
+                  m === "Orbit"
+                    ? "Rotate around the network (O)"
+                    : m === "Fly"
+                      ? "Move freely inside the network (F)"
+                      : "Take a guided camera tour (T)"
+                }
+                aria-pressed={mode === m}
+                onClick={() => (m === "Orbit" ? reset() : change(m))}
+              >
+                <Icon />
+                <span>
+                  {m === "Tour" ? (
+                    <>
+                      <span className="bp-camera">Camera </span>Tour
+                    </>
+                  ) : (
+                    m
+                  )}
+                </span>
+              </button>
+            ))}
+            <i />
+            <button
+              className="bp-primary"
+              aria-label="Follow signal"
+              title={
+                path.length < 2
+                  ? "No positive path reaches this output"
+                  : "Follow signal (G)"
+              }
+              disabled={path.length < 2}
+              onClick={() => change("Follow")}
+            >
+              <Waypoints /> <span>Follow signal</span>
+            </button>
+          </div>
+          <div className="bp-tip">
+            {hint.map((s) => (
+              <span key={s}>{s}</span>
+            ))}
+          </div>
+          <div className="bp-tip bp-touch">
+            {mode === "Fly"
               ? "Drag to look · Hold arrows to fly"
               : "Drag to orbit · Pinch to zoom · Tap a unit"}
+          </div>
+          <div className="bp-caption">
+            Network map · Sampled connections · Illustrative motion
+          </div>
         </div>
-      </div>
+      )}
       <dialog
         className="bp-dialog bp-glass"
         aria-label={panel === "input" ? "Change input" : "Controls and guide"}

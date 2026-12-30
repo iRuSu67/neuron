@@ -1,6 +1,8 @@
 # NEURON · Release progress
 
-Version 2.1 opens on a [one-neuron experiment](https://irusu67.github.io/neuron/#intro). The diagram connects the original drawing to the prediction. **How it works** compares the scores before and after the switch and can send the current example to Atlas. Returning visitors can [choose a lab](https://irusu67.github.io/neuron/#explore) or replay the opening. Direct links and saved training recipes still open their destinations.
+Version 2.2 opens on a [one-neuron experiment](https://irusu67.github.io/neuron/#intro). The diagram connects the original drawing to the prediction. **How it works** compares the scores before and after the switch and can send the current example to Atlas. Returning visitors can [choose a lab](https://irusu67.github.io/neuron/#explore) or replay the opening. Direct links and saved training recipes still open their destinations.
+
+All six experiments now guide a first attempt and a comparison. [Handwriting, Atlas and Academy](UX-UNDERSTAND.md) link the same ink to a result, an active signal path and five puzzles. [Training, driving and walking](UX-EXPERIMENTS.md) show individual mistakes, inherited changes and the difference between motion and earned distance. The release runs both sets of browser checks in addition to the shared journeys.
 
 The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal journey. The [playground notes](PLAYGROUND.md) explain the challenges, comparisons and scoring. These experiences cover the 14 original goals.
 

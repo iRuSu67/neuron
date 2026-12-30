@@ -10,47 +10,120 @@ const directions = {
   brain: {
     title: "Where does a guess come from?",
     first: "Trace a drawing",
+    start: (
+      <>
+        Choose <strong>Follow signal</strong>. Find the highlighted square in
+        the drawing. Each step shows where its signal goes next.
+      </>
+    ),
     watch:
-      "Each light represents a number in the calculation. The path follows one signal from a small square of ink to the winning digit. Other paths matter too.",
-    try: "Use Next stop to go at your own speed. Exit the journey, then select a light to see what it contributes.",
+      "Brighter lights send stronger signals in each group. The path shows one way the ink helps the winning digit. A muted neuron stays silent, so the path follows signals that still get through.",
+    try: (
+      <>
+        Use <strong>Next</strong> to move at your pace.{" "}
+        <strong>Signal math</strong> pauses the journey and shows the
+        calculation. At the finish, compare the winner with the next highest
+        score.
+      </>
+    ),
     detail: "Moving around the map",
-    more: "Drag to turn the view and pinch to zoom. On a keyboard, use the arrows to rotate, G to follow a signal and R to reset the view. The brain shape is an illustration of the calculation. The large network uses generated weights.",
+    more: "Drag to turn the view and pinch to zoom. On a keyboard, use the arrows to rotate, G to follow a signal and R to reset the view. The brain shape and moving lights illustrate the calculation. Only some connections are drawn. The large network uses generated weights.",
   },
   academy: {
     title: "Learn by changing one thing",
     first: "Start with the dial",
+    start: (
+      <>
+        Turn the dial or move the slider until the blue bar reaches it. Choose{" "}
+        <strong>Check answer</strong>.
+      </>
+    ),
     watch:
-      "The weight works like a volume knob for the incoming signal. Watch the output, the number that comes out of the neuron. The goal in the first puzzle is 0.70.",
-    try: "Use Show hint when you get stuck. Check answer explains your attempt. Change your answer and try again as often as you like.",
+      "The dial changes the weight, a multiplier for the incoming signal. The blue bar shows the output. Aim for 0.70 in the first puzzle.",
+    try: (
+      <>
+        If the bar is too low, increase the weight. Use{" "}
+        <strong>Show hint</strong> for a clue in any puzzle. You can try again
+        as often as you like.
+      </>
+    ),
     detail: "Revisit a puzzle",
     more: "Use the numbered lessons to return to any puzzle. Solved lessons are remembered on this device when storage is available. Reset progress clears those check marks.",
   },
   training: {
     title: "Can the AI sort new examples?",
     first: "Start with Rings",
-    watch:
-      "A dot’s color is the answer. The background is the AI’s guess. A white ring marks a mistake. Choose Find a miss and then Start training. See whether the dot ends up on the right side of the line.",
-    try: "Choose Test on fresh points. The AI never practiced on those 256 points. Compare with its untrained guesses to see what it learned.",
+    start: (
+      <>
+        Choose <strong>One pass</strong> to see if it fixes that mistake.
+      </>
+    ),
+    watch: (
+      <>
+        The shapes stay put. The background shows the AI’s guesses. A white ring
+        marks a mistake. As the line moves, watch for the ring to disappear.{" "}
+        <strong>Find a miss</strong> picks another example.
+      </>
+    ),
+    try: (
+      <>
+        Switch from <strong>Practice</strong> to <strong>Fresh</strong> to see
+        256 shapes the AI never practiced on. Choose{" "}
+        <strong>Show untrained guesses</strong> to compare the same shapes
+        before and after training.
+      </>
+    ),
     detail: "Understand the chart and Free lab",
     more: "Each pass, or epoch, uses 128 practice points. Loss measures how wrong the guesses are. If practice loss keeps falling while fresh loss climbs, the AI may be memorizing examples. Try Overfitting to see it happen.",
   },
   circuit: {
     title: "Can a car learn to steer?",
     first: "Let the cars drive",
+    start: (
+      <>
+        Choose <strong>Start first heat</strong> to watch them separate.
+      </>
+    ),
     watch:
-      "Start first heat sends 24 cars from the same spot. A heat is one race. The cyan car is in front. Crosses mark cars that dropped out. The farther a car goes, the better. For a full lap, the fastest driver wins.",
-    try: "The two best drivers return. Choose Copies to keep the other drivers’ inherited controls unchanged or Mixed to try variations. Compare the leader with the first winner’s purple trail.",
+      "The ring follows the front car, then marks the best run when the heat ends. Crosses mark cars that stopped. Even a crashed car can hold the distance record. For a full lap, the fastest time wins.",
+    try: (
+      <>
+        Choose <strong>Copies</strong>, then <strong>Next result</strong>. Try{" "}
+        <strong>Mixed</strong> to vary the inherited controls and run another
+        heat. <strong>Next result</strong> skips the animation. The dashed path
+        shows the first winner’s route.
+      </>
+    ),
     detail: "How the drivers work",
-    more: "Five sensors measure the distance to the track edge. A small neural network turns those readings into steering and throttle. Controls stay fixed during a heat. Between heats, 22 new drivers copy one of the top four. Each track keeps its own drivers until reset or reload.",
+    more: "Five sensors measure the distance to the track edge. A small neural network turns those readings into steering and throttle. Controls stay fixed during a heat. The two best drivers return. Each of the other 22 inherits controls from one of the top four. Each track keeps its own drivers until reset or reload.",
   },
   arena: {
     title: "Can a robot learn to walk?",
     first: "Watch the first attempt",
-    watch:
-      "You see one robot, but all 48 are trying their own movements. Early falls are expected. Finish skips to the result. A fall scores zero even if the robot slid forward.",
-    try: "Breed next gives successful walkers another chance and tries variations of their movements. Compare the best distance with the first generation, then race the champions.",
+    start: (
+      <>
+        Choose <strong>Start training</strong> to watch the trial.{" "}
+        <strong>Skip to result</strong> finishes the round immediately.
+      </>
+    ),
+    watch: (
+      <>
+        <strong>Body</strong> shows how far the walker moved.{" "}
+        <strong>Score</strong> counts distance with feet on the ground and
+        subtracts slipping. A fall scores zero. <strong>Team best</strong>{" "}
+        belongs to the best walker in the last completed round.
+      </>
+    ),
+    try: (
+      <>
+        <strong>Breed next</strong> lets you watch the next round.{" "}
+        <strong>Train 1 now</strong> runs the same round instantly. Compare the
+        champions on familiar ground, then try <strong>Race</strong> on a new
+        course.
+      </>
+    ),
     detail: "What counts as walking?",
-    more: "At least two different feet have to step. Sliding reduces the credit for moving forward. In the tournament both champions try the same five new courses. A good result on familiar ground may not carry over.",
+    more: "The floor marker follows the body. Two different feet must step to earn distance. Each team keeps its best two walkers and varies the others. The tournament adds up all five courses, so winning the last one may still leave a team behind.",
   },
 };
 
@@ -70,7 +143,9 @@ export function FieldGuide({
       </button>
       <h2 id="topic">{d.title}</h2>
       <h3>{d.first}</h3>
-      <p>{place.next}</p>
+      <p>
+        {place.next} {d.start}
+      </p>
       <h3>What to watch</h3>
       <p>{d.watch}</p>
       <h3>What to try next</h3>

@@ -5,7 +5,7 @@
 ## First experiment
 
 1. Open the highlighted **Neuron 8** in the second hidden layer on the opening sample 4. Press **Mute unit**. The softmax winner changes to 8. **Restore unit** recovers the original result.
-2. Choose **Follow signal**. The camera follows a chain of actual connections. Scrub the timeline to compare each upstream activation, weight and product. Scrubbing pauses playback.
+2. Choose **Follow signal**. The camera follows a chain of actual connections. Find the marked square in the input grid and use **Next** to follow one path. **Signal math** pauses playback to show the activation, weight and product. The final stop compares the top two scores.
 3. Open **Draw** to draw or choose a new sample. The first stroke replaces a sample. **Use input** runs inference and clears interventions. The model menu also offers **Reset experiment**.
 
 | Control | Action |

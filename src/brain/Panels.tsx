@@ -1,4 +1,9 @@
-import { useRef, useState, useMemo, type PointerEvent } from "react";
+import { useState, useMemo } from "react";
+import {
+  Pad,
+  PixelGrid as Pixels,
+  usePadButtons,
+} from "../discovery/understand/Pad";
 import {
   ArrowRight,
   ChevronDown,
@@ -23,24 +28,7 @@ import {
   type Unit,
 } from "./network";
 
-export function Pixels({ values }: { values: number[] }) {
-  return (
-    <svg className="bp-pixels" viewBox="0 0 12 12" aria-hidden>
-      {values.map((v, i) => (
-        <rect
-          key={i}
-          x={i % 12}
-          y={Math.floor(i / 12)}
-          width=".86"
-          height=".86"
-          rx=".15"
-          fill="currentColor"
-          opacity={0.072 + 0.928 * v}
-        />
-      ))}
-    </svg>
-  );
-}
+export { Pixels };
 
 export function InputEditor({
   initial,
@@ -52,16 +40,10 @@ export function InputEditor({
   close: () => void;
 }) {
   const [ink, setInk] = useState(initial);
-  const active = useRef<number | null>(null);
-  const point = (e: PointerEvent<SVGSVGElement>) => {
-    const b = e.currentTarget.getBoundingClientRect();
-    return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height].map(
-      (v) => 12 * Math.min(1, Math.max(0, v)),
-    );
-  };
+  const container = usePadButtons();
   const values = Array.from(raster(ink));
   return (
-    <>
+    <div ref={container}>
       <div className="bp-row">
         <h2>Change input</h2>
         <button className="bp-icon" aria-label="Close input" onClick={close}>
@@ -69,37 +51,12 @@ export function InputEditor({
         </button>
       </div>
       <p>
-        Draw a digit or choose a sample. The first stroke replaces a sample.
+        Draw a digit or choose a sample. Draw over a sample to replace it.
+        Applying a drawing restores every signal.
       </p>
       <div className="bp-pad">
         <Pixels values={values} />
-        <svg
-          aria-label="Draw a digit"
-          viewBox="0 0 12 12"
-          onPointerDown={(e) => {
-            if (active.current !== null) return;
-            active.current = e.pointerId;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setInk([...(examples.includes(ink) ? [] : ink), [point(e)]]);
-          }}
-          onPointerMove={(e) => {
-            if (active.current === e.pointerId && ink.length)
-              setInk([...ink.slice(0, -1), [...ink.at(-1)!, point(e)]]);
-          }}
-          onLostPointerCapture={() => (active.current = null)}
-        >
-          {ink.map((stroke, i) => (
-            <polyline
-              key={i}
-              points={[stroke[0], ...stroke].map((a) => a.join(",")).join(" ")}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth=".32"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          ))}
-        </svg>
+        <Pad label="Draw a digit" ink={ink} draw={setInk} />
       </div>
       <div className="bp-samples">
         {examples.map((example, i) => (
@@ -113,7 +70,7 @@ export function InputEditor({
         ))}
       </div>
       <div className="bp-row">
-        <button onClick={() => setInk([])}>
+        <button disabled={!ink.length} onClick={() => setInk([])}>
           <Trash2 />
           Clear
         </button>
@@ -125,7 +82,7 @@ export function InputEditor({
           Use input <ArrowRight />
         </button>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -138,14 +95,14 @@ export function Difference({ base, signal }: { base: Signal; signal: Signal }) {
   );
   return (
     <div className="bp-change" role="status">
-      <span>Prediction</span>
+      <span>Same ink · All on → now</span>
       <div>
         <b>{base.winner}</b> {score(base.layers[3][base.winner])} <ArrowRight />{" "}
         <b>{signal.winner}</b> {score(signal.layers[3][signal.winner])}
       </div>
       <span>
         {delta[k] === 0
-          ? "No output change"
+          ? "The ten scores stayed the same. Try a brighter light."
           : "Digit " +
             k +
             " changed most · " +
@@ -198,9 +155,9 @@ export function Inspector({
         signal.winner +
         ". Compare their scores using the arrows."
     : outgoing
-      ? "This is one square of handwriting. Brighter pixels contain more ink."
+      ? "This square measures ink from 0 (empty) to 1 (full)."
       : muted
-        ? "This neuron sends zero to the next layer. Restore it to test its effect."
+        ? "This neuron now sends zero. Restore it to compare."
         : val === 0
           ? "This neuron is already quiet. Muting it alone won’t affect this guess."
           : layer === 1
@@ -215,12 +172,13 @@ export function Inspector({
     <div
       className="bp-inspector bp-glass"
       role="region"
+      tabIndex={-1}
       aria-label="Unit inspector"
     >
       <div className="bp-row">
         <h2>
           <Crosshair />
-          Unit inspector
+          {muted ? "Switched off" : "Selected light"}
         </h2>
         <button
           className="bp-icon"
@@ -304,6 +262,12 @@ export function Inspector({
           <Crosshair /> Center
         </button>
       </div>
+      {outgoing && (
+        <div className="bp-cell">
+          <Pixels values={signal.layers[0]} cell={index} />
+          Row {Math.floor(index / 12) + 1}, column {(index % 12) + 1}
+        </div>
+      )}
       <p className="bp-role">{role}</p>
       {hidden && (
         <button className="bp-mute" aria-pressed={muted} onClick={toggle}>

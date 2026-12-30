@@ -661,14 +661,19 @@ export function Training({ active }: { active: boolean }) {
     update();
   }
   useEffect(() => {
-    if (!active) {
+    if (!active || !advanced) {
       setPanel(null);
       expand(false);
       setMode("idle");
       return;
     }
     if (mode === "idle" || mode === "pausedReplay") return;
+    const pause = () => {
+      if (document.hidden) setMode("idle");
+    };
+    document.addEventListener("visibilitychange", pause);
     const t = setInterval(() => {
+      if (document.hidden) return;
       if (mode === "train") train(run, speed, rate);
       else {
         seek(run, run.cursor + speed);
@@ -678,8 +683,11 @@ export function Training({ active }: { active: boolean }) {
         setMode("idle");
       update();
     }, 65);
-    return () => clearInterval(t);
-  }, [mode, active, run, speed, mode === "train" ? rate : null]);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", pause);
+    };
+  }, [mode, active, advanced, run, speed, mode === "train" ? rate : null]);
   const scale = Math.max(0.1, ...history.map((p) => p.loss));
   const points = history
     .map((p, i) =>
@@ -701,7 +709,7 @@ export function Training({ active }: { active: boolean }) {
     if (cursor === last) jump(0);
     setMode("play");
   };
-  const workbench = advanced && (
+  const workbench = active && advanced && (
     <main
       className={"wrap experiment trainingLab" + (expanded ? " wideMap" : "")}
     >
@@ -713,6 +721,7 @@ export function Training({ active }: { active: boolean }) {
             onClick={() => {
               setMode("idle");
               showAdvanced(false);
+              window.scrollTo(0, 0);
               expand(false);
             }}
           >
@@ -1196,6 +1205,12 @@ export function Training({ active }: { active: boolean }) {
               replaceRun(
                 { ...lesson, history: lesson.history.slice() },
                 lesson.history[lesson.cursor].rate,
+              );
+            if (lesson)
+              notify(
+                "Challenge copied at pass " +
+                  lesson.cursor +
+                  ". Changes here stay in Free lab.",
               );
             showAdvanced(true);
             window.scrollTo(0, 0);

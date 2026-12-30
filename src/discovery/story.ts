@@ -36,7 +36,7 @@ export const destinations = [
     short: "Atlas",
     action: "Follow a signal in 3D",
     line: "See how a few pixels of ink lead to a prediction.",
-    next: "Choose Follow signal. Watch how the AI turns a drawing into a guess, one step at a time.",
+    next: "The AI sees your drawing as a grid of ink values.",
   },
   {
     id: "academy",
@@ -44,7 +44,7 @@ export const destinations = [
     short: "Learn",
     action: "Solve five puzzles",
     line: "Turn a dial to discover how a neuron works.",
-    next: "Move the dial to the target and check your answer. Each puzzle teaches a new idea.",
+    next: "The dotted line marks the goal.",
   },
   {
     id: "training",
@@ -52,7 +52,7 @@ export const destinations = [
     short: "Train",
     action: "Teach AI to sort shapes",
     line: "Show the AI circles and squares, then test it on new ones.",
-    next: "Find a wrong guess. Watch the line move as the AI learns from examples.",
+    next: "On the first map the AI mistakes the numbered circle for an orange square.",
   },
   {
     id: "circuit",
@@ -60,7 +60,7 @@ export const destinations = [
     short: "Cars",
     action: "Train a driver",
     line: "The cars steer themselves. You decide how the next drivers learn.",
-    next: "Start the first race and follow the leading car. Decide how much the new drivers can vary.",
+    next: "A heat is one race. All 24 cars start in the same spot and steer themselves.",
   },
   {
     id: "arena",
@@ -68,6 +68,6 @@ export const destinations = [
     short: "Arena",
     action: "Teach a robot to walk",
     line: "Train two teams, then race their best walkers.",
-    next: "Start training and watch the first walker. After one round you can race the two champions.",
+    next: "You’ll see one walker while both teams try 24 sets of controls each.",
   },
 ] as const;

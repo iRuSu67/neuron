@@ -16,12 +16,12 @@ The first three activities show how a prediction is made. The other three let yo
 
 | Experiment | Start here | What to watch |
 | --- | --- | --- |
-| [Digit lab](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons**, then **Restore pair**. [Try your handwriting](https://irusu67.github.io/neuron/#digits/draw). | The sample 7 becomes a 3. Does the same change affect your drawing? |
-| [Neural atlas](https://irusu67.github.io/neuron/#brain) | Choose **Follow signal**. Pause at a stop and inspect the connection. | One path carries evidence from a pixel to a prediction. Other paths also contribute. |
-| [Academy](https://irusu67.github.io/neuron/#academy) | Slide the weight until the output reaches 0.70. | Five puzzles introduce signals, layers, learning, interventions and new data. |
-| [Training lab](https://irusu67.github.io/neuron/#training) | Choose **Find a miss**, then **Start training**. | The boundary moves. Test on fresh points to see if the pattern holds up. |
-| [Evolution circuit](https://irusu67.github.io/neuron/#circuit) | Start the first heat. Compare **Copies** with **Mixed** in the next generations. | Small changes to a driver’s controls can help or hurt. Compare its path with the purple trail. |
-| [Walker arena](https://irusu67.github.io/neuron/#arena) | Watch the first trial, breed new walkers and race the champions. | The fastest team on familiar ground can struggle in the five-course tournament. |
+| [Digit lab](https://irusu67.github.io/neuron/#digits) | Choose **Mute two neurons**, then **Compare 01 & 16**. [Try your handwriting](https://irusu67.github.io/neuron/#digits/draw). | Either signal alone keeps the 7 ahead. Switch both off and the AI reads it as 3. |
+| [Neural atlas](https://irusu67.github.io/neuron/#brain) | Choose **Follow signal**. Find the highlighted square of ink and open **Signal math**. | One path carries evidence from a pixel to a prediction. Other paths also contribute. |
+| [Academy](https://irusu67.github.io/neuron/#academy) | Turn the dial or slide the weight until the output reaches 0.70. | Five puzzles introduce signals, layers, learning, interventions and new data. |
+| [Training lab](https://irusu67.github.io/neuron/#training) | Choose **One pass** and watch circle #9. | The AI corrects a mistake. Switch to **Fresh** to test it on other points. |
+| [Evolution circuit](https://irusu67.github.io/neuron/#circuit) | Start the first heat. Compare **Copies** with **Mixed** in the next generations. | Small changes to a driver’s controls can help or hurt. Compare its path with the dashed first run. |
+| [Walker arena](https://irusu67.github.io/neuron/#arena) | Watch the first trial, breed new walkers and race the champions. | A walker can move forward and score zero if it falls. Test the champions on five new courses. |
 
 ## Trace one training step
 
@@ -60,7 +60,7 @@ npx playwright install --with-deps chromium --only-shell
 npm run smoke
 ```
 
-Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The browser suite exercises the opening, drawing and signal tracing, all five puzzles, training history and sharing, car and walker evolution, and the visibility of the main actions at 14 viewport sizes.
+Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The browser suite exercises the opening, drawing and signal tracing, all five puzzles, training history and sharing, car and walker evolution, and the visibility of the main actions at 14 viewport sizes. It also checks that a two-stroke drawing survives the guide and Atlas transfer, a training pass fixes the selected example, and the same race controls produce repeatable results.
 
 To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run npm run engine. To retrain, install training/requirements.txt in a Python environment, run OPENBLAS_NUM_THREADS=1 python training/train.py and rebuild the engine. The training step regenerates weights and independent reference fixtures.
 

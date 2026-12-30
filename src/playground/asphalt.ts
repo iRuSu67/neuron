@@ -1,4 +1,5 @@
 import { W, H, half, rays, type Race, type Car } from "../driving";
+import { front, trailAt } from "./grid";
 import { random } from "../learning";
 type Pen = CanvasRenderingContext2D;
 const aqua = "#6ff9ea",
@@ -24,11 +25,11 @@ function scenery(ctx: Pen, location: string) {
     ctx.fillStyle = i % 2 ? "#bceaff18" : "#020a171d";
     ctx.fillRect(x, y, rand() * (ocean ? 36 : 8) + 1, 1 + rand() * 2);
   }
+  ctx.save();
+  ctx.globalAlpha = 0.57;
   if (ocean) {
     for (const [x, y, a] of [
-      [420, 209, -0.2],
       [563, 258, 0.4],
-      [321, 254, -0.45],
       [706, 315, 1.22],
       [66, 35, -0.3],
     ]) {
@@ -61,11 +62,8 @@ function scenery(ctx: Pen, location: string) {
       ctx.restore();
     }
     for (const [x, y] of [
-      [195, 198],
-      [612, 159],
-      [712, 184],
+      [706, 180],
       [379, 444],
-      [532, 471],
     ]) {
       ctx.save();
       ctx.translate(x, y);
@@ -84,7 +82,7 @@ function scenery(ctx: Pen, location: string) {
       ctx.restore();
     }
   } else {
-    for (let i = 0; i < 53; i++) {
+    for (let i = 0; i < 26; i++) {
       const x = rand() * W,
         y = rand() * H;
       for (let n = 4; n >= 1; n--) {
@@ -101,7 +99,7 @@ function scenery(ctx: Pen, location: string) {
         ctx.fill();
       }
     }
-    for (let i = 0; i < 195; i++) {
+    for (let i = 0; i < 102; i++) {
       const x = rand() * W,
         y = rand() * H;
       for (let n = 0; n < 3; n++) {
@@ -114,6 +112,7 @@ function scenery(ctx: Pen, location: string) {
       }
     }
   }
+  ctx.restore();
 }
 export function trackArt(r: Race, location: string) {
   const image = document.createElement("canvas");
@@ -128,17 +127,17 @@ export function trackArt(r: Race, location: string) {
   for (const [width, col, dash] of [
     [137, "#06111c55", []],
     [116, "#081421a8", []],
-    [103, "#97c1c9", []],
+    [103, "#658390", []],
     [100, "#06121c", []],
     [95, "#3a4c5a", []],
     [91, "#112032", []],
-    [half * 2 + 6, "#9eb6c8", []],
-    [half * 2 + 6, "#e46c46", [12, 12]],
+    [half * 2 + 9, "#edf4ee", []],
+    [half * 2 + 9, "#da6447", [16, 16]],
     [half * 2, "#0a1423", []],
     [half * 2 - 4, "#23314a", []],
     [half * 2 - 8, "#172536", []],
     [half * 2 - 12, "#1e2c41", []],
-    [2, "#5a7186", [12, 16]],
+    [2.4, "#8196ab", [14, 18]],
   ] as [number, string, number[]][]) {
     ctx.setLineDash(dash);
     ctx.lineWidth = width;
@@ -148,28 +147,46 @@ export function trackArt(r: Race, location: string) {
   ctx.setLineDash([]);
   for (let j = 0; j < line.length; j += 120) {
     const [x, y] = line[j],
-      next = line[j + 3];
+      next = line[(j + 3) % line.length];
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(Math.atan2(next[1] - y, next[0] - x));
     if (!j) {
-      for (let k = 0; k < 12; k++)
+      for (let k = 0; k < 8; k++)
         for (let i = 0; i < 2; i++) {
           ctx.fillStyle = (i + k) % 2 ? "#e7f2ff" : "#121d2b";
-          ctx.fillRect(i * 6 - 6, k * 6 - 36, 6, 6);
+          ctx.fillRect(i * 9 - 9, k * 9 - 36, 9, 9);
         }
     } else {
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#8ea4ba";
       path(ctx, [
-        [-3, -6],
-        [3, 0],
-        [-3, 6],
+        [-5, -10],
+        [5, 0],
+        [-5, 10],
       ]);
       ctx.stroke();
     }
     ctx.restore();
   }
+  // The start line is also the timing gate. A short pointer sits off
+  // the track, inside each course, clear of both the bend and the cars.
+  const [x, y] = line[0];
+  ctx.translate(x, y);
+  ctx.fillStyle = "#0b1928";
+  ctx.beginPath();
+  ctx.roundRect(-65, 67, 130, 42, 10);
+  ctx.fill();
+  ctx.fillStyle = "#e8f2fa";
+  ctx.font = "700 29px Space, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Start →", 0, 98);
+  path(ctx, [
+    [-9, 68],
+    [0, 51],
+    [9, 68],
+  ]);
+  ctx.fill();
   return image;
 }
 function vehicle(ctx: Pen, c: Car, leader: boolean) {
@@ -199,14 +216,15 @@ function vehicle(ctx: Pen, c: Car, leader: boolean) {
   }
   ctx.translate(c.x, c.y);
   ctx.rotate(c.angle);
-  ctx.scale(1.16, 1.16);
+  ctx.scale(leader ? 1.72 : 1.23, leader ? 1.72 : 1.23);
   if (leader) {
-    ctx.shadowColor = aqua;
-    ctx.shadowBlur = 13;
-    ctx.strokeStyle = aqua;
-    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = "#071420";
+    ctx.lineWidth = 4.4;
     ctx.beginPath();
-    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.95;
+    ctx.strokeStyle = aqua;
     ctx.stroke();
   }
   ctx.fillStyle = "#050910";
@@ -215,12 +233,21 @@ function vehicle(ctx: Pen, c: Car, leader: boolean) {
   ctx.beginPath();
   ctx.roundRect(-12, -6, 24, 12, 4);
   ctx.fill();
-  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#071727";
+  for (const y of [-9, 5]) {
+    ctx.fillRect(-10, y, 6, 4);
+    ctx.fillRect(6, y, 4, 4);
+  }
+  ctx.fillRect(-14, -9, 3, 18);
+  ctx.fillStyle = paint;
+  ctx.fillRect(-13, -9, 1, 18);
   ctx.fillStyle = "#14202f";
   ctx.fillRect(-5, -5, 10, 10);
   ctx.fillRect(-12, -8, 2, 16);
   ctx.fillStyle = paint;
   ctx.fillRect(-4, -3, 5, 6);
+  ctx.fillStyle = "#b6e7ef";
+  ctx.fillRect(3, -4, 1, 8);
   ctx.fillStyle = "white";
   ctx.fillRect(8, -5, 2, 3);
   ctx.fillRect(8, 2, 2, 3);
@@ -239,8 +266,11 @@ export function paint(
   r: Race,
   ghost: Car | null,
   camera: CameraState | null,
+  inspection: number | null,
 ) {
-  const leader = r.leader;
+  const leader = front(r);
+  const [x, y] =
+    inspection === null ? [leader.x, leader.y] : trailAt(leader, inspection);
   ctx.save();
   ctx.scale(ctx.canvas.width / W, ctx.canvas.height / H);
   if (camera) {
@@ -250,8 +280,8 @@ export function paint(
       camera.generation !== r.generation || r.done || r.tick <= camera.tick
         ? 1
         : 1 - Math.exp((camera.tick - r.tick) / 5);
-    camera.x += (leader.x - camera.x) * blend;
-    camera.y += (leader.y - camera.y) * blend;
+    camera.x += (x - camera.x) * blend;
+    camera.y += (y - camera.y) * blend;
     camera.generation = r.generation;
     camera.tick = r.tick;
     const left = Math.max(
@@ -269,22 +299,25 @@ export function paint(
   }
   ctx.drawImage(raster, 0, 0, W, H);
   if (ghost) {
-    ctx.setLineDash([8, 6]);
+    ctx.setLineDash([13, 11]);
     ctx.strokeStyle = "#e4b2ff";
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 9;
     path(ctx, ghost.trail);
+    ctx.lineTo(ghost.x, ghost.y);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = "#f0ceff";
     ctx.beginPath();
-    ctx.arc(ghost.x, ghost.y, 7, 0, Math.PI * 2);
+    const [gx, gy] =
+      inspection === null ? [ghost.x, ghost.y] : trailAt(ghost, inspection);
+    ctx.arc(gx, gy, 11, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = "bold 16px Space";
-    ctx.textAlign = "center";
-    ctx.fillText("G1", ghost.x, ghost.y + (ghost.y < 35 ? 28 : -14));
+    ctx.strokeStyle = "#291939";
+    ctx.lineWidth = 4;
+    ctx.stroke();
   }
   for (const car of r.cars) {
-    if (car === leader) continue;
+    if (car === leader || !r.tick || inspection !== null) continue;
     if (car.alive) {
       path(ctx, car.trail.slice(-22));
       ctx.strokeStyle = "#ffc27477";
@@ -302,7 +335,7 @@ export function paint(
       ctx.moveTo(x + 4, y - 4);
       ctx.lineTo(x - 4, y + 4);
       ctx.stroke();
-      if (r.tick - car.stopped < 18) {
+      if (!r.done && r.tick - car.stopped < 18) {
         ctx.beginPath();
         ctx.arc(x, y, 5 + r.tick - car.stopped, 0, Math.PI * 2);
         ctx.strokeStyle = "#ff995bbb";
@@ -311,10 +344,42 @@ export function paint(
     }
   }
   path(ctx, leader.trail);
-  ctx.strokeStyle = "#66fdeb";
-  ctx.lineWidth = 3.5;
+  ctx.lineTo(leader.x, leader.y);
+  ctx.strokeStyle = "#071c2e";
+  ctx.lineWidth = 6;
   ctx.stroke();
-  vehicle(ctx, leader, true);
+  ctx.strokeStyle = "#66fdeb";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  if (!r.tick) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(leader.angle);
+    ctx.strokeStyle = aqua;
+    ctx.lineWidth = 6;
+    for (const d of [55, 78, 101]) {
+      path(ctx, [
+        [d, -14],
+        [d + 13, 0],
+        [d, 14],
+      ]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (inspection === null) vehicle(ctx, leader, true);
+  else {
+    ctx.fillStyle = aqua;
+    ctx.strokeStyle = "#09192c";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(x, y, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   if (leader.skipped) {
     ctx.strokeStyle = "#ffbe74";
     ctx.lineWidth = 2;

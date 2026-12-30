@@ -914,10 +914,26 @@
 .ds-guide p {
   font-size: 15px;
 }
+.ds-guide p strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ds-guide > button:first-child,
+.ds-guide summary,
+.ds-guide .example {
+  min-height: 44px;
+}
+.ds-guide > button:first-child {
+  min-width: 44px;
+}
+.ds-guide .example {
+  font-size: 13px;
+}
 .ds-guide details p {
   margin-top: 10px;
 }
 .ds-guide summary {
+  align-content: center;
   font-weight: 650;
   padding-block: 6px;
 }

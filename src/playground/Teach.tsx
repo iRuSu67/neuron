@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
-  ChartNoAxesCombined,
-  Crosshair,
   Pause,
   Play,
   RotateCcw,
@@ -11,9 +9,12 @@ import {
   StepForward,
 } from "lucide-react";
 import { dataset, evaluate, type Run } from "../learning.ts";
-import { Boundary, guess } from "./Boundary";
+import { Boundary } from "./Boundary";
 import {
   bestStop,
+  firstMiss,
+  countRight,
+  guess,
   experiment,
   practice,
   stops,
@@ -30,15 +31,17 @@ const titles = {
   Overfitting: "When should you stop?",
 };
 const prompts = {
-  Rings: "Match the background to each dot. White rings mark mistakes.",
-  XOR: "Opposite corners belong together. Try a model that can only draw one straight line.",
+  Rings:
+    "Can the AI tell circles from squares by position? White rings mark mistakes.",
+  XOR: "Match the shade to each shape. Can one straight line separate opposite corners?",
   Spirals:
-    "Can you get 95% right on fresh points? Train on the two arms, then check the tips.",
+    "Can the boundary follow both arms and get 95% right on fresh points?",
   Overfitting:
-    "Some examples have the wrong label. Watch what happens to errors on fresh points as training continues.",
+    "Some practice labels were flipped. When does more practice hurt new guesses?",
 };
 const pct = (n: number) => (n * 100).toFixed(1) + "%";
 const labels = ["blue circle", "orange square"];
+const color = ["blue", "orange"];
 const miniatures = tasks.map((t) =>
   dataset(t === "Overfitting" ? "Spirals" : t, 42, 36),
 );
@@ -70,6 +73,7 @@ function LossPlot({ lesson, epoch }: { lesson: Lesson; epoch: number }) {
           fill="none"
           stroke={i ? "var(--negative)" : "var(--positive)"}
           strokeWidth="2"
+          strokeDasharray={i ? "6 3" : undefined}
           vectorEffect="non-scaling-stroke"
           points={pts(frames)}
         />
@@ -99,11 +103,15 @@ export function Teach({
   active: boolean;
   open: (r?: Run) => void;
 }) {
+  const mainButton = useRef<HTMLButtonElement>(null);
   const [book] = useState(() => tasks.map((t) => experiment(t)));
   const [index, choose] = useState(0);
   const [playing, play] = useState(false);
   const [fresh, test] = useState(false);
-  const [selected, select] = useState(-1);
+  const [selected, select] = useState(() =>
+    firstMiss(book[0].run, 0, book[0].run.data),
+  );
+  const [previous, remember] = useState<Run | null>(null);
   const [before, compare] = useState(false);
   const [rate, speed] = useState(0.03);
   const [, redraw] = useState(0);
@@ -117,16 +125,21 @@ export function Teach({
     play(false);
     compare(false);
     test(false);
-    select(-1);
+    remember(null);
   }
   function go(i: number) {
     resetView();
     choose(i);
-    speed(book[i].run.config.rate);
+    const next = book[i];
+    speed(next.run.config.rate);
+    select(firstMiss(next.run, next.choice || next.run.cursor, next.run.data));
   }
-  function restart(hidden = false) {
+  function restart(hidden = false, value = 0.03) {
     resetView();
-    book[index] = experiment(task, hidden, rate);
+    speed(value);
+    book[index] = experiment(task, hidden, value);
+    const next = book[index].run;
+    select(firstMiss(next, 0, next.data));
     if (hidden) book[index].linear = run;
     redraw((x) => x + 1);
   }
@@ -146,7 +159,9 @@ export function Teach({
     };
     document.addEventListener("visibilitychange", pauseWhenHidden);
     const id = window.setInterval(
-      () => advance(noisy ? 8 : limit === 30 ? 1 : 2),
+      () => {
+        if (!document.hidden) advance(noisy ? 8 : limit === 30 ? 1 : 2);
+      },
       noisy ? 65 : limit === 30 ? 105 : 75,
     );
     return () => {
@@ -154,6 +169,7 @@ export function Teach({
       document.removeEventListener("visibilitychange", pauseWhenHidden);
     };
   }, [active, playing, lesson, rate]);
+  if (!active) return null;
   const shown = before && linear ? linear : run;
   const epoch = before ? (linear ? run.cursor : 0) : choice || shown.cursor;
   const frame = shown.history[epoch];
@@ -173,28 +189,28 @@ export function Teach({
         ? run.history[limit].accuracy === 1
         : checks[limit].accuracy >= 0.95);
   const point = data[selected],
-    prediction = point ? guess(shown, epoch, point) : -1;
+    prediction = guess(shown, epoch, point);
   const err = data.length - hits;
-  const base = linear ?? run;
-  const start = base.history[linear ? run.cursor : 0];
-  const better = run.history[run.cursor].accuracy - start.accuracy;
-  const displayName =
-    before && linear ? "One line" : linear ? "Hidden layer" : task;
+  const mode = fresh ? "fresh" : "practice";
+  const end = choice || run.cursor;
+  const base = linear ?? run,
+    baseEpoch = linear ? end : 0;
+  const current = before ? countRight(run, end, fresh) : hits,
+    start = before ? hits : countRight(base, baseEpoch, fresh);
+  const initial = guess(base, baseEpoch, point);
+  const past = epoch ? guess(shown, epoch - 1, point) : prediction;
+  const pinned =
+    point.label === prediction
+      ? past !== prediction
+        ? "Fixed"
+        : "Right"
+      : past !== prediction
+        ? "New miss"
+        : "Miss";
   const scrollToMap = () =>
     document
       .querySelector(".pgTeach .pgBoard")
       ?.scrollIntoView({ block: "nearest" });
-  const delta = () => {
-    if (before || choice || fresh)
-      return `${displayName} · ${hits} of ${data.length} ${fresh ? "fresh" : "practice"} points right at pass ${epoch}.`;
-    if (!run.cursor)
-      return "The background shows the model’s guess at each location.";
-    if (!better)
-      return linear
-        ? "Both models got the same number right."
-        : "Same number right as at the start. Look at how the loss changed.";
-    return `${Math.abs(Math.round(better * run.data.length))} ${better < 0 ? "fewer" : "more"} right at pass ${run.cursor} than ${linear ? "with one line" : "at the start"}.`;
-  };
   function miss() {
     for (let i = 1; i <= data.length; i++) {
       const j = (selected + i) % data.length;
@@ -207,38 +223,54 @@ export function Teach({
   function message() {
     if (before)
       return linear
-        ? "This is the straight-line model at the same number of passes. Switch back to see what four hidden units can do."
-        : "These were the untouched guesses. Switch back to see how the boundary moved.";
+        ? "The same points and passes, with one straight cut. The dashed pairs cross."
+        : "Same points with the original guesses. Go back to see what changed.";
     if (noisy && complete) {
       if (!choice)
-        return "Which pass has the lowest orange loss on fresh points? Choose a checkpoint below to inspect it.";
-      if (solved)
-        return "Good stopping point. Later, practice loss falls but fresh loss rises. The model starts fitting the wrong labels. That’s overfitting.";
-      return "Look for a smaller fresh loss. A lower loss means fewer confident mistakes on points the model never practiced.";
+        return "Which pass has the smallest fresh loss? Confident mistakes cost more.";
+      return solved
+        ? "After this checkpoint, practice improves but fresh guesses get worse. The model starts fitting bad labels."
+        : "Compare the fresh losses. The smallest of the three is the best stopping point here.";
     }
     if (straight && complete)
-      return "A line can’t put both blue corners on one side and both orange ones on the other. Add a hidden layer. Its four units can combine several cuts.";
-    if (complete && solved && fresh)
-      return `It sorted ${hits} of ${data.length} new points correctly. It never practiced on these points. That tests whether the rule works beyond practice.`;
-    if (complete && solved)
-      return task === "Rings"
-        ? "The boundary wrapped around the inner ring. Test it on new points to see whether it learned the pattern."
-        : task === "XOR"
-          ? "The hidden units combined several cuts to separate opposite corners. Compare the two models at 100 passes."
-          : "The boundary curls between the arms. Inspect fresh points near the centre to find the hardest cases.";
-    if (complete)
-      return "The model still misses the target. Try a different learning rate or keep training in the free lab.";
-    if (!run.cursor && fresh)
-      return "These are new points. Training will only use the practice points. Watch whether the pattern carries over.";
-    if (!run.cursor)
-      return linear
-        ? "The hidden layer starts from scratch. Give it the same 100 passes and compare the two results."
-        : prompts[task];
+      return "Both colors land on each side. A hidden layer can bend the boundary by combining smaller decisions.";
+    if (linear && !run.cursor)
+      return "Four hidden units can now bend the boundary. Give them the same 100 passes.";
+    if (complete) {
+      if (!solved)
+        return "Still short of the goal. Try changing the learning rate or train longer in Free lab.";
+      if (fresh)
+        return err
+          ? "These points never trained the model. Find a miss to see where the pattern breaks."
+          : "Every new point matched. Another sample could still reveal mistakes.";
+      if (task === "XOR")
+        return "Four small decisions combine to separate the diagonal pairs. Compare with one straight cut.";
+      if (task === "Spirals")
+        return "Inspect where the boundary turns. Will it still follow both arms on new examples?";
+      return "The boundary wraps the inner ring. Will it work on points it never practiced?";
+    }
+    if (fresh)
+      return "The map shows fresh points. Only the practice set changes the model.";
     if (noisy)
-      return "Blue shows errors on practice points. Watch for orange to climb while blue still falls.";
-    return straight
-      ? "The model can tilt and slide its line. Can it get both diagonal pairs right?"
-      : "Each pass checks every example and adjusts the boundary to reduce errors. A single pass is called an epoch.";
+      return "Watch the two losses. Training tries to lower practice loss, even on flipped labels.";
+    if (!run.cursor)
+      return "It checks every practice shape, then adjusts the boundary to reduce mistakes. Watch the white line.";
+    const change = hits - countRight(run, epoch - 1, false);
+    return (
+      (change
+        ? Math.abs(change) +
+          (change > 0 ? " more" : " fewer") +
+          " right than last pass."
+        : "Same number right as last pass.") +
+      (change <= 0
+        ? " Training targets loss, so accuracy can stall or fall."
+        : " A pass can fix some guesses and spoil others.")
+    );
+  }
+  function showFresh(value: boolean) {
+    if (fresh === value) return;
+    test(value);
+    select(firstMiss(shown, epoch, value ? shown.validation : shown.data));
   }
   function primary() {
     if (playing) {
@@ -254,36 +286,45 @@ export function Teach({
       return;
     }
     if (straight) {
-      restart(true);
-      return;
-    }
-    if (!noisy && !fresh) {
-      test(true);
-      select(-1);
+      restart(true, rate);
       return;
     }
     if (noisy) {
-      go(0);
+      if (solved) {
+        go(0);
+        window.scrollTo(0, 0);
+      } else {
+        document
+          .querySelector(".pgTeach .pgBar")
+          ?.scrollIntoView({ block: "start" });
+        document
+          .querySelector<HTMLButtonElement>("#stop-options button")
+          ?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (!fresh) {
+      showFresh(true);
       return;
     }
     if (!solved) {
-      resetView();
-      speed(0.03);
-      book[index] = experiment(task);
-      redraw((x) => x + 1);
+      restart();
       return;
     }
     go(index + 1);
+    window.scrollTo(0, 0);
   }
   function actionLabel() {
     if (playing) return "Pause";
     if (before) return "Back to result";
-    if (!complete) {
-      if (run.cursor) return "Continue training";
-      return straight ? "Try a straight line" : "Start training";
-    }
+    if (!complete)
+      return run.cursor
+        ? "Continue training"
+        : straight
+          ? "Try a straight line"
+          : "Start training";
     if (straight) return "Add hidden layer";
-    if (noisy) return "Back to rings";
+    if (noisy) return solved ? "Back to rings" : "Choose a stopping point";
     if (!fresh) return "Test on fresh points";
     return solved ? "Try " + tasks[index + 1] : "Try medium steps";
   }
@@ -299,23 +340,30 @@ export function Teach({
     if (straight && complete) return "One line falls short";
     if (noisy && complete) return "Find the turning point";
     if (complete) return "Check your result";
-    if (playing || run.cursor) return "Learning from mistakes";
-    return linear ? "A more flexible model" : "Your challenge";
-  }
-  function showFresh(value: boolean) {
-    test(value);
-    select(-1);
+    if (playing || run.cursor)
+      return playing ? "Learning from mistakes" : "Training paused";
+    return linear ? "A more flexible model" : "What happens in a pass?";
   }
   return (
     <main className="wrap pgTeach">
       <div className="intro">
         <div>
           <h1>Training lab</h1>
-          <p>Teach a machine to sort dots by position.</p>
         </div>
         <button onClick={() => open()}>
           <SlidersHorizontal size={16} /> Free lab
         </button>
+        <p>
+          {before
+            ? linear
+              ? "Straight line at the same pass. Return to see the hidden layer’s guesses."
+              : "Original guesses on the very same points. Go back to see what changed."
+            : straight && complete
+              ? "The dashed pairs cross. One line can’t separate them. Try combining four cuts."
+              : fresh
+                ? "The AI never practiced on these shapes. The background shows its guesses."
+                : prompts[task]}
+        </p>
       </div>
       <div className="pgTasks" role="group" aria-label="Choose a challenge">
         {tasks.map((t, i) => (
@@ -349,163 +397,129 @@ export function Teach({
                   : "XOR · Hidden layer"
                 : titles[task]}
             </strong>
-            <span>
-              {before && !linear
-                ? "Untrained"
-                : before
-                  ? "One line"
-                  : playing
-                    ? "Training"
-                    : epoch
-                      ? "Pass " + epoch
-                      : "Untrained"}
-            </span>
-          </div>
-          <div className="pgMobileCue" role="status">
-            <span>{message()}</span>
-            <button
-              onClick={() => document.getElementById("pg-findings")?.focus()}
-            >
-              See results ↓
-            </button>
+            <span>{epoch ? "Pass " + epoch + " / " + limit : "Untrained"}</span>
           </div>
           <div className="pgField">
-            {active && (
-              <Boundary
-                run={shown}
-                epoch={epoch}
-                data={data}
-                selected={selected}
-                select={select}
-              />
-            )}
-            <div className="pgKey">
-              <span>● Blue</span>
-              <span>■ Orange</span>
-              <span>◎ Wrong</span>
+            <Boundary
+              run={shown}
+              epoch={epoch}
+              data={data}
+              selected={selected}
+              select={select}
+            />
+            <div className="pgMapKey">
+              <div className="pgSets" role="group" aria-label="Points on map">
+                <button
+                  aria-label="Practice points"
+                  aria-pressed={!fresh}
+                  onClick={() => {
+                    showFresh(false);
+                  }}
+                >
+                  Practice
+                </button>
+                <button
+                  aria-label="Fresh points"
+                  aria-pressed={fresh}
+                  onClick={() => {
+                    showFresh(true);
+                  }}
+                >
+                  Fresh
+                </button>
+              </div>
+
+              <b>
+                {hits} / {data.length} right
+              </b>
             </div>
-            <b>
-              {hits} / {data.length} right
-            </b>
           </div>
           <div className="pgStripe">
             <i style={{ width: (100 * epoch) / limit + "%" }} />
-          </div>
-          <div className="pgControls">
-            {noisy && complete && !solved && !before ? (
-              <button
-                className="primary"
-                onClick={() => document.getElementById("stop-options")?.focus()}
-              >
-                Choose a stopping point
-              </button>
-            ) : (
-              <button className="primary" onClick={primary}>
-                {playing ? <Pause /> : complete ? <ArrowRight /> : <Play />}
-                {actionLabel()}
-              </button>
-            )}
-            <button
-              onClick={() => {
-                play(false);
-                compare(false);
-                advance(1);
-              }}
-              disabled={complete}
-              title="Train for one pass"
-              aria-label="Train for one pass"
-            >
-              <StepForward />
-              <span>One pass</span>
-            </button>
-            <button
-              onClick={() => restart()}
-              aria-label="Reset challenge"
-              title="Reset challenge"
-            >
-              <RotateCcw />
-            </button>
           </div>
           <div
             className="pgRead"
             id="point-reading"
             aria-live={playing ? "off" : "polite"}
           >
-            <Crosshair size={16} />
-            {point
-              ? `${point.label === prediction ? "Correct" : "Miss"} · Point ${selected + 1} is a ${labels[point.label]}. The model guessed ${labels[prediction]}.`
-              : "Tap a point to compare its color with the machine’s guess."}
+            <div>
+              <strong>
+                {pinned} · #{selected + 1}
+              </strong>{" "}
+              is {point.label ? "an" : "a"} {labels[point.label]}.<br />
+              {epoch && !before && initial !== prediction
+                ? "Guess changed from " +
+                  color[initial] +
+                  " to " +
+                  color[prediction] +
+                  "."
+                : (epoch && !before
+                    ? "Same guess as " + (linear ? "one line" : "the start")
+                    : "The AI guessed") +
+                  " " +
+                  (epoch && !before ? "· " : "") +
+                  color[prediction] +
+                  "."}
+            </div>
             {err > 0 && <button onClick={miss}>Find a miss</button>}
           </div>
-        </section>
-        <section className="pgCoach" id="pg-findings" tabIndex={-1}>
-          <div role="status" aria-live="polite">
-            <h2>
-              {solved && !before && <Check size={19} />}
-              {headline()}
-            </h2>
-            <p>{message()}</p>
-          </div>
-          <div className="pgSwitch">
-            <button aria-pressed={!fresh} onClick={() => showFresh(false)}>
-              Practice points
+          <div className="pgControls">
+            <button ref={mainButton} className="primary" onClick={primary}>
+              {playing ? <Pause /> : complete ? <ArrowRight /> : <Play />}
+              {actionLabel()}
             </button>
-            <button aria-pressed={fresh} onClick={() => showFresh(true)}>
-              Fresh points
-            </button>
-          </div>
-          <div className="pgMark">
-            <strong>{pct(accuracy)}</strong>
-            <span>
-              Accuracy · {err} {err === 1 ? "miss" : "misses"}
-            </span>
-          </div>
-          <div className="pgStripe">
-            <i style={{ width: 100 * accuracy + "%" }} />
-          </div>
-          <div className="pgDelta">{delta()}</div>
-          {run.cursor > 0 && (
+            {!complete && !before && (
+              <button
+                aria-label="Train for one pass"
+                onClick={() => {
+                  play(false);
+                  advance(1);
+                }}
+              >
+                <StepForward />
+                One pass
+              </button>
+            )}
             <button
-              className="pgCompare"
-              aria-pressed={before}
-              onClick={() => {
-                play(false);
-                compare(!before);
-                scrollToMap();
-              }}
+              aria-label="Reset challenge"
+              title="Reset challenge"
+              onClick={() => restart()}
             >
-              {before
-                ? "Show current model"
-                : linear
-                  ? "Compare with one line"
-                  : "Show untrained guesses"}
+              <RotateCcw />
             </button>
-          )}
-          <div className="pgRule" />
-          <div className="pgBetween">
-            <h2>
-              <ChartNoAxesCombined />
-              Loss
-            </h2>
-            <span>
-              Pass {epoch} / {limit}
-            </span>
           </div>
-          <p>
-            Lower is better. A confident wrong guess costs more. Each pass
-            through the examples is one epoch.
-          </p>
-          {before && linear ? (
-            <p>One-line model at pass {epoch}</p>
-          ) : (
-            <LossPlot lesson={lesson} epoch={epoch} />
-          )}
-          <div className="pgBetween pgValues">
-            <span>Practice {frame.loss.toFixed(3)}</span>
-            <span>Fresh {val.loss.toFixed(3)}</span>
+          <div className="pgCompare">
+            {!complete && !before && (
+              <button
+                onClick={() => {
+                  play(false);
+                  advance(limit - run.cursor);
+                }}
+              >
+                Skip to pass {limit}
+              </button>
+            )}
+            {complete && !before && !noisy && (
+              <span>
+                {linear ? "One line" : "Start"} · {start} / {data.length}
+              </span>
+            )}
+            {!!run.cursor && !before && (
+              <button
+                onClick={() => {
+                  play(false);
+                  compare(true);
+                  mainButton.current?.focus({ preventScroll: true });
+                  scrollToMap();
+                }}
+              >
+                {linear ? "Compare with one line" : "Show untrained guesses"}
+              </button>
+            )}
+            {!run.cursor && <span>One pass uses all 128 examples.</span>}
           </div>
-          {noisy && complete ? (
-            <div id="stop-options" tabIndex={-1}>
+          {noisy && complete && !before && (
+            <div id="stop-options">
               <h3>Pick the lowest fresh loss</h3>
               <div className="pgSwitch">
                 {stops.map((e) => (
@@ -514,8 +528,8 @@ export function Teach({
                     aria-pressed={choice === e}
                     onClick={() => {
                       lesson.choice = e;
-                      showFresh(true);
-                      compare(false);
+                      if (!fresh) select(firstMiss(run, e, run.validation));
+                      test(true);
                       redraw((x) => x + 1);
                     }}
                   >
@@ -525,56 +539,135 @@ export function Teach({
                   </button>
                 ))}
               </div>
-              {choice > 0 && !before && (
-                <>
-                  <p className="pgStopHint">{message()}</p>
-                  <p role="status">
-                    At pass {choice},{" "}
-                    {Math.round(checks[choice].accuracy * 256)} of 256 fresh
-                    points were correct.
-                  </p>
-                  <button onClick={scrollToMap}>Inspect pass {choice} ↑</button>
-                </>
-              )}
+              <p>
+                From pass {stops[1]} to {limit}, practice went from{" "}
+                {countRight(run, stops[1], false)} to{" "}
+                {countRight(run, limit, false)} right. Fresh went from{" "}
+                {countRight(run, stops[1], true)} to{" "}
+                {countRight(run, limit, true)}.
+              </p>
             </div>
-          ) : (
-            !noisy && (
-              <details>
-                <summary>Change the learning rate</summary>
-                <p>
-                  How big a correction should each pass make? Tiny steps take
-                  longer. Large steps can overshoot. Changing the rate restarts
-                  this challenge.
-                </p>
-                <div className="pgSwitch">
-                  {[0.001, 0.03, 0.2].map((v, i) => (
-                    <button
-                      key={v}
-                      aria-pressed={rate === v}
-                      onClick={() => {
-                        resetView();
-                        speed(v);
-                        book[index] = experiment(task, false, v);
-                        redraw((x) => x + 1);
-                        scrollToMap();
-                      }}
-                    >
-                      {["Tiny", "Medium", "Large"][i]} · {v}
-                    </button>
-                  ))}
-                </div>
-              </details>
-            )
-          )}
-          {!noisy && (
-            <button
-              className="pgLink"
-              onClick={() => open({ ...shown, cursor: epoch })}
-            >
-              Explore this model in free lab <ArrowRight size={15} />
-            </button>
           )}
         </section>
+        <div className="pgCoach">
+          <div role="status" aria-live={playing ? "off" : "polite"}>
+            <h2>
+              {solved && !before && <Check size={19} />}
+              {headline()}
+            </h2>
+            <p>{message()}</p>
+          </div>
+          <div className="pgMark">
+            <strong>{pct(accuracy)}</strong>
+            <span>
+              Accuracy · {err} {err === 1 ? "miss" : "misses"}
+            </span>
+          </div>
+          <div className="pgDelta">
+            {run.cursor ? (
+              <>
+                <div className="pgPair">
+                  <span aria-current={before}>
+                    {linear ? "One line" : "Start"} · {start} of {data.length}
+                  </span>
+                  <span aria-current={!before}>
+                    {linear ? "Hidden layer" : "Pass " + end} · {current} of{" "}
+                    {data.length}
+                  </span>
+                </div>
+                Same {mode} points · {linear ? "Hidden layer" : "Pass " + end}{" "}
+                {current === start
+                  ? "matched the earlier count"
+                  : "got " +
+                    Math.abs(current - start) +
+                    (current > start ? " more" : " fewer") +
+                    " right"}
+                .
+                {previous && previous.history[epoch] && !before && (
+                  <p>
+                    At pass {epoch} with rate {previous.config.rate},{" "}
+                    {countRight(previous, epoch, fresh)} right. With {rate},{" "}
+                    {hits} right. Same starting guesses.
+                  </p>
+                )}
+              </>
+            ) : (
+              "Accuracy is the share of guesses that match their shapes."
+            )}
+          </div>
+          <p>
+            {fresh
+              ? "Use these fresh points to choose a model. That’s validation. An independent test would need another set."
+              : "Tap any shape or use the arrow keys on the map. The shaded regions show the two guesses."}
+          </p>
+          {!noisy && (
+            <>
+              <button
+                className="pgLink"
+                onClick={() => open({ ...shown, cursor: epoch })}
+              >
+                Explore this model in free lab <ArrowRight size={15} />
+              </button>
+              <small>
+                Opens a copy of this timeline at pass {epoch}. Challenges brings
+                you back.
+              </small>
+            </>
+          )}
+          <details open={noisy || undefined} key={task}>
+            <summary>Loss over time</summary>
+            <p>
+              Lower is better. Confident mistakes cost more. Each pass is one
+              epoch. Solid shows practice, dashed shows fresh points.
+            </p>
+            {before && linear ? (
+              <p>One-line model at pass {epoch}</p>
+            ) : (
+              <LossPlot lesson={lesson} epoch={epoch} />
+            )}
+            <div className="pgBetween pgValues">
+              <span>Practice {frame.loss.toFixed(3)}</span>
+              <span>Fresh {val.loss.toFixed(3)}</span>
+            </div>
+          </details>
+          {!noisy && (
+            <details>
+              <summary>Change the learning rate · {rate}</summary>
+              <p>
+                How large a correction should each pass try? Large steps can
+                overshoot. Changing the rate restarts this challenge
+                {linear ? " with one straight line" : ""} on the same points.
+              </p>
+              <div className="pgSwitch">
+                {[0.001, 0.03, 0.2].map((v, i) => (
+                  <button
+                    key={v}
+                    aria-pressed={v === rate}
+                    onClick={() => {
+                      if (v === rate) return;
+                      restart(false, v);
+                      remember(linear ?? run);
+                      scrollToMap();
+                    }}
+                  >
+                    {["Tiny", "Medium", "Large"][i]} · {v}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+          <details>
+            <summary>How this map works</summary>
+            <p>
+              Synthetic points come from a fixed recipe.{" "}
+              {noisy &&
+                "Every fifth practice label starting at #2 was flipped. Free lab uses clean points, so it can’t copy this challenge. "}
+              The white line traces a sampled guess boundary. Each shape is
+              checked at its exact position. A ring marks a wrong guess. The
+              pointer marks the point you’re following.
+            </p>
+          </details>
+        </div>
       </div>
     </main>
   );

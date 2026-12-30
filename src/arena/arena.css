@@ -5,18 +5,17 @@
   --ar-rule: var(--edge);
   --ar-quiet: var(--soft);
   --ar-gap: 16px;
-  padding: 30px 0 38px;
+  padding: 20px 0 38px;
   font-variant-numeric: tabular-nums;
 }
 .arena-page button {
-  white-space: nowrap;
-  min-height: 38px;
+  white-space: normal;
+  min-height: 44px;
   font-weight: 650;
 }
 .arena-page button svg,
 .arena-page .ar-label svg,
-.arena-page .ar-hud svg,
-.arena-page .ar-steps svg {
+.arena-page .ar-hud svg {
   height: 16px;
   width: 16px;
   flex-shrink: 0;
@@ -32,7 +31,7 @@
   gap: 12px;
 }
 .arena-page .ar-intro {
-  margin-bottom: 23px;
+  margin-bottom: 16px;
 }
 .arena-page .ar-intro p {
   margin-top: 7px;
@@ -73,6 +72,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(327px, 27vw, 395px);
   gap: var(--ar-gap);
+  align-items: start;
 }
 .arena-page section {
   min-width: 0;
@@ -88,8 +88,8 @@
 .arena-page .ar-stage {
   position: relative;
   isolation: isolate;
-  flex: 1;
-  min-height: clamp(380px, 30.5vw, 472px);
+  flex: none;
+  min-height: clamp(320px, min(33vw, 100svh - 426px), 472px);
   background: #0d1e33;
   color: #f2fafc;
   overflow: hidden;
@@ -168,25 +168,10 @@
   border-left: 1px solid #425466;
   padding-left: 14px;
 }
-.arena-page .ar-readout button {
-  min-height: 28px;
-  padding: 4px 7px;
-  font:
-    12px Mono,
-    monospace;
-}
 .arena-page .ar-readout strong {
   font:
     500 18px Mono,
     monospace;
-}
-.arena-page .ar-steps {
-  font:
-    12px Mono,
-    monospace;
-  color: #becfe0;
-  margin-left: auto;
-  margin-right: 6px;
 }
 .arena-page .ar-runner {
   right: auto;
@@ -230,7 +215,8 @@
   padding: 16px 20px;
 }
 .arena-page .ar-controls button {
-  height: 42px;
+  height: auto;
+  min-height: 44px;
 }
 .arena-page .ar-primary {
   background: var(--action);
@@ -278,7 +264,7 @@
 .arena-page .ar-sidehead button {
   padding: 7px 10px;
   font-size: 12px;
-  min-height: 33px;
+  min-height: 44px;
 }
 .arena-page .ar-sub {
   padding: 17px 20px 0;
@@ -300,7 +286,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: start;
   gap: 11px;
 }
 .arena-page .ar-label {
@@ -319,12 +305,6 @@
   font:
     11px Mono,
     monospace;
-}
-.arena-page .ar-empty {
-  padding: 24px 0;
-  font:
-    13px/1.6 Manrope,
-    sans-serif;
 }
 .arena-page .ar-teams {
   display: grid;
@@ -542,10 +522,10 @@
   width: 16px;
   height: 16px;
 }
-.arena-page details[open] svg {
+.arena-page .ar-guide details[open] svg {
   transform: rotate(180deg);
 }
-.arena-page details div {
+.arena-page .ar-guide details div {
   display: grid;
   gap: 12px;
   max-width: 100ch;
@@ -712,25 +692,11 @@
     min-height: clamp(294px, 54vw, 394px);
   }
   .arena-page .ar-side {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
   }
   .arena-page .ar-sidehead {
     grid-column: 1/-1;
     padding: 12px 16px;
-  }
-  .arena-page .ar-chartbox {
-    grid-column: 1;
-    grid-row: 3/5;
-  }
-  .arena-page .ar-teams {
-    grid-column: 2;
-    grid-row: 2/4;
-    align-self: end;
-  }
-  .arena-page .ar-replays {
-    grid-column: 2;
-    grid-row: 4;
   }
   .arena-page .ar-guide {
     padding: 15px 17px 0;
@@ -743,12 +709,6 @@
   .arena-page .ar-guide {
     grid-template-columns: 1fr;
   }
-  .arena-page .ar-guide .ar-signals {
-    padding: 0;
-  }
-  .arena-page .ar-readout .ar-steps {
-    display: none;
-  }
 }
 @media (max-width: 675px) {
   .arena-page {
@@ -757,9 +717,6 @@
   .arena-page h1 {
     font-size: 32px;
     margin: 6px 0;
-  }
-  .arena-page .ar-kicker {
-    font-size: 10px;
   }
   .arena-page .ar-intro p {
     font-size: 13px;
@@ -859,18 +816,6 @@
   }
 }
 @media (max-width: 450px) {
-  .arena-page .ar-stage.ar-paired + .ar-controls {
-    grid-template-columns: 1fr auto auto;
-  }
-  .arena-page .ar-stage.ar-paired + .ar-controls .ar-speed {
-    grid-row: 2;
-    grid-column: 1/-1;
-    justify-self: stretch;
-    margin: 0;
-  }
-  .arena-page .ar-stage.ar-paired + .ar-controls .ar-speed button {
-    flex: 1;
-  }
   .arena-page dialog {
     padding: 14px;
   }
@@ -939,14 +884,6 @@
 .arena-page .ar-stage .ar-runner b {
   color: white;
 }
-.arena-page .ar-stage .ar-readout button {
-  background: #101c2c;
-  border-color: #456481;
-  color: #fff;
-}
-.arena-page .ar-stage .ar-readout button:enabled:hover {
-  background: #264155;
-}
 .arena-page .ar-primary:enabled:hover {
   background: var(--action-hover);
 }
@@ -983,7 +920,7 @@
 }
 .arena-page .ar-story {
   border-top: 1px solid var(--line);
-  padding: 15px 20px;
+  padding: 10px 18px 0;
   justify-content: space-between;
 }
 .arena-page .ar-story strong {
@@ -1043,7 +980,7 @@
   height: 12px;
 }
 .arena-page .ar-speed button {
-  min-height: 36px;
+  min-height: 44px;
 }
 @media (max-width: 1120px) {
   .arena-page .ar-selection {
@@ -1223,10 +1160,6 @@
   .arena-page .ar-readout span:first-child svg {
     display: none;
   }
-  .arena-page .ar-readout button {
-    font-size: 10px;
-    padding-inline: 5px;
-  }
 }
 
 @media (max-width: 675px) and (max-height: 730px) {
@@ -1239,5 +1172,288 @@
   }
   .arena-page .ar-stage:not(.ar-paired) {
     min-height: clamp(210px, 100svh - 430px, 290px);
+  }
+}
+
+.arena-page .ar-modebox small {
+  display: block;
+  font-family: Manrope;
+  text-align: center;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.arena-page .ar-modebox {
+  flex: none;
+}
+.arena-page .ar-controls {
+  flex-wrap: wrap;
+}
+.arena-page .ar-controls .ar-primary {
+  min-width: 150px;
+}
+.arena-page .ar-speed button {
+  min-width: 44px;
+}
+.arena-page .ar-motion {
+  display: flex;
+  gap: 8px;
+  padding: 10px 18px;
+  color: var(--secondary);
+  font-size: 13px;
+  justify-content: space-between;
+  background: var(--tile);
+}
+.arena-page .ar-motion b {
+  font: 13px Mono;
+  color: var(--ink);
+}
+.arena-page .ar-story {
+  min-height: 72px;
+}
+.arena-page .ar-confirm,
+.arena-page .ar-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.arena-page .ar-confirm {
+  padding: 0 16px 16px;
+}
+.arena-page .ar-confirm p {
+  flex: 1 0 100%;
+}
+.arena-page .ar-presets button {
+  flex: 1;
+  font-size: 13px;
+  padding-inline: 5px;
+  color: var(--positive);
+}
+.arena-page .ar-teams p {
+  font-size: 13px;
+  color: var(--secondary);
+}
+.arena-page .ar-feet summary {
+  padding: 13px 18px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--secondary);
+  cursor: pointer;
+  min-height: 44px;
+}
+.arena-page .ar-lineage small {
+  color: var(--secondary);
+}
+.arena-page .ar-replays button:only-child {
+  grid-column: 1/-1;
+}
+.arena-page .ar-side {
+  border: none;
+  background: none;
+}
+.arena-page .ar-sidehead {
+  padding-top: 0;
+}
+.arena-page .ar-stage .ar-readout strong {
+  font-size: 14px;
+}
+.arena-page .ar-event.ar-film {
+  top: 13px;
+  bottom: auto;
+}
+.arena-page :is(input, select) {
+  min-height: 44px;
+}
+@media (max-width: 900px) {
+  .arena-page .ar-intro {
+    gap: 10px;
+  }
+  .arena-page .ar-intro p {
+    margin-top: 4px;
+  }
+  .arena-page .ar-stage {
+    min-height: clamp(285px, min(49vw, 100svh - 430px), 405px);
+  }
+  .arena-page .ar-side {
+    display: flex;
+  }
+  .arena-page .ar-sidehead {
+    padding: 6px 0;
+  }
+  .arena-page .ar-teams {
+    align-self: stretch;
+    padding-inline: 0;
+  }
+  .arena-page .ar-sub,
+  .arena-page .ar-chartbox,
+  .arena-page .ar-replays {
+    padding-inline: 0;
+  }
+  .arena-page .ar-racedata,
+  .arena-page .ar-breakdown {
+    padding: 10px 0;
+  }
+  .arena-page .ar-event.ar-film {
+    top: 14%;
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+  .arena-page .ar-paired .ar-event.ar-film {
+    top: auto;
+    bottom: 4px;
+  }
+}
+@media (max-width: 675px) {
+  .arena-page {
+    padding-top: 12px;
+  }
+  .arena-page h1 {
+    font-size: clamp(25px, 7.6vw, 31px);
+    margin: 0;
+  }
+  .arena-page .ar-modebox small {
+    font-size: 11px;
+  }
+  .arena-page .ar-intro {
+    margin-bottom: 10px;
+  }
+  .arena-page .ar-stage:not(.ar-paired) {
+    min-height: clamp(200px, min(70vw, 100svh - 445px), 340px);
+  }
+  .arena-page .ar-motion {
+    padding: 8px 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .arena-page .ar-motion b {
+    font-size: 11px;
+  }
+  .arena-page .ar-story {
+    padding: 9px 10px 0;
+    min-height: 70px;
+  }
+  .arena-page .ar-story p {
+    line-height: 1.38;
+    margin-top: 2px;
+  }
+  .arena-page .ar-story strong {
+    font-size: 16px;
+  }
+  .arena-page .ar-controls .ar-primary {
+    min-width: 0;
+  }
+  .arena-page .ar-controls .ar-reset {
+    width: 44px;
+  }
+  .arena-page .ar-stage .ar-readout {
+    gap: 6px;
+    left: 10px;
+    right: 10px;
+  }
+  .arena-page .ar-stage .ar-readout em {
+    font-size: 10px;
+    padding-left: 5px;
+  }
+  .arena-page .ar-stage .ar-readout strong {
+    font-size: 12px;
+  }
+  .arena-page .ar-stage .ar-readout span:first-child {
+    font-size: 13px;
+  }
+  .arena-page .ar-stage .ar-readout span svg {
+    display: none;
+  }
+  .arena-page .ar-stage:not(.ar-paired) .ar-event.ar-film {
+    left: 10px;
+    transform: none;
+  }
+}
+@media (max-width: 380px) {
+  .arena-page .ar-motion span {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .arena-page .ar-controls {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .arena-page .ar-story p {
+    font-size: 12px;
+  }
+  .arena-page .ar-stage .ar-readout {
+    bottom: 8px;
+  }
+  .arena-page .ar-stage .ar-readout strong {
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 690px) and (max-width: 380px) {
+  .arena-page .ar-story {
+    min-height: 64px;
+    padding-top: 6px;
+  }
+  .arena-page .ar-intro {
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .arena-page .ar-motion {
+    padding-inline: 6px;
+  }
+  .arena-page .ar-modebox small {
+    margin-top: 3px;
+  }
+}
+
+.arena-page .ar-breed {
+  margin: 5px 18px 0;
+  font-size: 13px;
+}
+@media (max-width: 675px) {
+  .arena-page .ar-breed {
+    margin: 4px 10px 0;
+    font-size: 12px;
+  }
+}
+
+.arena-page .ar-fair {
+  padding: 12px 20px 0;
+  font-size: 13px;
+}
+.arena-page .ar-lineage small {
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .arena-page .ar-fair {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 370px) {
+  .arena-page .ar-lineage b {
+    font-size: 13px;
+  }
+  .arena-page .ar-lineage {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 745px) {
+  .arena-page dialog {
+    padding: 12px;
+  }
+  .arena-page dialog fieldset {
+    margin: 6px 0;
+    padding: 7px;
+  }
+  .arena-page dialog p {
+    margin: 7px 0;
+    font-size: 12px;
+  }
+  .arena-page dialog .ar-row h2 {
+    font-size: 19px;
+  }
+  .arena-page .ar-presets button {
+    font-size: 12px;
   }
 }

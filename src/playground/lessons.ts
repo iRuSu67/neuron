@@ -1,5 +1,8 @@
 import {
   evaluate,
+  forward,
+  scratch,
+  type Point,
   makeRun,
   maxEpoch,
   record,
@@ -60,4 +63,41 @@ export function bestStop(lesson: Lesson) {
         lesson.checks[a].loss <= lesson.checks[b].loss ? a : b,
       )
     : null;
+}
+
+export function guess(run: Run, epoch: number, point: Point) {
+  return Number(
+    forward(
+      run.net,
+      run.history[epoch].w,
+      point.x,
+      point.y,
+      scratch(run.net),
+    ) >= 0,
+  );
+}
+
+// Prefer the first misclassified circle, then the first misclassified
+// square. Only the displayed weights are consulted, never later passes.
+export function firstMiss(run: Run, epoch: number, data: Point[]) {
+  const a = scratch(run.net);
+  for (const group of [0, 1]) {
+    const index = data.findIndex(
+      ({ x, y, label }) =>
+        label === group &&
+        Number(forward(run.net, run.history[epoch].w, x, y, a) >= 0) !== label,
+    );
+    if (index !== -1) return index;
+  }
+  return 0;
+}
+
+export function countRight(run: Run, epoch: number, fresh: boolean) {
+  const frame = run.history[epoch];
+  return fresh
+    ? Math.round(
+        evaluate(run.net, frame.w, run.validation).accuracy *
+          run.validation.length,
+      )
+    : Math.round(frame.accuracy * run.data.length);
 }

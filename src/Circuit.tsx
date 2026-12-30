@@ -9,10 +9,12 @@ import {
   RotateCcw,
   StepForward,
 } from "lucide-react";
-import { W, H, tracks, maxTicks, type Track } from "./driving";
+import { W, H, tracks, type Track } from "./driving";
 import { trackArt, paint } from "./playground/asphalt";
 import {
   choices,
+  front,
+  gain,
   garage,
   evolve,
   skipHeat,
@@ -24,11 +26,6 @@ import "./playground/play.css";
 const pct = (v: number) => (100 * Math.min(1, v)).toFixed(1) + "%";
 const seconds = (ticks: number) => (ticks / 60).toFixed(2) + " s";
 const number = (id: number) => "#" + String(id + 1).padStart(2, "0");
-const goals = [
-  "Get one car around the harbor.",
-  "Conquer the hairpin and finish a lap.",
-  "Survive both chicanes in a single lap.",
-];
 function HeatTitle({ g }: { g: Garage }) {
   const r = g.race;
   if (r.done && r.leader.finished)
@@ -39,10 +36,12 @@ function TrackView({
   g,
   ghost,
   chase,
+  inspection,
 }: {
   g: Garage;
   ghost: boolean;
   chase: boolean;
+  inspection: number | null;
 }) {
   const camera = useRef({ generation: 0, tick: 0, x: 0, y: 0 });
   const ref = useRef<HTMLCanvasElement>(null),
@@ -54,16 +53,42 @@ function TrackView({
       track.current = null;
     };
   }, [g]);
+  const render = useRef<() => void>(() => {});
   useLayoutEffect(() => {
-    if (!chase) camera.current.generation = 0;
-    paint(
-      ref.current!.getContext("2d")!,
-      track.current!,
-      g.race,
-      ghost ? g.first : null,
-      chase ? camera.current : null,
-    );
+    render.current = () => {
+      if (document.hidden) return;
+      const canvas = ref.current!;
+      const resolution = Math.max(
+        0.75,
+        Math.min(1.5, (canvas.clientWidth * devicePixelRatio) / W),
+      );
+      const width = Math.round(W * resolution);
+      if (canvas.width !== width) {
+        canvas.width = width;
+        canvas.height = Math.round(H * resolution);
+      }
+      if (!chase) camera.current.generation = 0;
+      paint(
+        canvas.getContext("2d", { alpha: false })!,
+        track.current!,
+        g.race,
+        ghost ? g.first : null,
+        chase ? camera.current : null,
+        inspection,
+      );
+    };
+    render.current();
   });
+  useLayoutEffect(() => {
+    const redraw = () => render.current();
+    const obs = new ResizeObserver(redraw);
+    obs.observe(ref.current!);
+    document.addEventListener("visibilitychange", redraw);
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("visibilitychange", redraw);
+    };
+  }, []);
   return (
     <canvas
       ref={ref}
@@ -72,42 +97,25 @@ function TrackView({
       role="img"
       aria-label={
         g.track.name +
-        " race. Cyan shows the best driver, amber shows the pack, crosses mark eliminated cars."
+        " race. A ring marks the front car while moving, then the best run. Crosses mark exits. " +
+        (ghost ? "Dashes show the first winner’s path." : "")
       }
     />
   );
 }
-function historyMessage(g: Garage) {
-  const { results, race: r } = g;
-  const prev = results.at(-2);
-  if (!prev)
-    return "The top four will pass on their driving rules. Try Copies to see if the next team can improve without changing them.";
-  const driver = r.leader;
-  const parent =
-    driver.parent === null
-      ? ""
-      : `${choices[results.at(-1)!.choice].label} · From ${number(driver.parent)} with ${driver.changes} of 42 settings changed. `;
-  if (driver.finished && !prev.finished)
-    return parent + "First full lap! Now try to cut the time.";
-  const diff = driver.fitness - prev.best;
-  if (!diff)
-    return (
-      parent +
-      (results.at(-1)!.choice === 0
-        ? "Exact copies repeat the same decisions. Try some variation."
-        : "The record held. Try a different amount of variation.")
-    );
-  return (
-    parent +
-    (driver.finished
-      ? `Faster by ${seconds(diff * maxTicks)}.`
-      : `Covered another ${pct(diff)} of the track.`)
-  );
-}
 function Records({ g }: { g: Garage }) {
   const { results } = g;
+  const [selected, select] = useState<number | null>(null);
   if (!results.length) return null;
-  const visible = results.slice(-18);
+  const gen =
+    selected === null ? results.length : Math.min(results.length, selected);
+  const entry = results[gen - 1],
+    prior = results[gen - 2];
+  const offset = Math.min(
+    Math.max(0, results.length - 18),
+    Math.max(0, gen - 10),
+  );
+  const visible = results.slice(offset, offset + 18);
   return (
     <section className="pgRecords">
       <div className="pgBetween">
@@ -116,25 +124,37 @@ function Records({ g }: { g: Garage }) {
       </div>
       <div className="pgBars">
         {visible.map((result, i) => {
-          const gen = results.length - visible.length + i + 1;
+          const position = offset + i + 1;
           return (
-            <div
-              key={gen}
-              aria-label={`Generation ${gen}. Best ${pct(result.best)}, average ${pct(result.average)}`}
-              title={`Gen ${gen} · ${pct(result.best)} / ${pct(result.average)}`}
-            >
+            <div key={position} aria-current={position === gen}>
               <div>
                 <i style={{ height: pct(result.best) }} />
                 <i style={{ height: pct(result.average) }} />
               </div>
-              <span>{gen}</span>
+              <span>{position}</span>
             </div>
           );
         })}
       </div>
+      <label>
+        Inspect generation {gen} ·{" "}
+        {gen === 1 ? "Random" : choices[entry.choice].label}
+        <input
+          type="range"
+          min={1}
+          max={results.length}
+          value={gen}
+          disabled={results.length === 1}
+          onChange={(e) =>
+            select(+e.target.value === results.length ? null : +e.target.value)
+          }
+        />
+      </label>
       <p>
-        Each pair shows the furthest car in blue and the average of all 24 in
-        orange. Once a car completes a lap, faster times win.
+        Best on the left · {pct(entry.best)}
+        {entry.finished ? " in " + seconds(entry.ranking[0].finished) : ""}.
+        Average on the right · {pct(entry.average)} of a lap
+        {prior ? " vs " + pct(prior.average) + " the heat before" : ""}.
       </p>
     </section>
   );
@@ -151,6 +171,17 @@ export function Circuit({ active }: { active: boolean }) {
     [chase, follow] = useState(false);
   const [, redraw] = useState(0);
   const [auto, batch] = useState(false);
+  const [inspect, scrub] = useState<number | null>(null);
+  const [backup, remember] = useState<Garage | null>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const slider = useRef<HTMLInputElement>(null);
+  const reviewing = inspect !== null;
+  useLayoutEffect(() => {
+    if (active && reviewing) slider.current?.focus({ preventScroll: true });
+  }, [active, reviewing]);
+  function seeRoad() {
+    board.current?.scrollIntoView({ block: "nearest" });
+  }
   const refresh = () => redraw((n) => n + 1);
   useEffect(() => {
     if (!active || !g) {
@@ -170,6 +201,10 @@ export function Circuit({ active }: { active: boolean }) {
       credit = 0,
       hold = 0;
     const frame = (now: number) => {
+      if (document.hidden) {
+        play(false);
+        return;
+      }
       const dt = Math.min(80, now - (last || now));
       last = now;
       if (g.race.done) {
@@ -202,74 +237,80 @@ export function Circuit({ active }: { active: boolean }) {
   if (!active || !g) return null;
   const r = g.race,
     driver = r.leader,
+    car = front(r),
     last = g.results.at(-1);
-  const count = r.cars.filter((c) => c.alive).length;
-  const finished = r.cars.filter((c) => c.finished).length;
-  const first = g.first;
-  const course = tracks.indexOf(track),
-    next = tracks.find((t) => !garages.get(t)?.results.at(-1)?.finished);
+  const count = r.cars.filter((c) => c.alive).length,
+    finished = r.cars.filter((c) => c.finished).length,
+    out = r.cars.length - count - finished;
+  const next = tracks.find((t) => !garages.get(t)?.results.at(-1)?.finished);
   const idle = !r.tick && r.generation === 1,
-    won = !!last?.finished;
-  const record =
-    driver.finished && (!won || driver.finished < last!.ranking[0].finished)
-      ? driver.finished
-      : last?.ranking[0].finished;
-  const title = idle
-    ? "24 first-time drivers"
-    : !r.done
-      ? "Stay on the road"
-      : !finished
-        ? driver.reason
-        : g.results.at(-2)?.finished
-          ? "Lap complete"
-          : "First full lap!";
-  const heat = idle
-    ? goals[course] +
-      " Every car starts on the same spot with random controls. Start the heat and watch them scatter."
-    : !r.done
-      ? "The cyan car holds the best distance. Its five rays measure the road ahead. Crosses mark drivers that dropped out."
-      : `${number(driver.id)} ${finished ? "completed the lap in " + seconds(driver.finished) : "made it " + pct(driver.fitness) + " around " + track.name}. ` +
-        historyMessage(g);
-  const ready = r.done && !playing,
-    started = !!r.tick;
+    won = !!last?.finished,
+    ready = r.done && !playing;
+  const first = r.generation > 1 ? g.first : null;
+  const setup = r.generation === 1 ? "Random" : choices[g.applied].label;
   const action = playing
     ? "Pause"
     : r.done
       ? "Evolve generation " + (r.generation + 1)
-      : started || r.generation > 1
-        ? "Resume heat"
-        : "Start first heat";
+      : idle
+        ? "Start first heat"
+        : "Resume heat";
+  const outcome = !r.done
+    ? idle
+      ? "Watch one generation"
+      : playing
+        ? "Follow the ring"
+        : "Heat paused"
+    : finished
+      ? g.results.at(-2)?.finished
+        ? "Lap complete"
+        : "First full lap!"
+      : driver.reason;
+  const delta = gain(g);
+  const tied = r.cars.filter((c) => c.fitness === driver.fitness).length;
+  const terminal =
+    first && ghost ? Math.max(first.stopped, driver.stopped) : driver.stopped;
+  const inspection =
+    ready && inspect !== null ? Math.min(inspect, terminal) : null;
   function switchTrack(t: Track) {
     play(false);
     batch(false);
+    scrub(null);
     choose(t);
+    seeRoad();
   }
   function reset() {
+    remember(g!);
     garages.delete(track);
     play(false);
     batch(false);
+    scrub(null);
+    show(true);
+    follow(false);
     pace(1);
     refresh();
+    seeRoad();
   }
-  function toggle() {
-    if (!playing && r.done && g) evolve(g);
-    play(!playing);
+  function start(instant: boolean) {
+    scrub(null);
+    seeRoad();
+    if (instant) {
+      skipHeat(g!);
+      play(false);
+      refresh();
+    } else {
+      if (!playing && r.done) evolve(g!);
+      play(!playing);
+    }
   }
   return (
     <main className="wrap pgRace">
       <div className="intro">
-        <div>
-          <h1>Evolution circuit</h1>
-          <p>Can you get one of 24 drivers around the track?</p>
-        </div>
-        <div className="pgCount">
-          <Flag size={16} />
-          {
-            tracks.filter((t) => garages.get(t)?.results.at(-1)?.finished)
-              .length
-          }{" "}
-          / 3 tracks cleared
-        </div>
+        <h1>Evolution circuit</h1>
+        <p>
+          Get one car around the track. Cars steer themselves. You choose how
+          the next drivers change.
+        </p>
       </div>
       <div className="pgTasks" role="group" aria-label="Race track">
         {tracks.map((t) => (
@@ -298,252 +339,376 @@ export function Circuit({ active }: { active: boolean }) {
         ))}
       </div>
       <div className="pgGrid">
-        <div className="pgLeft">
-          <section className="pgBoard">
-            <div className="pgBar">
-              <strong>
-                <HeatTitle g={g} />
-              </strong>
-              <span>
-                {r.done
-                  ? "Heat duration"
-                  : idle
-                    ? "On the grid"
-                    : playing
-                      ? "Heat time"
-                      : "Paused"}{" "}
-                · {seconds(r.tick)}
-              </span>
+        <div className="pgBoard" ref={board}>
+          <div className="pgBar">
+            <strong>
+              <HeatTitle g={g} />
+            </strong>
+            <span>
+              {r.done && finished ? "Gen " + r.generation + " · " : ""}
+              {setup}
+              {!r.done &&
+                !idle &&
+                " · " + (playing ? seconds(r.tick) : "Paused")}
+            </span>
+          </div>
+          <div className="pgRoad">
+            <TrackView
+              g={g}
+              ghost={ghost && !!first}
+              chase={chase}
+              inspection={inspection}
+            />
+            <div className="pgHUD">
+              {idle ? (
+                <span>24 cars share the start · Watch the ring</span>
+              ) : inspection !== null ? (
+                <>
+                  <span>Path review · {seconds(inspection)}</span>
+                  <span>Best {number(driver.id)}</span>
+                </>
+              ) : r.done ? (
+                <>
+                  <span>
+                    Best {number(driver.id)} · {seconds(driver.stopped)}
+                  </span>
+                  <span>
+                    {finished ? finished + " finished" : out + " out"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>Front {number(car.id)}</span>
+                  <span>
+                    {count} driving · {out} out
+                    {finished ? " · " + finished + " home" : ""}
+                  </span>
+                </>
+              )}
             </div>
-            <div className="pgRoad">
-              <TrackView g={g} ghost={ghost} chase={chase} />
-              <div className="pgHUD">
-                {finished > 0 && <span>Gen {r.generation}</span>}
-                <span>
-                  {idle
-                    ? "24 rookies"
-                    : number(driver.id) + " · " + pct(driver.fitness)}
-                </span>
-                <span>{count} driving</span>
-                {finished > 0 && <span>{finished} finished</span>}
+          </div>
+          <div className="pgStripe">
+            <i style={{ width: pct(driver.fitness) }} />
+            {first && ghost && <b style={{ left: pct(first.fitness) }} />}
+          </div>
+          {inspection !== null && (
+            <div className="pgReview">
+              <label>
+                {first && ghost ? "Compare paths" : "Best path"} ·{" "}
+                {seconds(inspection)}
+                <input
+                  ref={slider}
+                  aria-valuetext={seconds(inspection)}
+                  aria-label="Time along best path"
+                  type="range"
+                  min={0}
+                  max={Math.ceil(terminal / 3)}
+                  value={Math.ceil(inspection / 3)}
+                  onChange={(e) => scrub(+e.target.value * 3)}
+                />
+              </label>
+              <button onClick={() => scrub(null)}>Exit review</button>
+              <p>
+                The ring follows this heat.{" "}
+                {first && ghost && "The dot follows Gen 1."} Samples every 0.05
+                s. A marker stays where the car stopped.
+              </p>
+            </div>
+          )}
+        </div>
+        <div className="pgRight">
+          <div className="pgCoach">
+            <div
+              className="pgResult"
+              role="status"
+              aria-live={playing ? "off" : "polite"}
+            >
+              <div className="pgBetween">
+                <h2>{outcome}</h2>
+                {!idle && (
+                  <div className="pgMark">
+                    <strong>{pct(driver.fitness)}</strong>
+                    <span>{r.done ? "of lap" : "best"}</span>
+                  </div>
+                )}
               </div>
+              <p>
+                {idle
+                  ? "24 random drivers, one heat. Start to watch or finish instantly."
+                  : !r.done
+                    ? "× marks exits. Best keeps the furthest distance, even after a crash."
+                    : (finished
+                        ? number(driver.id) +
+                          (tied > 1 ? " tied at " : " won in ") +
+                          seconds(driver.finished) +
+                          ". "
+                        : (driver.skipped ? "No shortcuts. " : "") +
+                          pct(1 - driver.fitness) +
+                          " of the lap left. ") +
+                      (delta ?? "The best four pass on their rules.")}
+              </p>
+              {first && (
+                <div className="pgDelta">
+                  Gen 1 · {pct(first.fitness)} {ghost && "· dashed path"}{" "}
+                  {r.done && tied > 1 && "· " + tied + " tied for best"}
+                </div>
+              )}
             </div>
-            <div className="pgStripe">
-              <i style={{ width: pct(driver.fitness) }} />
-            </div>
-            <p className="pgRaceCue" role="status">
-              {idle
-                ? "All cars start together. Watch the cyan leader."
-                : ready
-                  ? finished
-                    ? next
-                      ? "Lap complete! Check the winner’s time or try the next track below."
-                      : "All three tracks cleared. Can you beat your best time?"
-                    : `${title}. The best car reached ${pct(driver.fitness)}. Evolve its team to try again.`
-                  : "Watch the cyan leader. A cross marks a car that dropped out."}
-            </p>
             <div className="pgControls">
-              <button className="primary" onClick={toggle}>
+              <button className="primary" onClick={() => start(false)}>
                 {playing ? <Pause /> : <Play />}
                 {action}
               </button>
               <button
-                onClick={() => {
-                  play(false);
-                  skipHeat(g);
-                  refresh();
-                }}
+                aria-label={r.done ? "Next result" : "Finish heat"}
+                onClick={() => start(true)}
               >
                 <StepForward />
                 {r.done ? "Next result" : "Finish heat"}
               </button>
-              <div className="pgSpeeds" role="group" aria-label="Heat speed">
-                {[1, 4, 16].map((n) => (
-                  <button
-                    key={n}
-                    aria-label={"Race speed " + n}
-                    aria-pressed={speed === n}
-                    onClick={() => pace(n)}
-                  >
-                    {n}×
-                  </button>
-                ))}
-              </div>
             </div>
-            <div className="pgTools">
-              <button aria-pressed={chase} onClick={() => follow(!chase)}>
-                <Camera /> {chase ? "Full track" : "Follow leader"}
-              </button>
-              <button
-                disabled={!first}
-                aria-pressed={ghost && !!first}
-                onClick={() => show(!ghost)}
-                title="Show the first winner’s path in purple"
-              >
-                <Eye /> Gen 1 trail
-              </button>
-              <button
-                title={"Reset " + track.name + " only"}
-                aria-label="Reset track"
-                onClick={reset}
-              >
-                <RotateCcw />
-              </button>
-            </div>
-            {ready && (
-              <button
-                className="pgParentsLink"
-                onClick={() => document.getElementById("pg-parents")?.focus()}
-              >
-                See parents & choose changes ↓
+            {ready && won && next && (
+              <button className="pgAdvance" onClick={() => switchTrack(next)}>
+                Take on {next.name}
+                <ArrowRight size={16} />
               </button>
             )}
-          </section>
-          <Records g={g} />
-        </div>
-        <section className="pgCoach" id="pg-parents" tabIndex={-1}>
-          <div role="status" aria-live={playing ? "off" : "polite"}>
-            <h2>{title}</h2>
-            <p>{heat}</p>
-            {r.done && driver.skipped > 0 && (
-              <p>
-                At the marked bend, the nearest stretch of road jumped{" "}
-                {driver.skipped.toFixed(1)} units in one tick. A jump over 18
-                ends the run to prevent shortcuts.
-              </p>
-            )}
-          </div>
-          <div className="pgMark">
-            <strong>{pct(driver.fitness)}</strong>
-            <span>{idle ? "Ready to race" : "Best this heat"}</span>
-          </div>
-          <div className="pgStripe">
-            <i style={{ width: pct(driver.fitness) }} />
-            {first && <b style={{ left: pct(first.fitness) }} />}
-          </div>
-          <div className="pgDelta">
-            {first
-              ? `Gen 1 · ${pct(first.fitness)}   /   Record · ${record ? seconds(record) : pct(Math.max(last!.best, driver.fitness))}`
-              : "One generation is one heat of 24 drivers."}
-          </div>
-          {ready && won && next && (
-            <button className="pgAdvance" onClick={() => switchTrack(next)}>
-              Take on {next.name}
-              <ArrowRight size={16} />
-            </button>
-          )}
-          {won && !next && ready && (
-            <div className="pgFinish">
-              <h2>
-                <Flag /> All tracks cleared
-              </h2>
-              {tracks.map((t) => (
-                <div className="pgBetween" key={t.name}>
-                  {t.name}
-                  <span>
-                    {seconds(
-                      garages.get(t)!.results.at(-1)!.ranking[0].finished,
-                    )}
-                  </span>
+            {r.done && (
+              <div className="pgPlan">
+                <h3>Next heat · {choices[g.choice].label}</h3>
+                <div
+                  className="pgSwitch"
+                  role="group"
+                  aria-label="Change inherited rules next heat"
+                >
+                  {choices.map(({ label }, i) => (
+                    <button
+                      key={label}
+                      disabled={!ready}
+                      aria-pressed={g.choice === i}
+                      onClick={() => {
+                        g.choice = i;
+                        seeRoad();
+                        if (!i) batch(false);
+                        refresh();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-              ))}
-              <p>Keep evolving any team to beat its time.</p>
-            </div>
-          )}
-          <div className="pgRule" />
-          {last ? (
-            <>
-              <h2>Gen {g.results.length} parents</h2>
-              <div className="pgFamily">
-                {last.ranking.map((c, i) => (
-                  <div key={i}>
-                    <strong>{number(c.id)}</strong>
-                    <small>
-                      {c.finished ? seconds(c.finished) : pct(c.fitness)}
-                    </small>
-                    <span>{i < 2 ? "Kept" : "Parent"}</span>
-                  </div>
-                ))}
+                <p role="status">
+                  {choices[g.choice].info} Both buttons run this setup. Next
+                  result skips the animation.
+                </p>
               </div>
-              <p>
-                The top two return unchanged. The other 22 copy one of these
-                four. White stripes mark exact copies.
+            )}
+            {last && (
+              <p className="pgInheritance">
+                {r.done && driver.parent !== null && (
+                  <>
+                    {number(driver.id)} inherited{" "}
+                    {driver.genes.length - driver.changes} of{" "}
+                    {driver.genes.length} settings unchanged from{" "}
+                    {number(driver.parent)}.{" "}
+                  </>
+                )}
+                The best two return unchanged. The other 22 copy one of the top
+                four
+                {g.choice ? " with possible changes." : " exactly."}
               </p>
-              <h3>
-                {ready
-                  ? "Change size for the next heat"
-                  : "Change size this heat"}
-              </h3>
-              <div className="pgSwitch">
-                {choices.map(({ label }, i) => (
-                  <button
-                    key={label}
-                    disabled={!ready}
-                    aria-pressed={g.choice === i}
-                    onClick={() => {
-                      g.choice = i;
-                      if (i === 0) batch(false);
-                      refresh();
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p>{choices[g.choice].info}</p>
+            )}
+            {last && (
               <label className="pgAuto">
                 <input
                   type="checkbox"
-                  disabled={g.choice === 0 && !auto}
+                  disabled={!g.choice}
                   checked={auto}
                   onChange={(e) => batch(e.target.checked)}
                 />
                 Auto-evolve until a lap is complete
               </label>
-            </>
-          ) : (
-            <>
-              <h2>What to watch</h2>
-              <p>
-                Look for the cyan car. The leader’s path shows how far the next
-                generation has to beat. Cars can overlap safely.
-              </p>
-              <p>
-                When the heat ends, choose how much the next drivers change.
-              </p>
-            </>
-          )}
-          <details>
-            <summary>
-              Inside {number(driver.id)} · {driver.reason || "Driving rules"}
-            </summary>
-            <p>
-              {driver.parent === null
-                ? "Random starting controls."
-                : `Inherited from ${number(driver.parent)}. ${driver.changes} of 42 settings changed.`}{" "}
-              Five sensors feed a neural network that steers and controls speed.
-            </p>
-            <div className="pgSensors">
-              {driver.sensors.map((s, i) => (
-                <div key={i}>
-                  <div>
-                    <i style={{ height: pct(s) }} />
-                  </div>
-                  {["Left", "L ↖", "Ahead", "R ↗", "Right"][i]}
-                </div>
-              ))}
+            )}
+            {backup?.track === track && (
+              <button
+                onClick={() => {
+                  garages.set(track, backup);
+                  remember(null);
+                  scrub(null);
+                  play(false);
+                  batch(false);
+                  refresh();
+                }}
+              >
+                Undo {track.name} reset
+              </button>
+            )}
+          </div>
+          <div className="pgNotes">
+            <div className="pgCount">
+              <Flag size={16} />
+              {
+                tracks.filter((t) => garages.get(t)?.results.at(-1)?.finished)
+                  .length
+              }{" "}
+              / 3 tracks cleared
             </div>
-            <p>
-              Steering ·{" "}
-              {Math.abs(driver.steer) < 0.01
-                ? "straight"
-                : pct(Math.abs(driver.steer)) +
-                  (driver.steer < 0 ? " left" : " right")}
-              . A car has 21 seconds to finish. Leaving the road, reversing too
-              far or stalling ends its run.
-            </p>
-          </details>
-        </section>
+            {won && !next && ready && (
+              <div className="pgFinish">
+                <h2>
+                  <Flag /> All tracks cleared
+                </h2>
+                {tracks.map((t) => (
+                  <div key={t.name} className="pgBetween">
+                    {t.name}
+                    <span>
+                      {seconds(
+                        garages.get(t)!.results.at(-1)!.ranking[0].finished,
+                      )}
+                    </span>
+                  </div>
+                ))}
+                <p>Keep evolving to beat these times.</p>
+              </div>
+            )}
+            <details>
+              <summary>
+                {idle
+                  ? "How the cars drive"
+                  : "Inside " +
+                    number(car.id) +
+                    " · " +
+                    (car.reason || "Front car")}
+              </summary>
+              <p>
+                Five rays measure road ahead. A neural network turns them into
+                steering and speed. Its 42 settings stay fixed during a heat.
+              </p>
+              {!!r.tick && (
+                <>
+                  <div className="pgSensors">
+                    {car.sensors.map((s, i) => (
+                      <div key={i}>
+                        <div>
+                          <i style={{ height: pct(s) }} />
+                        </div>
+                        {["Left", "L ↖", "Ahead", "R ↗", "Right"][i]}
+                      </div>
+                    ))}
+                  </div>
+                  <p>
+                    Last steering command ·{" "}
+                    {Math.abs(car.steer) < 0.01
+                      ? "straight"
+                      : pct(Math.abs(car.steer)) +
+                        (car.steer < 0 ? " left" : " right")}
+                    .{" "}
+                    {car.parent === null
+                      ? "Random start."
+                      : "From " +
+                        number(car.parent) +
+                        " with " +
+                        car.changes +
+                        " of 42 settings changed."}
+                  </p>
+                </>
+              )}
+              <p>
+                Drive furthest along the road in 21 seconds. A full lap beats
+                any shorter run. Among finishers, fastest wins. Leaving the
+                road, reversing too far or stalling ends the run.
+              </p>
+              {car.skipped > 0 && (
+                <p>
+                  The nearest road position jumped {car.skipped.toFixed(1)}{" "}
+                  units in one tick. A jump above 18 counts as cutting a corner.
+                </p>
+              )}
+            </details>
+            {last && (
+              <details>
+                <summary>
+                  Gen {g.results.length} · Parents &amp; records
+                </summary>
+                <div className="pgFamily">
+                  {last.ranking.map((c, i) => (
+                    <div key={i}>
+                      <strong>{number(c.id)}</strong>
+                      <small>
+                        {c.finished ? seconds(c.finished) : pct(c.fitness)}
+                      </small>
+                      <span>{i < 2 ? "Kept" : "Parent"}</span>
+                    </div>
+                  ))}
+                </div>
+                <p>
+                  {r.done && (
+                    <>Heat time · {seconds(r.tick)} for all 24 to stop. </>
+                  )}
+                  White stripes mark unchanged copies. The road and starting
+                  positions stay fixed. Keeping the leaders protects the best
+                  result, but the average can fall.
+                </p>
+                <Records key={track.name} g={g} />
+              </details>
+            )}
+          </div>
+        </div>
+        <div className="pgTools">
+          <div className="pgSpeeds" role="group" aria-label="Heat speed">
+            {[1, 4, 16].map((n) => (
+              <button
+                key={n}
+                aria-label={"Race speed " + n}
+                aria-pressed={speed === n}
+                onClick={() => pace(n)}
+              >
+                {n}×
+              </button>
+            ))}
+          </div>
+          <button
+            aria-pressed={chase}
+            onClick={() => {
+              follow(!chase);
+              seeRoad();
+            }}
+          >
+            <Camera />
+            {chase ? "Full track" : "Follow leader"}
+          </button>
+          <button
+            aria-label="Reset track"
+            title={"Reset " + track.name + " only"}
+            onClick={reset}
+          >
+            <RotateCcw />
+            Reset {track.name}
+          </button>
+          {first && (
+            <button
+              aria-pressed={ghost}
+              onClick={() => {
+                show(!ghost);
+                seeRoad();
+              }}
+            >
+              <Eye />
+              Gen 1 trail
+            </button>
+          )}
+          {ready && inspection === null && (
+            <button
+              onClick={() => {
+                scrub(0);
+                show(true);
+                board.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              Review best path
+            </button>
+          )}
+        </div>
       </div>
     </main>
   );
