@@ -55,6 +55,63 @@ export function Digits({
 
   const pathHeading = useRef<HTMLHeadingElement>(null);
   const activePointer = useRef<number | null>(null);
+  const shortcut = useRef<HTMLButtonElement>(null);
+  function showPath() {
+    const heading = pathHeading.current;
+    if (!heading?.getClientRects().length) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }
+  useEffect(() => {
+    const button = shortcut.current!;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let start: Touch | null = null;
+    const isTap = (point: Touch | undefined) =>
+      start &&
+      point &&
+      start.identifier === point.identifier &&
+      Math.hypot(
+        point.clientX - start.clientX,
+        point.clientY - start.clientY,
+      ) <= 10;
+    button.addEventListener(
+      "touchstart",
+      (e) => {
+        start = e.touches.length === 1 ? e.touches[0] : null;
+      },
+      { passive: true, signal },
+    );
+    button.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches.length !== 1 || !isTap(e.touches[0])) start = null;
+      },
+      { passive: true, signal },
+    );
+    button.addEventListener(
+      "touchcancel",
+      () => {
+        start = null;
+      },
+      { passive: true, signal },
+    );
+    // A tap just after drawing can yield either a late click or no click.
+    // Consume only a completed tap before scrolling moves the target.
+    button.addEventListener(
+      "touchend",
+      (e) => {
+        const activate = e.touches.length === 0 && isTap(e.changedTouches[0]);
+        start = null;
+        if (activate && e.cancelable) {
+          e.preventDefault();
+          showPath();
+        }
+      },
+      { passive: false, signal },
+    );
+    return () => controller.abort();
+  }, []);
   const signal = useMemo(() => model(ink, muted), [model, ink, muted]);
   const full = useMemo(() => model(ink, []), [ink, model]);
   const { winner, layers, blank } = signal;
@@ -129,13 +186,7 @@ export function Digits({
             </h1>
           </div>
           <div className="dg-links">
-            <button
-              className="text"
-              onClick={() => {
-                pathHeading.current?.focus({ preventScroll: true });
-                pathHeading.current?.scrollIntoView({ block: "start" });
-              }}
-            >
+            <button ref={shortcut} className="text" onClick={showPath}>
               See signal path <ArrowDown size={16} />
             </button>
             <button aria-label="Reset experiment" onClick={reset}>

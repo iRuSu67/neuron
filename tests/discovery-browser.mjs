@@ -1,4 +1,4 @@
-// Run after npm run build, alongside the existing npm run smoke suite.
+// Included in npm run smoke after the production build.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
@@ -120,6 +120,57 @@ try {
     );
   }
   {
+    // Reproduce a touch sequence with no compatibility click. A cancelled
+    // gesture or a swipe that returns to its starting position must not jump.
+    const { p, button, finish } = await open({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await p.goto(url + "#digits");
+    const shortcut = button("See signal path");
+    const focused = p.locator(".dg-next h2:focus");
+    const touch = (type, y = 20) =>
+      shortcut.evaluate(
+        (target, { type, y }) => {
+          const finger = new Touch({
+            identifier: 5,
+            target,
+            clientX: 24,
+            clientY: y,
+          });
+          const event = new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            changedTouches: [finger],
+            touches:
+              type === "touchend" || type === "touchcancel" ? [] : [finger],
+          });
+          target.dispatchEvent(event);
+          return event.defaultPrevented;
+        },
+        { type, y },
+      );
+    await touch("touchstart");
+    await touch("touchcancel");
+    assert.equal(await touch("touchend"), false);
+    assert.equal(await focused.count(), 0);
+    await touch("touchstart");
+    assert.equal(await touch("touchmove", 90), false);
+    assert.equal(await touch("touchend"), false);
+    assert.equal(await focused.count(), 0);
+    assert.equal(await p.evaluate(() => window.scrollY), 0);
+    await touch("touchstart");
+    assert.equal(await touch("touchend"), true);
+    await focused.waitFor();
+    const rect = await focused.boundingBox();
+    assert.ok(rect.y >= 0 && rect.y + rect.height <= p.viewportSize().height);
+    await finish();
+    console.log(
+      "Digit path reacts to taps without clicks and ignores drags and cancellations",
+    );
+  }
+  {
     const { p, button, link, score, fits, finish } = await open({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -153,9 +204,7 @@ try {
     await touch("touchMove", [point(0.4, 0.9)]);
     await touch("touchEnd", []);
     await score(".score b", "7");
-    // End the synthetic drag before tapping a different target. Chromium
-    // sometimes consumes the immediate next tap as part of the gesture.
-    await p.waitForTimeout(400);
+    // A real tap immediately after drawing must focus the diagram only once.
     await button("See signal path").tap();
     await p.locator(".dg-next h2:focus").waitFor();
     const transfer = link("Trace this drawing in Atlas");

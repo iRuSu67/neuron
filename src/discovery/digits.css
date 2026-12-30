@@ -487,6 +487,7 @@
   gap: 24px;
 }
 .dg-links button.text {
+  touch-action: manipulation;
   color: var(--accent);
   font-weight: 650;
 }
