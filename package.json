@@ -1,13 +1,14 @@
 {
   "name": "neuron",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Explore the inner workings of a small neural network in your browser.",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "dev": "vite",
+    "evaluate": "node scripts/positions.mjs",
     "build": "tsc --noEmit && vite build",
     "engine": "rustc --edition=2021 --crate-type=cdylib --target wasm32-unknown-unknown -C opt-level=s -C strip=symbols engine/lib.rs -o src/neuron.wasm",
-    "smoke": "node tests/browser.mjs && node tests/discovery-browser.mjs && node tests/playground-browser.mjs && node tests/layout-browser.mjs && node tests/understand-browser.mjs && node tests/experiments-browser.mjs && node tests/investigation-browser.mjs"
+    "smoke": "node tests/browser.mjs && node tests/discovery-browser.mjs && node tests/playground-browser.mjs && node tests/layout-browser.mjs && node tests/understand-browser.mjs && node tests/experiments-browser.mjs && node tests/investigation-browser.mjs && node tests/position-browser.mjs"
   },
   "type": "module",
   "private": true,

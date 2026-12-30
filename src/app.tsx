@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BookOpen, LayoutGrid, Moon, Sun } from "lucide-react";
 import { examples, loadModel } from "./model";
+import { positionRoute } from "./discovery/shift";
+import { PositionLab } from "./discovery/PositionLab";
 import { Digits } from "./discovery/Digits";
 import { Training } from "./Training";
 import { Circuit } from "./Circuit";
@@ -38,6 +40,14 @@ function route() {
     return { id: "training", title: "Training lab" };
   if (location.hash === "#intro")
     return { id: "intro", title: "How AI reads handwriting" };
+  const start = positionRoute(location.hash);
+  if (start)
+    return {
+      id: "position",
+      title: "Digit position test",
+      start,
+      hash: location.hash,
+    };
   if (location.hash === "#digits/draw")
     return { id: "digits", title: "Digit lab", draw: true };
   const lab = routes.find((r) => location.hash === "#" + r.id);
@@ -152,7 +162,11 @@ function Lab() {
                   aria-label={short}
                   title={action}
                   href={"#" + id}
-                  aria-current={view === id ? "page" : undefined}
+                  aria-current={
+                    view === id || (view === "position" && id === "digits")
+                      ? "page"
+                      : undefined
+                  }
                 >
                   <span>{short}</span>
                   <span>{short}</span>
@@ -192,6 +206,14 @@ function Lab() {
         <div hidden={!training}>
           <Training active={training} />
         </div>
+      )}
+      {view === "position" && "start" in current && current.start && (
+        <PositionLab
+          key={current.hash}
+          model={model!}
+          trial={trial}
+          start={current.start}
+        />
       )}
       {visited.has("digits") && trial && (
         <div hidden={view !== "digits"}>

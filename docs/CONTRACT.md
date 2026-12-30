@@ -49,6 +49,14 @@ For a complete mark, the suggested switch tests each active, unmuted hidden neur
 
 The Rust weight export reads the same parameters as inference. Unit input products use the preceding layer after masking, sorted by absolute magnitude. The displayed sum includes the selected bias, before ReLU and any mask on that unit. Browser arithmetic may differ from float32 inference in the final decimals.
 
+## Digit position test
+
+The route `#digits/shift` opens the sample 9. For each built-in digit, all units are active. The 9 × 9 map includes each horizontal and vertical integer offset from −4 through 4. Right and down are positive. With the center as origin, the first view prefers the nearest nonblank change of winner that preserves all ink, then the nearest nonblank change with clipping, then the origin. Squared Euclidean distance and row-major tie order make the selection repeatable.
+
+Translation operates on the 12 × 12 raster, padding with zeros and discarding out-of-bounds pixels. Retained ink is the remaining intensity sum divided by the initial sum. Auto-centering translates the nonzero bounding box of the visible ink with the extra blank pixel on the right or bottom for odd margins. Both predictions use the same weights and mask. A fully clipped mark has no prediction. The map shows the winning digit for each placement. Brightness in the two ink views lifts faint nonzero pixels for legibility.
+
+`#digits/shift/current` reads the tab's current ink and disabled neurons without editing them. If absent, the test explains the fallback to sample 9. Unlabelled ink measures agreement with its original guess. A shareable built-in example uses `#digits/shift/{digit}/{dx}/{dy}` with an optional `/centered` suffix. The ten-template [paired evaluation](POSITION.md) and its CSV exclude visitor input and masks. Each placement contributes once, partitioned by unmoved, moved intact or clipped.
+
 ## Evolution circuit
 
 After a full lap, **Test** creates a fresh single-car race on another track, copies the driver ID and all 42 genes, then runs the existing tick loop to termination. The scrubber uses the recorded trail. Neither track gains a result or a new generation. Starting or resuming the other track is a separate action.

@@ -1,6 +1,8 @@
 # NEURON · Release progress
 
-Version 2.4 keeps the [one-neuron opening](https://irusu67.github.io/neuron/#intro) and adds an experiment based on [your handwriting](https://irusu67.github.io/neuron/#digits/draw). **Digits** tests individual switches against the ink on screen. **Why** links straight to the neuron it names. The trained **Atlas** shares the drawing and switches with Digits, and distinguishes an active route from a previous intervention. **Explore** resumes the current experiment in the same tab.
+Version 2.5 adds a [position test](POSITION.md) inside Digits. Open it from Explore or move the current drawing from the digit pad. The map compares predictions at 81 offsets, with and without centering. Built-in examples have shareable case links. The 810 paired trials can be downloaded or reproduced with `npm run evaluate`. The original introduction, weights and simulation rules are unchanged.
+
+**Digits** tests individual switches against the ink on screen. **Why** links straight to the neuron it names. The trained **Atlas** shares the drawing and switches with Digits, and distinguishes an active route from a previous intervention. **Explore** resumes the current experiment in the same tab.
 
 **Puzzles** gives feedback on the current attempt and grades on request. In **Train**, the loss curve lets you inspect a pass and return to your checkpoint. **Cars** keeps the chosen playback speed across generations and keeps the course visible beside the records on desktop. **Walkers** marks the cause and time of each fall, including in tournaments. Its history graph compares both teams at the selected generation. Each tournament course has its own skyline.
 
@@ -18,7 +20,7 @@ The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal j
 
 ## Next check
 
-Give a first-time visitor the URL on a physical phone. Ask what the site is for, what they expect the switch to do and how they would check why the model chose a digit. Then ask them to take one winning driver to a new track. Record where they hesitate before offering any help. Include a device using the Canvas fallback.
+On a physical phone, ask a new visitor to reproduce the 9 → 5 result and find one case where centering hurts. Check whether they can distinguish an intact move from a clipped stroke and explain why the 810 positions cannot measure accuracy on new handwriting. Include a device using the Canvas fallback for the Atlas.
 
 ## Known limits
 

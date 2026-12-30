@@ -480,7 +480,14 @@ export function Digits({
           </div>
           <span>Drawing stays in this tab.</span>
         </div>
-        {!blank && <div className="dg-atlas">{atlas}</div>}
+        {!blank && (
+          <div className="dg-atlas">
+            {atlas}
+            <a href="#digits/shift/current">
+              Move this digit to test the guess <MoveHorizontal size={17} />
+            </a>
+          </div>
+        )}
         {!blank && (
           <section className="dg-evidence">
             <div>

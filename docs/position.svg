@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 356" width="1080" height="356" role="img" aria-labelledby="title description">
+  <title id="title">A two-pixel translation fools the digit classifier</title>
+  <desc id="description">The original nine scores above 99.9 percent. Moving two pixels right drops no ink, but five wins with 83.8 percent. Centering restores nine.</desc>
+  <defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="14" height="14" rx="1.6" fill="#21334a"/>
+    </pattern>
+    <!-- Signal diagram. The visible ink is quantized into four brightness bands. -->
+    <g id="nine" stroke="currentColor" stroke-width=".86" stroke-dasharray=".86 .14" fill="none" transform="scale(16) translate(.07 .5)">
+      <path d="M3 1h5 M2 2h1 M8 2h1 M2 3h1 M2 4h1 M8 4h1 M2 5h1 M7 5h2 M3 6h4 M8 6h1 M8 7h1 M7 8h1 M6 9h2 M6 10h1"/>
+      <path opacity=".68" d="M5 0h1 M8 1h1 M3 2h1 M8 3h1 M1 4h1 M7 4h1 M9 3h1 M9 4h1 M3 5h1 M6 5h1 M7 7h1"/>
+      <path opacity=".46" d="M4 0h1 M6 0h1 M2 1h1 M7 2h1 M1 3h1 M4 5h1 M9 5h1 M2 6h1 M7 6h1 M8 8h1 M5 10h1 M5 11h2"/>
+      <path opacity=".23" d="M7 0h1 M9 2h1 M3 3h1 M1 5h1 M5 5h1 M9 6h1 M5 7h1 M6 8h1 M7 10h1"/>
+    </g>
+    <g id="raster"><rect width="192" height="192" fill="url(#grid)"/></g>
+    <path id="arrow" d="M0 0H69M57 -12L69 0L57 12" fill="none" stroke="#8a9bb0" stroke-width="2.5"/>
+  </defs>
+  <rect width="1080" height="356" rx="9" fill="#101c2d"/>
+  <g transform="translate(104 66)">
+    <use xlink:href="#raster"/>
+    <use xlink:href="#nine" color="#8fe3f1"/>
+    <use xlink:href="#arrow" x="231" y="96"/>
+    <use xlink:href="#raster" x="340"/>
+    <use xlink:href="#nine" x="372" color="#ffa66c"/>
+    <use xlink:href="#arrow" x="571" y="96"/>
+    <use xlink:href="#raster" x="680"/>
+    <use xlink:href="#nine" x="680" color="#8fe3f1"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="600" font-size="24" fill="#f7f9fd" text-anchor="middle">
+    <text x="200" y="44">Original</text>
+    <text x="540" y="44">Two pixels right</text>
+    <text x="880" y="44">Centered</text>
+  </g>
+  <g font-family="Arial, sans-serif" font-weight="700" font-size="57" fill="#8fe3f1">
+    <text x="125" y="323">9</text>
+    <text x="465" y="323" fill="#ffa66c">5</text>
+    <text x="805" y="323">9</text>
+  </g>
+  <g font-family="monospace" font-size="21" fill="#d8e2ee">
+    <text x="182" y="314">&gt;99.9%</text>
+    <text x="522" y="314">83.8%</text>
+    <text x="862" y="314">&gt;99.9%</text>
+  </g>
+</svg>

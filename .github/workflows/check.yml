@@ -8,7 +8,10 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    concurrency:
+      group: neuron-check-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +22,15 @@ jobs:
       - run: rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
       - run: RUSTUP_TOOLCHAIN=1.90.0 npm run engine && git diff --exit-code src/neuron.wasm
       - run: npm test
+      - name: Report the paired digit evaluation
+        run: |
+          {
+            echo '### Digit position test'
+            echo
+            echo '```text'
+            npm run --silent evaluate
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run smoke
@@ -27,12 +39,15 @@ jobs:
         with:
           path: dist
   publish:
+    concurrency:
+      group: neuron-pages
+      cancel-in-progress: false
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
     permissions:
       pages: write
       id-token: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

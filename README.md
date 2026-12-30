@@ -1,14 +1,33 @@
 # NEURON
 
-**[Try the first experiment](https://irusu67.github.io/neuron/#intro)** · [Explore all six](https://irusu67.github.io/neuron/#explore) · [How the models work](docs/CONTRACT.md)
+**[Open the lab](https://irusu67.github.io/neuron/#intro)** · [Try the two-pixel test](https://irusu67.github.io/neuron/#digits/shift) · [Read the engineering case study](docs/POSITION.md)
 
-NEURON is an interactive lab for learning how AI makes decisions. Start with a handwritten **4**. Switch off the orange neuron and watch the network read the same drawing as an **8**. Turn it back on to check what caused the mistake.
+NEURON is an interactive neural network lab that fits in one offline HTML file. Draw a digit, trace its signals in 3D, train a network or evolve a driver. Digit inference runs in Rust compiled to WebAssembly. Training and simulation run in TypeScript. No account, API key or inference server is required.
 
-Tap the AI’s guess to compare the scores. In [Digits](https://irusu67.github.io/neuron/#digits), choose **Mute two neurons**. Turn 16 back on. When the answer flips back to 7, choose **Why 7?** and cover one square of ink. The model runs again so you can test the explanation yourself.
+## Can two pixels fool a classifier?
 
-[![A handwritten 4, the network’s guess and a highlighted neuron you can switch off](docs/intro.jpg)](https://irusu67.github.io/neuron/#intro)
+Take a **9** and move it two pixels right. Every pixel survives. The model now reads **5** at **83.8%**. [Try auto-centering](https://irusu67.github.io/neuron/#digits/shift/9/2/0) to see how a change to the input can restore the original guess.
 
-All six experiments run in the browser without a login, API keys or a remote inference service. The production build is one HTML file that also works offline. Drawings stay in the current tab.
+[![A 9 becomes a 5 after a two-pixel shift and a 9 again after centering](docs/position.svg)](https://irusu67.github.io/neuron/#digits/shift/9/2/0)
+
+Centering fixed **317** mistakes and broke **20** correct guesses across **810** placements of ten synthetic digits. Most placements cut off part of a stroke. On the 25 moves that kept every pixel, correct guesses rose from 20 to 25. [Watch centering fail on a 6](https://irusu67.github.io/neuron/#digits/shift/6/-3/-1/centered), [inspect the code](src/discovery/shift.ts) or reproduce the table with Node 24.
+
+```sh
+npm ci
+npm run evaluate
+```
+
+## Follow the computation
+
+| Question | Working demo | Source |
+| --- | --- | --- |
+| Which neuron changed the answer? | [Turn a 4 into an 8](https://irusu67.github.io/neuron/#intro) with the ink held fixed. | [Rust inference](engine/lib.rs) · [Score differences](src/discovery/understand/evidence.ts) |
+| Did the optimizer take the expected step? | [Train on Rings](https://irusu67.github.io/neuron/#training), then compare a gradient with a numerical slope. | [Backpropagation and Adam](src/learning.ts) · [Gradient tracing](src/studio/trace.ts) |
+| Can a result survive a new environment? | [Train a driver](https://irusu67.github.io/neuron/#circuit) and run the winner on an different circuit. | [Driving physics and selection](src/driving.ts) · [Tests](tests/driving.test.mjs) |
+| How does the 3D view scale? | [Inspect the Atlas](https://irusu67.github.io/neuron/#brain), a view that can evaluate a large network while drawing a subset of connections. | [WebGL](src/brain/gl.ts) · [Canvas fallback](src/brain/canvas.ts) |
+
+<details>
+<summary>All six experiments and a training walkthrough</summary>
 
 ## Pick an experiment
 
@@ -32,6 +51,8 @@ The first three activities show how a prediction is made. The other three let yo
 3. Expand **Numerical check** to compare backpropagation with a measured slope. Read the predicted weight and select **Apply one step** to verify it.
 4. Open **Compare** and slide the divider. Both surfaces use the same camera. The counts show which predictions changed on held-out examples.
 5. In **Saved runs**, choose **Share link** to reproduce the timeline or **Export JSON** for an offline copy.
+
+</details>
 
 ## How it works
 
@@ -62,9 +83,9 @@ npx playwright install --with-deps chromium --only-shell
 npm run smoke
 ```
 
-Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The browser suite exercises the opening, drawing and signal tracing, all five puzzles, training history and sharing, car and walker evolution, and the visibility of the main actions at 14 viewport sizes. It also checks that a two-stroke drawing survives the guide and Atlas transfer, a training pass fixes the selected example, and the same race controls produce repeatable results. The investigation suite also checks switching views with Back, restoring a neuron, seeking through training history, inspecting car sensors and comparing walkers.
+Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The offline suites cover all six experiments, the opening, saved runs, transfers between labs and interaction across 14 viewport sizes. The [position suite](tests/position-browser.mjs) checks its primary action at 12 sizes, reopens a specific regression and compares the browser CSV byte for byte with the command-line output.
 
-To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run npm run engine. To retrain, install training/requirements.txt in a Python environment, run OPENBLAS_NUM_THREADS=1 python training/train.py and rebuild the engine. The training step regenerates weights and independent reference fixtures.
+To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run `npm run engine`. To retrain, install `training/requirements.txt` in a Python environment, run `OPENBLAS_NUM_THREADS=1 python training/train.py` and rebuild the engine. The training step regenerates weights and independent reference fixtures.
 
 ## Release
 

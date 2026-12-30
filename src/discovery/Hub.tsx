@@ -238,6 +238,7 @@ export function Hub({
   );
   const own = resume && !examples.includes(ink);
   const four = useMemo(() => model(examples[4], []), [model]);
+  const nine = useMemo(() => model(examples[9], []), [model]);
   const progress = useMemo(() => readProgress().length, []);
   const groups = ["How AI makes decisions", "How AI learns"];
   return (
@@ -264,7 +265,33 @@ export function Hub({
         </div>
       </div>
       <div className="ds-index">
-        <h1>Pick an experiment</h1>
+        <div className="ds-index-heading">
+          <h1>Pick an experiment</h1>
+          <a className="ds-position" href="#digits/shift">
+            <svg viewBox="0 0 52 24" width="52" height="24" aria-hidden="true">
+              {[0, 1].map((i) => (
+                <g key={i} transform={"translate(" + i * 28 + " 0)"}>
+                  <rect width="24" height="24" fill="#122031" rx="2" />
+                  {nine.layers[0].map(
+                    (v, j) =>
+                      v > 0 && (
+                        <rect
+                          key={j}
+                          x={2 * ((j % 12) + 2 * i)}
+                          y={2 * Math.floor(j / 12)}
+                          width="1.8"
+                          height="1.8"
+                          fill={i ? "#ffaf72" : "#8ce8ee"}
+                          opacity={v}
+                        />
+                      ),
+                  )}
+                </g>
+              ))}
+            </svg>
+            Can two pixels fool the AI? <ArrowRight size={17} />
+          </a>
+        </div>
         <p>
           {resume
             ? "Your ink and switches are still here. Open Digits or Atlas to pick up where you left off."

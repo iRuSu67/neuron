@@ -840,3 +840,46 @@
     font-size: 14px;
   }
 }
+
+.dg-atlas,
+.ds-index-heading,
+.ds-position {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.ds-position {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  min-height: 44px;
+}
+.ds-position:hover {
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .ds-index-heading {
+    display: contents;
+  }
+  .ds-index {
+    display: flex;
+    flex-direction: column;
+  }
+  .ds-index > p {
+    order: 1;
+  }
+  .ds-position {
+    order: 2;
+    justify-content: flex-start;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .ds-index .ds-directory {
+    order: 3;
+    margin-top: 14px;
+  }
+}
