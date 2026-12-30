@@ -1,8 +1,17 @@
 import { usePlayback } from "./usePlayback";
-import { useMemo, useState } from "react";
-import { ArrowRight, Pause, Play, Power, RotateCcw } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Pause,
+  Play,
+  Power,
+  RotateCcw,
+  X,
+  CircleHelp,
+} from "lucide-react";
 import { examples, type Drawing } from "../model";
-import { Portrait } from "./Portrait";
+import { Readout, SignalPrint } from "./SignalPrint";
+import type { AtlasInput } from "../brain/Brain";
 import { readStory, remember, type Model } from "./story";
 
 export function Wordmark() {
@@ -42,16 +51,24 @@ export function Strokes({ ink }: { ink: Drawing }) {
     </>
   );
 }
-export function Opening({ model }: { model: Model }) {
+export function Opening({
+  model,
+  sendToAtlas,
+  theme,
+}: {
+  model: Model;
+  sendToAtlas: (input: AtlasInput) => void;
+  theme: React.ReactNode;
+}) {
   const [step, set] = useState(0);
-  const [pointed, point] = useState(false);
+  const guide = useRef<HTMLDialogElement>(null);
   const [playing, play] = usePlayback();
   const ink = examples[4];
   const original = useMemo(() => readStory(model, ink, false), [model, ink]);
   const off = step === 1;
-  const signal = useMemo(() => readStory(model, ink, off), [model, ink, off]);
+  const muted = useMemo(() => readStory(model, ink, true), [model, ink]);
+  const signal = off ? muted : original;
   const advance = () => {
-    point(false);
     if (step === 2) {
       location.hash = "explore";
       return;
@@ -64,29 +81,24 @@ export function Opening({ model }: { model: Model }) {
     "Turn it back on",
     "Explore six experiments",
   ][step];
+  const answer = signal.winner;
+  const before = original.winner;
   return (
     <main
       className={"ds-opening" + (off ? " is-off" : "")}
+      data-playing={playing}
       aria-label="Interactive introduction"
     >
       <div className="ds-bar">
-        <Wordmark />
+        <div className="ds-sign">
+          <Wordmark />
+          <span>Interactive AI lab</span>
+        </div>
         <div>
-          <button
-            onClick={() => play(!playing)}
-            aria-label={playing ? "Pause lights" : "Play lights"}
-            title={playing ? "Pause lights" : "Play lights"}
-          >
-            {playing ? <Pause size={16} /> : <Play size={16} />}
-          </button>
-          {step !== 0 && (
-            <button
-              onClick={() => {
-                set(0);
-                point(false);
-              }}
-            >
-              <RotateCcw size={15} /> Replay
+          {step > 0 && (
+            <button onClick={() => set(0)} aria-label="Replay" title="Replay">
+              <RotateCcw size={17} />
+              <span>Replay</span>
             </button>
           )}
           {step !== 2 && (
@@ -94,111 +106,53 @@ export function Opening({ model }: { model: Model }) {
               Skip intro <ArrowRight size={17} />
             </a>
           )}
+          {theme}
         </div>
       </div>
       <div className="ds-scene">
-        <div className="ds-story">
-          <div className="ds-kicker">
-            <i />
-            {
-              [
-                "01 / 03　 The first guess",
-                "02 / 03　 One signal off",
-                "03 / 03　 Signal restored",
-              ][step]
-            }
-          </div>
-          <h1 key={step}>
+        <div className="ds-story" role="status" aria-atomic="true">
+          <h1>
             {step === 0 ? (
-              <>
-                Change an <br />
-                <em>AI’s mind.</em>
-              </>
+              "How does AI read handwriting?"
             ) : off ? (
               <>
-                Same ink. <br />
-                <em>New guess.</em>
+                It read the {before} as an {answer}.
+              </>
+            ) : (
+              <>It sees a {answer} again.</>
+            )}
+          </h1>
+          <p>
+            {step === 0 ? (
+              "This AI learned to read numbers from examples. Try to make it misread a 4 without changing the drawing."
+            ) : off ? (
+              <>
+                This neuron gave {before} a higher score and {answer} a lower
+                one. Without its signal, {answer} wins. The drawing never
+                changed.
               </>
             ) : (
               <>
-                Back to <br />
-                <em>{signal.winner} again.</em>
+                The AI combines signals from many neurons. Together they form a
+                neural network. Here, just one signal made the difference.
               </>
             )}
-          </h1>
-          <div className="ds-evidence" aria-live="polite" aria-atomic="true">
-            <div>
-              <span>Handwriting</span>
+          </p>
+        </div>
+        <div className="ds-evidence">
+          <div className="ds-drawing">
+            <div className="ds-paper">
               <svg
-                viewBox="-2 -2 16 16"
+                viewBox="-1.5 -1.5 15 15"
                 role="img"
                 aria-label="A handwritten 4"
               >
                 <Strokes ink={ink} />
               </svg>
             </div>
-            <svg
-              viewBox="0 0 94 29"
-              width="94"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              {[3, 8, 14, 20, 25].map((y) => (
-                <path key={y} d={`M0 ${y} C28 ${y} 26 14 53 14 L90 14`} />
-              ))}
-              <path d="M81 6L90 14L81 22" strokeWidth="2" />
-            </svg>
-            <div>
-              <span>AI’s guess</span>
-              <strong key={step}>{signal.winner}</strong>
-            </div>
+            <span>The drawing</span>
           </div>
-          <p role="status">
-            {step === 0 ? (
-              "This AI reads handwriting. Each light is a neuron that sends a signal. What if you switch one off?"
-            ) : off ? (
-              <>
-                The drawing stayed the same. That neuron helped{" "}
-                {original.winner} and held back {signal.winner}. Without its
-                signal, {signal.winner} wins.
-              </>
-            ) : (
-              <>
-                The AI combines many signals to read a digit. For this{" "}
-                {original.winner}, just one signal tipped the balance. Try a
-                different drawing.
-              </>
-            )}
-          </p>
-          <div className="ds-options">
-            <button className="ds-primary" onClick={advance}>
-              {step !== 2 && <Power size={19} />}
-              {action}
-              {step === 2 && <ArrowRight size={19} />}
-            </button>
-            {step === 2 && (
-              <a href="#digits/draw">
-                Draw your own <ArrowRight size={16} />
-              </a>
-            )}
-          </div>
-        </div>
-        <Portrait model={model} signal={signal} playing={playing}>
-          <button
-            className="ds-field"
-            aria-label="About the lights"
-            onClick={() => point(!point)}
-            aria-expanded={pointed}
-          />
-          {pointed && (
-            <div className="ds-nudge">
-              Try the orange ring here.{" "}
-              <a href="#brain">
-                Pick any light in Atlas <ArrowRight size={15} />
-              </a>
-            </div>
-          )}
+          <SignalPrint signal={signal} />
           <button
             className="ds-spot"
             aria-label={
@@ -206,23 +160,150 @@ export function Opening({ model }: { model: Model }) {
                 ? "Restore highlighted neuron"
                 : "Switch off highlighted neuron"
             }
-            onClick={() => {
-              point(false);
-              if (step === 2) set(1);
-              else advance();
-            }}
+            onClick={() => (step === 2 ? set(1) : advance())}
           >
-            <span>{off ? "Turn on" : "Switch off"}</span>
-            {playing && step > 0 && <i key={step} aria-hidden="true" />}
+            <Power aria-hidden="true" />
+            <span>Neuron {off ? "off" : "on"}</span>
           </button>
-        </Portrait>
+          <div className="ds-display">
+            <strong key={step}>
+              <span>{answer}</span>
+              <Readout digit={answer} />
+            </strong>
+            <span>AI’s guess</span>
+          </div>
+        </div>
+        <div className="ds-options">
+          <p>
+            {step === 0 ? (
+              <>
+                A <b>neuron</b> is a small part of the AI. Its signal helps the
+                AI decide.
+              </>
+            ) : off ? (
+              "Turn the neuron back on. Will the AI get it right again?"
+            ) : (
+              "Try a digit of your own, or explore how AI learns."
+            )}
+          </p>
+          <div>
+            <button className="ds-action" onClick={advance}>
+              {step !== 2 && <Power size={19} />}
+              {action}
+              {step === 2 && <ArrowRight size={18} />}
+            </button>
+            {step === 2 && (
+              <a href="#digits/draw">
+                Draw your own <ArrowRight size={17} />
+              </a>
+            )}
+          </div>
+        </div>
       </div>
       <div className="ds-legend">
-        <span>Real predictions · Illustrative light paths</span>
-        <a href="#brain">
-          Open neural atlas <ArrowRight size={14} />
-        </a>
+        <span>Step {step + 1} of 3</span>
+        <button
+          onClick={() => play(!playing)}
+          aria-label={playing ? "Pause signals" : "Play signals"}
+        >
+          {playing ? <Pause size={15} /> : <Play size={15} />}
+          <span>{playing ? "Pause" : "Play"} signals</span>
+        </button>
+        <button
+          onClick={() => {
+            guide.current!.showModal();
+            guide.current!.scrollTop = 0;
+          }}
+        >
+          <CircleHelp size={17} />
+          How it works
+        </button>
       </div>
+      <dialog ref={guide} className="ds-explain" aria-labelledby="ds-question">
+        <button
+          aria-label="Close explanation"
+          onClick={() => guide.current!.close()}
+        >
+          <X size={19} />
+        </button>
+        <h2 id="ds-question">Inside this guess</h2>
+        <p>
+          The AI gives each digit a score and picks the highest.{" "}
+          {step === 0
+            ? "Here are its top two guesses."
+            : "See how one signal changes the winning digit."}
+        </p>
+        <div className="ds-comparison">
+          {(step === 0 ? [original] : [original, muted]).map((result) => {
+            const on = result === original;
+            const digits =
+              step === 0
+                ? result.layers[3]
+                    .map((_, i) => i)
+                    .sort((a, b) => result.layers[3][b] - result.layers[3][a])
+                    .slice(0, 2)
+                : [before, muted.winner];
+            return (
+              <div key={String(on)} className="ds-score-pair">
+                {step > 0 && <b>Neuron {on ? "on" : "off"}</b>}
+                {digits.map((digit) => {
+                  const value = result.layers[3][digit];
+                  return (
+                    <div key={digit} className="ds-reading" data-digit={digit}>
+                      <span>{digit}</span>
+                      <i>
+                        <i style={{ width: value * 100 + "%" }} />
+                      </i>
+                      <span>
+                        {value > 0.9995
+                          ? ">99.9"
+                          : value < 0.0005
+                            ? "<0.1"
+                            : (value * 100).toFixed(1)}
+                        %
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+        <h3>Where do the scores come from?</h3>
+        <div className="ds-pixels">
+          <svg
+            viewBox="0 0 12 12"
+            role="img"
+            aria-label="The twelve by twelve pixel input"
+          >
+            {signal.layers[0].map((v, i) => (
+              <rect
+                key={i}
+                x={i % 12}
+                y={Math.floor(i / 12)}
+                width=".92"
+                height=".92"
+                fill="currentColor"
+                opacity={0.06 + 0.94 * v}
+              />
+            ))}
+          </svg>
+          <p>
+            The AI reads 144 squares of ink. Each of the 48 neurons inside
+            combines numbers and passes on a signal.
+          </p>
+        </div>
+        <p>
+          The lines show some of those connections. This AI learned from
+          computer-generated handwriting. Even a high score can be wrong.
+        </p>
+        <a
+          href="#brain"
+          onClick={() => sendToAtlas({ ink, disabled: signal.disabled })}
+        >
+          Inspect this drawing in 3D <ArrowRight size={17} />
+        </a>
+      </dialog>
     </main>
   );
 }

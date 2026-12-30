@@ -2,13 +2,17 @@
 
 **[Try the first experiment](https://irusu67.github.io/neuron/#intro)** · [Explore all six](https://irusu67.github.io/neuron/#explore) · [How the models work](docs/CONTRACT.md)
 
-Can you make an AI read a handwritten **4** as an **8** without touching the drawing? Switch off the orange neuron, then turn it back on. Both answers come from a small neural network running in your browser.
+NEURON is an interactive lab for learning how AI makes decisions. Start with a handwritten **4**. Switch off the orange neuron and watch the network read the same drawing as an **8**. Turn it back on to check what caused the mistake.
+
+Open **How it works** to compare the scores. You can carry the same drawing and switch setting into the 3D map, try your own handwriting or jump to training.
 
 [![A handwritten 4, the network’s guess and a highlighted neuron you can switch off](docs/intro.jpg)](https://irusu67.github.io/neuron/#intro)
 
-NEURON is a self-contained interactive lab. No login, remote fonts, API keys or inference service. The production build is one HTML file that also works offline. Drawings stay in the current tab.
+All six experiments run in the browser without a login, API keys or a remote inference service. The production build is one HTML file that also works offline. Drawings stay in the current tab.
 
 ## Pick an experiment
+
+The first three activities show how a prediction is made. The other three let you change how a system learns. Choose **Guide** in any experiment for help with the controls and results.
 
 | Experiment | Start here | What to watch |
 | --- | --- | --- |

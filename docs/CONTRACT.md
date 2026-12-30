@@ -17,7 +17,9 @@ The inspector uses one-based unit numbers within each layer. Its values are raw 
 
 ## First visit and navigation
 
-The [opening](DISCOVERY.md) uses the same drawing and parameters for three predictions. The middle one suppresses unit 08 in the second hidden layer. Its positive weight for 4 and negative weight for 8 explain the direction of the change. The animated links illustrate the network. They do not measure inference time.
+The [opening](DISCOVERY.md) evaluates the same drawing and parameters with and without unit 08 in the second hidden layer. Its positive weight for 4 and negative weight for 8 explain the direction of the change. Restoring the signal shows the original result. The score comparison uses both predictions for the same two digits. The dot display renders the winning class.
+
+The diagram groups input pixels by row and shows all 32 and 16 hidden units. The featured unit moves to the central switch. Filled areas represent activation divided by the maximum in that layer, with the denominator at least one. Curves sample connections for readability. Thickness, color, spacing and moving marks illustrate the path through the network. They do not measure weight, importance or inference time. **Inspect this drawing in 3D** sends the active drawing and switch state to Atlas using the same in-memory handoff as Digit lab.
 
 The bare URL opens the introduction unless it was completed or skipped on this device. The explicit routes `#intro` and `#explore` always work. An experiment initializes on first use. Changing routes pauses simulations and retains their state during the tab session. Drawings, muted neurons and training runs are separate from the introduction preference.
 

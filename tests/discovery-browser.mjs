@@ -51,7 +51,7 @@ try {
     await p.goto(url);
     const guess = ".ds-evidence strong";
     await score(guess, "4");
-    await button("Play lights").waitFor();
+    await button("Play signals").waitFor();
     await button("Switch off one neuron").press("Enter");
     await score(guess, "8");
     await p.keyboard.press("Space");
@@ -273,6 +273,104 @@ try {
     await finish();
     console.log(
       "Offline touch, pinch, drawing, storage denial, resizing and tablet layout passed",
+    );
+  }
+  {
+    // Reach the explanation while the signal is off, including on a very
+    // small screen. Check the numbers, focus return and exact Atlas state.
+    const { p, button, link, score, finish } = await open({
+      viewport: { width: 320, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await p.goto(url + "#intro");
+    await p.getByText("Interactive AI lab", { exact: true }).waitFor();
+    await p
+      .getByRole("heading", { name: "How does AI read handwriting?" })
+      .waitFor();
+    await button("Play signals").tap();
+    await button("Pause signals").tap();
+    const lines = p.locator(".ds-paper polyline");
+    const ink = await lines.evaluateAll((strokes) =>
+      strokes.map((s) => s.getAttribute("points")),
+    );
+    const pos = await button("Switch off one neuron").boundingBox();
+    await button("Switch off one neuron").tap();
+    await score(".ds-evidence strong", "8");
+    assert.deepEqual(
+      await lines.evaluateAll((strokes) =>
+        strokes.map((s) => s.getAttribute("points")),
+      ),
+      ink,
+    );
+    const restore = await button("Turn it back on").boundingBox();
+    assert.ok(
+      Math.abs(pos.y - restore.y) < 2,
+      "Keep the restore action under the same finger",
+    );
+    await button("How it works").tap();
+    const pairs = p.locator(".ds-score-pair");
+    await pairs.last().waitFor();
+    assert.equal(await pairs.count(), 2);
+    assert.deepEqual(
+      await p.locator(".ds-reading span:last-child").allTextContents(),
+      [">99.9%", "<0.1%", "14.4%", "85.6%"],
+    );
+    const fits = await pairs.evaluateAll((groups) =>
+      groups.every((g) => {
+        const r = g.getBoundingClientRect();
+        const bounds = g.closest("dialog").getBoundingClientRect();
+        return (
+          r.top >= bounds.top &&
+          r.bottom <= bounds.bottom &&
+          r.left >= bounds.left &&
+          r.right <= bounds.right
+        );
+      }),
+    );
+    assert.ok(fits, "Both scores must be visible together");
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await button("How it works").press("Enter");
+    await link("Inspect this drawing in 3D").tap();
+    await button("Restore 1 muted").waitFor();
+    await score(".bp-result strong", "8");
+    await button("Restore 1 muted").tap();
+    await score(".bp-result strong", "4");
+    await finish();
+    console.log(
+      "Opening keeps the drawing fixed, compares both scores and transfers the switch to Atlas",
+    );
+  }
+  {
+    const { p, button, link, finish } = await open();
+    await p.goto(url + "#explore");
+    assert.equal(await p.locator(".ds-directory h2").count(), 2);
+    for (const slug of [
+      "digits",
+      "brain",
+      "academy",
+      "training",
+      "circuit",
+      "arena",
+    ]) {
+      await p.locator('.ds-directory a[href="#' + slug + '"]').press("Enter");
+      await button("Field guide").press("Enter");
+      const dialog = p.getByRole("dialog");
+      await dialog.waitFor();
+      assert.ok((await dialog.innerText()).trim().length > 100);
+      await p.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.ok(
+        await button("Field guide").evaluate(
+          (el) => el === document.activeElement,
+        ),
+      );
+      await link("Explore").press("Enter");
+    }
+    await finish();
+    console.log(
+      "Each experiment opens a keyboard-accessible guide and returns to the index",
     );
   }
 } finally {

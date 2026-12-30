@@ -1,6 +1,6 @@
 # NEURON · Release progress
 
-Version 2.0 opens on a [one-neuron experiment](https://irusu67.github.io/neuron/#intro). Returning visitors can [choose a lab](https://irusu67.github.io/neuron/#explore) or replay the opening. Direct links and saved training recipes still open their destinations.
+Version 2.1 opens on a [one-neuron experiment](https://irusu67.github.io/neuron/#intro). The diagram connects the original drawing to the prediction. **How it works** compares the scores before and after the switch and can send the current example to Atlas. Returning visitors can [choose a lab](https://irusu67.github.io/neuron/#explore) or replay the opening. Direct links and saved training recipes still open their destinations.
 
 The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal journey. The [playground notes](PLAYGROUND.md) explain the challenges, comparisons and scoring. These experiences cover the 14 original goals.
 
@@ -16,7 +16,7 @@ The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal j
 
 ## Next check
 
-Ask a first-time visitor to change a prediction, explain what changed and try a second drawing on a physical phone. Record where they hesitate before offering any help. Include a device using the Canvas fallback.
+Give a first-time visitor the URL on a physical phone. Ask what the site is for, what they expect the switch to do and how they would try a second drawing. Record where they hesitate before offering any help. Include a device using the Canvas fallback.
 
 ## Known limits
 

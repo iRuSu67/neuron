@@ -1,7 +1,9 @@
-import { memo, useMemo, useState } from "react";
-import { ArrowUpRight, RotateCcw } from "lucide-react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, RotateCcw } from "lucide-react";
 import { destinations, type Model } from "./story";
 import { examples, type Signal } from "../model";
+import { walker } from "../arena/walker";
+import { spawn, training, genome, random } from "../arena/physics";
 import { Portrait } from "./Portrait";
 import { Strokes, Wordmark } from "./Opening";
 import { readProgress, lessons } from "../studio/lessons";
@@ -15,6 +17,27 @@ const Illustration = memo(function Illustration({
   id: Place["id"];
   signal: Signal;
 }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    if (id !== "arena") return;
+    const pen = canvas.current!.getContext("2d")!;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, 460, 330);
+    pen.translate(255, 239);
+    pen.scale(136, 136);
+    // Use the real character at rest. No session, simulation or animation.
+    walker(pen, spawn(genome(random(42))), training, 0);
+  }, [id]);
+  if (id === "arena")
+    return (
+      <canvas
+        ref={canvas}
+        className="ds-art"
+        width="460"
+        height="330"
+        aria-hidden="true"
+      />
+    );
   const ice = "#80efff",
     fire = "#ffa467",
     paper = "#fffbef",
@@ -69,31 +92,36 @@ const Illustration = memo(function Illustration({
         </>
       )}
       {id === "training" && (
-        <g transform="translate(230 170) skewX(-20) scale(1 .81) rotate(-45)">
-          {[1, -1].map((s) => (
-            <g key={s}>
-              {range(80).map((i) => {
-                const a = i * 0.074,
-                  r = 12 + 2 * i,
-                  x = s * Math.cos(a) * r,
-                  y = s * Math.sin(a) * r;
-                return (
-                  <g key={i} fill={s > 0 ? ice : fire}>
-                    {[0, 1, 2, 3, 4].map((j) => (
-                      <circle
-                        key={j}
-                        cx={x}
-                        cy={y - j * 11}
-                        r={j === 4 ? 5 : 3}
-                        opacity={j === 4 ? 1 : 0.09 * (j + 1)}
-                      />
-                    ))}
-                  </g>
-                );
-              })}
-            </g>
-          ))}
-        </g>
+        <>
+          <circle cx="230" cy="165" r="135" fill={fire} opacity=".09" />
+          <circle
+            cx="230"
+            cy="165"
+            r="88"
+            fill="#183848"
+            stroke={paper}
+            strokeWidth="4"
+          />
+          {[35, 62, 117, 138].map((radius, ring) =>
+            range(6 + ring * 4).map((i) => {
+              const a = (i * Math.PI * 2) / (6 + ring * 4) + ring * 0.95,
+                x = 230 + Math.cos(a) * (radius + 7 * Math.sin(i * 18)),
+                y = 165 + Math.sin(a) * (radius + 5 * Math.cos(i * 14));
+              return ring < 2 ? (
+                <circle key={i} cx={x} cy={y} r="9" fill={ice} />
+              ) : (
+                <rect
+                  key={i}
+                  x={x - 8}
+                  y={y - 8}
+                  width="16"
+                  height="16"
+                  fill={fire}
+                />
+              );
+            }),
+          )}
+        </>
       )}
       {id === "academy" && (
         <g transform="translate(227 173)">
@@ -124,91 +152,66 @@ const Illustration = memo(function Illustration({
           />
         </g>
       )}
-      {id === "brain" && (
-        <g transform="translate(214 157)">
-          {range(19).map((i) => (
-            <path
-              key={i}
-              d="M0 -62C46 -162 146 -65 163 -5S143 95 52 68L78 126 26 75C-62 115 -183 61 -151 -5S-68 -155 0 -62Z"
-              stroke={i % 2 === 0 ? ice : lilac}
-              transform={`rotate(${i * 0.7}) scale(${1 - i * 0.03})`}
-              strokeWidth={5}
-            />
-          ))}
-        </g>
-      )}
       {id === "circuit" && (
-        <g transform="rotate(-28 220 160)">
-          {[-67, 68].map((x) => (
+        <g transform="rotate(39 230 165)">
+          <path
+            d="M99 -160V500M360 -160V500"
+            stroke={paper}
+            strokeWidth="8"
+            opacity=".34"
+            strokeDasharray="32 29"
+          />
+          {[-70, -36, 0, 36, 70].map((a) => (
+            <g key={a} transform={"rotate(" + a + " 230 114)"}>
+              <path
+                d="M230 114V-62"
+                stroke={ice}
+                strokeWidth="3"
+                opacity=".9"
+              />
+              <circle cx="230" cy="-38" r="6" fill={ice} />
+            </g>
+          ))}
+          {[-50, 0, 50].map((x) => (
             <path
               key={x}
-              d={`M${x + 205} 450V-120`}
-              stroke={paper}
-              strokeWidth="3"
-              strokeDasharray="10 15"
-              opacity=".35"
-            />
-          ))}
-          {range(5).map((i) => (
-            <g key={i} transform={`rotate(${i * 29 - 58} 206 150)`}>
-              <path d="M206 150V-30" stroke={ice} strokeWidth="2" />
-              <circle cx="206" cy="31" r="4" fill={ice} />
-            </g>
-          ))}
-          {range(13).map((i) => (
-            <path
-              key={i}
-              d={`M${176 + i * 5} 211v${103 + (i % 4) * 17}`}
+              d={"M" + (230 + x) + " 272V460"}
               stroke={fire}
-              strokeWidth="2"
-              opacity=".75"
+              opacity=".6"
+              strokeWidth="4"
             />
           ))}
-          <rect x="171" y="130" width="70" height="111" rx="20" fill={fire} />
+          <rect
+            x="161"
+            y="80"
+            width="138"
+            height="197"
+            rx="30"
+            fill="#344359"
+            stroke={night}
+            strokeWidth="8"
+          />
+          <rect
+            x="173"
+            y="68"
+            width="114"
+            height="216"
+            rx="29"
+            fill={fire}
+            stroke={night}
+            strokeWidth="5"
+          />
           <path
-            d="M180 164Q206 151 232 164L225 182H187ZM180 214H232L228 230H184"
+            d="M182 134Q230 114 278 134L263 173H197ZM184 245L195 213H265L276 245Q230 251 184 245"
             fill={night}
           />
-          <path d="M197 133h18m-17 8h16" stroke={paper} strokeWidth="4" />
+          <path
+            d="M189 89h20m42 0h20M184 266H276"
+            stroke={paper}
+            strokeWidth="10"
+          />
+          <path d="M166 276H294" stroke="#ba5538" strokeWidth="15" />
         </g>
-      )}
-      {id === "arena" && (
-        <>
-          {range(5).map((i) => (
-            <g
-              key={i}
-              transform={`translate(${-130 + i * 50} 0)`}
-              opacity={i === 4 ? 1 : 0.1 + i * 0.065}
-            >
-              <g stroke={i === 4 ? fire : ice} strokeWidth="13">
-                <path
-                  d={`M127 135L${139 - i * 12} 205 ${68 + i * 6} 272h25M215 130L${201 + i * 16} 200 ${210 + i * 14} 272h25`}
-                />
-              </g>
-              <rect
-                x="100"
-                y="98"
-                width="153"
-                height="57"
-                rx="20"
-                fill={ice}
-                transform="rotate(-7 176 127)"
-              />
-              {[128, 213].map((x) => (
-                <circle
-                  key={x}
-                  cx={x}
-                  cy={x === 128 ? 132 : 123}
-                  r="13"
-                  fill={night}
-                  stroke={paper}
-                  strokeWidth="4"
-                />
-              ))}
-            </g>
-          ))}
-          <path d="M29 285H427" stroke={paper} strokeWidth="2" />
-        </>
       )}
     </svg>
   );
@@ -221,15 +224,18 @@ export function Hub({
   model: Model;
   theme: React.ReactNode;
 }) {
-  const [index, pick] = useState(0);
-  const chosen = destinations[index];
+  const [index, pick] = useState<number | null>(null);
   const signal = useMemo(() => model(examples[7], []), [model]);
   const four = useMemo(() => model(examples[4], []), [model]);
   const progress = useMemo(() => readProgress().length, []);
+  const groups = ["How AI makes decisions", "How AI learns"];
   return (
     <main className="ds-hub">
       <div className="ds-bar">
-        <Wordmark />
+        <div className="ds-sign">
+          <Wordmark />
+          <span>Interactive AI lab</span>
+        </div>
         <div>
           <a
             className="ds-source"
@@ -240,55 +246,55 @@ export function Hub({
             GitHub <ArrowUpRight size={16} />
           </a>
           <a href="#intro">
-            <RotateCcw size={15} /> Replay intro
+            <RotateCcw size={15} />
+            Replay intro
           </a>
           {theme}
         </div>
       </div>
       <div className="ds-index">
-        <div className="ds-cover">
-          <div className="ds-kicker">Interactive AI field guide</div>
-          <h1>
-            Pick an <em>experiment.</em>
-          </h1>
-          <div className="ds-plate" key={chosen.id}>
-            <div aria-hidden="true" className="ds-figure">
-              Fig. 0{index + 1}　 /　{chosen.title}
-            </div>
-            {chosen.id === "brain" ? (
-              <Portrait model={model} signal={four} />
-            ) : (
-              <Illustration id={chosen.id} signal={signal} />
-            )}
-            <a href={"#" + chosen.id}>
-              {chosen.next}
-              <ArrowUpRight size={24} />
-            </a>
-          </div>
-        </div>
+        <h1>Pick an experiment</h1>
+        <p>
+          Try your handwriting first, or choose any of the six activities to see
+          how AI works.
+        </p>
         <div className="ds-directory">
-          {destinations.map((place, i) => (
-            <a
-              key={place.id}
-              href={"#" + place.id}
-              onMouseEnter={() => pick(i)}
-              onFocus={() => pick(i)}
-              className={i === index ? "is-chosen" : ""}
-            >
-              <span className="ds-no">0{i + 1}</span>
-              <Illustration id={place.id} signal={signal} />
-              <div>
-                <span>
-                  {place.title}
-                  {place.id === "academy" &&
-                    progress > 0 &&
-                    ` · ${progress}/${lessons.length} solved`}
-                </span>
-                <strong>{place.action}</strong>
-                <p>{place.line}</p>
-              </div>
-              <ArrowUpRight className="ds-go" />
-            </a>
+          {groups.map((group, gi) => (
+            <div key={group}>
+              <h2>{group}</h2>
+              {destinations.slice(gi * 3, gi * 3 + 3).map((place, i) => {
+                const n = gi * 3 + i;
+                return (
+                  <a
+                    key={place.id}
+                    href={"#" + place.id}
+                    onMouseEnter={() => pick(n)}
+                    onMouseLeave={() => pick(null)}
+                    onFocus={() => pick(n)}
+                    onBlur={() => pick(null)}
+                    className={index === n ? "is-chosen" : ""}
+                  >
+                    <div className={"ds-print print-" + place.id}>
+                      {place.id === "brain" ? (
+                        <Portrait model={model} signal={four} />
+                      ) : (
+                        <Illustration id={place.id} signal={signal} />
+                      )}
+                    </div>
+                    <div className="ds-brief">
+                      <strong>{place.action}</strong>
+                      <p>{place.line}</p>
+                      {place.id === "academy" && progress > 0 && (
+                        <small>
+                          {progress} of {lessons.length} solved
+                        </small>
+                      )}
+                    </div>
+                    <ArrowRight className="ds-go" size={21} />
+                  </a>
+                );
+              })}
+            </div>
           ))}
         </div>
       </div>
