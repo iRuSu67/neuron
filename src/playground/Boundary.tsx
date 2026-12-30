@@ -2,18 +2,8 @@ import { useLayoutEffect, useRef } from "react";
 import { forward, scratch, type Point, type Run } from "../learning.ts";
 
 const colors = ["#5ee6ff", "#ffae56"];
-export function guess(run: Run, epoch: number, point: Point) {
-  const z = forward(
-    run.net,
-    run.history[epoch].w,
-    point.x,
-    point.y,
-    scratch(run.net),
-  );
-  return Number(z >= 0);
-}
 function fit(w: number, h: number) {
-  return Math.min(w, h) * 0.475;
+  return Math.min(w, h) * 0.48;
 }
 
 // Sample the decision surface in a small buffer. Points and predictions below
@@ -42,8 +32,13 @@ function paint(
     g = grid.getContext("2d")!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Cap evaluations on ultrawide displays. Resolution affects the backdrop only.
-  const yCount = Math.min(92, Math.round(Math.sqrt((12000 * h) / w))),
-    xCount = Math.round((yCount * w) / h);
+  // Layout can briefly report one CSS pixel during route or size changes.
+  // Every boundary cell still needs two samples along each axis.
+  const yCount = Math.max(
+      2,
+      Math.min(92, Math.round(Math.sqrt((12000 * h) / w))),
+    ),
+    xCount = Math.max(2, Math.min(320, Math.round((yCount * w) / h)));
   if (grid.width !== xCount || grid.height !== yCount) {
     grid.width = xCount;
     grid.height = yCount;
@@ -118,7 +113,31 @@ function paint(
   ctx.shadowBlur = 0;
   const radius =
     Math.min(6, Math.max(3.3, scale / 37)) * (data.length > 128 ? 0.8 : 1);
-  data.forEach(({ x, y, label }) => {
+  if (
+    run.config.shape === "XOR" &&
+    !run.config.widths.length &&
+    epoch === 100
+  ) {
+    // The two same-label diagonals intersect, so a single straight cut
+    // cannot isolate both pairs. Join real points near each corner centre.
+    for (const label of [0, 1]) {
+      const pair = [-1, 1].map((sign) => {
+        const d = (p: Point) =>
+          Math.hypot(p.x - 0.52 * sign, p.y - 0.52 * sign * (label ? 1 : -1));
+        return data
+          .filter((p) => p.label === label && p.x * sign > 0)
+          .reduce((best, p) => (d(p) < d(best) ? p : best));
+      });
+      ctx.beginPath();
+      ctx.setLineDash([5, 3]);
+      pair.forEach((p) => ctx.lineTo(w / 2 + p.x * scale, h / 2 - p.y * scale));
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = colors[label];
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  data.forEach(({ x, y, label }, i) => {
     const u = w / 2 + x * scale,
       v = h / 2 - y * scale;
     const wrong = Number(forward(run.net, weights, x, y, a) >= 0) !== label;
@@ -131,30 +150,96 @@ function paint(
     ctx.stroke();
     ctx.fillStyle = colors[label];
     ctx.fill();
-    if (wrong) {
+    if (wrong && i !== selected) {
       ctx.beginPath();
       ctx.arc(u, v, radius + 2.6, 0, Math.PI * 2);
-      ctx.strokeStyle = "#ffffffdb";
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#ffffffb8";
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
   });
   const p = data[selected];
   if (p) {
+    const x = w / 2 + p.x * scale,
+      y = h / 2 - p.y * scale;
+    const r = radius + 7;
+    const actual = Number(forward(run.net, weights, p.x, p.y, a) >= 0);
+    const label = (actual === p.label ? "✓ " : "× ") + "#" + (selected + 1);
+    ctx.font = "bold 13px Manrope, sans-serif";
+    const width = ctx.measureText(label).width + 16;
+    // Keep the annotation close without hiding neighbouring examples,
+    // especially in the dense fresh set on a narrow phone.
+    let end = w - width - 7,
+      dy = 0,
+      cost = Infinity;
+    for (const sign of [x < w / 2 ? -1 : 1, x < w / 2 ? 1 : -1]) {
+      const space = (sign < 0 ? x : w - x) - width - 7;
+      if (space < 39) continue;
+      for (const distance of [
+        Math.min(space, 51),
+        Math.min(space, 103),
+        Math.min(space, 178),
+      ]) {
+        for (const offset of [-23, 23, -48, 48]) {
+          if (y + offset < 15 || y + offset > h - 15) continue;
+          const u = x + distance * sign;
+          let penalty = distance + Math.abs(offset) * 0.55;
+          for (const q of data) {
+            const dx = sign * (w / 2 + q.x * scale - u);
+            if (
+              dx >= -6 &&
+              dx <= width + 6 &&
+              Math.abs(h / 2 - q.y * scale - y - offset) < 19
+            )
+              penalty += 200;
+          }
+          if (penalty < cost) {
+            end = u;
+            dy = offset;
+            cost = penalty;
+          }
+        }
+      }
+    }
+    const right = end > x,
+      direction = right ? 1 : -1;
     ctx.beginPath();
-    ctx.arc(
-      w / 2 + p.x * scale,
-      h / 2 - p.y * scale,
-      radius + 8,
-      0,
-      Math.PI * 2,
-    );
+    ctx.moveTo(x + direction * r, y);
+    ctx.lineTo(x + direction * (r + 7), y);
+    ctx.lineTo(x + direction * (r + 23), y + dy);
+    ctx.lineTo(end, y + dy);
+    ctx.moveTo(x + r, y);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.lineWidth = 5;
-    ctx.strokeStyle = "#061321";
+    ctx.strokeStyle = "#071523";
     ctx.stroke();
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
     ctx.strokeStyle = "white";
     ctx.stroke();
+    // Bring the exact selected example back above any overlapping points.
+    ctx.beginPath();
+    if (p.label)
+      ctx.roundRect(
+        x - radius - 1,
+        y - radius - 1,
+        2 * radius + 2,
+        2 * radius + 2,
+        1,
+      );
+    else ctx.arc(x, y, radius + 1, 0, Math.PI * 2);
+    ctx.strokeStyle = "#071523";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = colors[p.label];
+    ctx.fill();
+    const left = right ? end : end - width;
+    ctx.fillStyle = "#071523";
+    ctx.beginPath();
+    ctx.roundRect(left, y + dy - 13, width, 26, 6);
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.fillText(label, left + width / 2, y + dy + 4.5);
   }
 }
 export function Boundary({
@@ -180,9 +265,16 @@ export function Boundary({
     update.current();
   }, [run, epoch, data, selected]);
   useLayoutEffect(() => {
-    const obs = new ResizeObserver(() => update.current());
+    const resize = () => {
+      if (!document.hidden) update.current();
+    };
+    const obs = new ResizeObserver(resize);
     obs.observe(ref.current!);
-    return () => obs.disconnect();
+    document.addEventListener("visibilitychange", resize);
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("visibilitychange", resize);
+    };
   }, []);
   return (
     <canvas

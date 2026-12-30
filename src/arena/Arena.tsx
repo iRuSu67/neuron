@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowRight,
@@ -26,12 +26,12 @@ import { SIZE, type Population } from "./evolution.ts";
 import { outcome, teams, type Match, type Pair } from "./match.ts";
 import { defaults, Session, type Mode } from "./session.ts";
 import { scene } from "./landscape.ts";
+import { metres, number } from "./evidence.ts";
 import { Story, Selection, Next } from "./Story";
 import "./arena.css";
 
 const paints = ["var(--kestrel)", "var(--vesper)"];
 
-const metres = (cm: number) => (cm / 100).toFixed(2) + " m";
 const indices = [0, 1] as const;
 
 function Mark({ team }: { team: number }) {
@@ -160,19 +160,24 @@ function Evolution({ s, act, canvas }: Controls) {
           </>
         ) : (
           <div className="ar-learn">
-            <h2>Can they stay upright?</h2>
+            <h2>Who earns distance?</h2>
             <p>
-              Each team tests 24 walkers at once. Choose a team below to follow
-              its first walker.
+              Two different feet must step. Forward movement counts on firm
+              ground, minus foot slip. A fall scores zero.
             </p>
             <p>
-              The team keeps its top two. Others inherit new versions of the
-              best walkers’ controls.
+              The best two will return unchanged. The rest inherit variations
+              from the top six.
             </p>
           </div>
         )}
       </div>
       <div className="ar-teams">
+        <p>
+          {s.completed
+            ? "Watch team · Gen " + s.completed + " best"
+            : "Choose a team to watch"}
+        </p>
         {indices.map((i) => (
           <button
             className="ar-lineage"
@@ -183,12 +188,17 @@ function Evolution({ s, act, canvas }: Controls) {
               act(() => {
                 s.focus = i;
                 if (s.replay?.comparison) s.compareGenerations();
+                canvas.current?.scrollIntoView({ block: "nearest" });
               })
             }
           >
             <Mark team={i} />
             <span>{teams[i]}</span>
-            <small>Seed {s.labs[i].config.seed}</small>
+            <small>
+              Seed {s.labs[i].config.seed}
+              <br />
+              Mutation {s.labs[i].config.mutation.toFixed(2)}
+            </small>
             <b style={{ color: paints[i] }}>
               {s.completed ? metres(s.labs[i].history.at(-1)!.best) : "—"}
             </b>
@@ -204,26 +214,28 @@ function Evolution({ s, act, canvas }: Controls) {
               className="ar-compare"
               onClick={() => {
                 act(() => s.compareGenerations());
-                canvas.current?.scrollIntoView({ block: "nearest" });
+                canvas.current?.scrollIntoView({ block: "start" });
               }}
             >
               Compare Gen 1 vs Gen {s.completed}
             </button>
           )}
-          <button
-            disabled={!s.completed || s.warming}
-            onClick={() => {
-              act(() => s.playReplay(true));
-              canvas.current?.scrollIntoView({ block: "nearest" });
-            }}
-          >
-            <History /> Replay Gen 1
-          </button>
+          {s.completed > 1 && (
+            <button
+              disabled={s.warming}
+              onClick={() => {
+                act(() => s.playReplay(true));
+                canvas.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              <History /> Replay Gen 1
+            </button>
+          )}
           <button
             disabled={!s.completed || s.warming}
             onClick={() => {
               act(() => s.playReplay(false));
-              canvas.current?.scrollIntoView({ block: "nearest" });
+              canvas.current?.scrollIntoView({ block: "start" });
             }}
           >
             <Play />
@@ -246,7 +258,7 @@ function Ranking({ match }: { match: Match }) {
       <div className="ar-rank">
         <div className="ar-sub">
           <strong>{tournament ? "Standings" : "Race scores"}</strong>
-          <span role="status" className={match.done ? "ar-result" : undefined}>
+          <span className={match.done ? "ar-result" : undefined}>
             {match.done
               ? winner === "Tie"
                 ? "Tie"
@@ -316,8 +328,9 @@ function Ranking({ match }: { match: Match }) {
             </tbody>
           </table>
           <p>
-            Scores in metres add up across all five courses. A fall scores zero.
-            Equal totals share first place.
+            Add the metres, with zero for falls. Equal totals tie. These five
+            courses were excluded from training. One result can’t establish a
+            best method.
           </p>
         </div>
       ) : (
@@ -334,16 +347,25 @@ function Ranking({ match }: { match: Match }) {
               </tr>
             </thead>
             <tbody>
-              {["Position", "Steps", "Slip penalty"].map((label, i) => (
-                <tr key={label}>
-                  <td>{label}</td>
-                  {match.runners.map((w, j) => (
-                    <td key={j}>
-                      {[metres(w.x * 100), w.steps, metres(w.slip * 100)][i]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {["Body", "Steps", "Supported", "Slip penalty"].map(
+                (label, i) => (
+                  <tr key={label}>
+                    <td>{label}</td>
+                    {match.runners.map((w, j) => (
+                      <td key={j}>
+                        {
+                          [
+                            metres(w.x * 100),
+                            w.steps,
+                            metres(w.progress * 100),
+                            metres(w.slip * 100),
+                          ][i]
+                        }
+                      </td>
+                    ))}
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
           <p>
@@ -356,31 +378,51 @@ function Ranking({ match }: { match: Match }) {
   );
 }
 
-function Stage({ s, act, canvas }: Controls) {
+function Stage({
+  s,
+  act,
+  canvas,
+  rosters,
+  held,
+  resume,
+}: Controls & { rosters: Walker[][]; held: boolean; resume: () => void }) {
+  const [confirming, confirm] = useState(false);
+  useEffect(() => confirm(false), [s.mode, s.labs, s.replay, s.warming]);
+  const lab = s.labs[s.focus];
   const match = s.match,
     course = match?.course ?? training,
     w = s.subject;
   const replay = s.replay;
   const pair = match?.runners ?? (replay?.comparison ? replay.walkers : null);
-  const label = s.playing
-    ? "Pause"
-    : replay
-      ? replay.tick === TICKS
-        ? "Play again"
-        : "Resume replay"
-      : match
-        ? match.done
-          ? "Run again"
-          : match.tick
+  const gen = replay ? (replay.first ? 1 : s.completed) : lab.generation;
+  const id = replay
+    ? replay.first
+      ? rosters[s.focus].indexOf(lab.first!) + 1
+      : lab.rankedIds[replay.rank]
+    : 1;
+  const label = s.warming
+    ? held
+      ? "Resume training"
+      : "Training…"
+    : s.playing
+      ? "Pause"
+      : replay
+        ? replay.tick === TICKS
+          ? "Play again"
+          : "Resume replay"
+        : match
+          ? match.done
+            ? "Run again"
+            : match.tick
+              ? "Resume"
+              : s.mode === "Race"
+                ? "Start race"
+                : "Run tournament"
+          : s.tick > 0 && s.tick < TICKS
             ? "Resume"
-            : s.mode === "Race"
-              ? "Start race"
-              : "Run tournament"
-        : s.tick > 0 && s.tick < TICKS
-          ? "Resume"
-          : s.completed
-            ? "Breed next"
-            : "Start training";
+            : s.completed
+              ? "Breed next"
+              : "Start training";
   return (
     <section className="ar-field" aria-label="Simulation">
       <div className={"ar-stage" + (pair ? " ar-paired" : "")}>
@@ -411,8 +453,8 @@ function Stage({ s, act, canvas }: Controls) {
           </span>
         </div>
         {s.warming ? (
-          <div className="ar-warming" role="status">
-            Training locally · {s.completed} / {s.target}
+          <div className="ar-warming">
+            {held ? "Paused" : "Training"} · {s.completed} / {s.target}
           </div>
         ) : pair ? (
           pair.map((agent, i) => (
@@ -432,38 +474,32 @@ function Stage({ s, act, canvas }: Controls) {
               <Mark team={s.focus} />
               {teams[s.focus]}
             </span>
-            {replay ? (
-              <button
-                aria-label="Exit replay"
-                onClick={() =>
-                  act(() => {
-                    s.playing = false;
-                    s.replay = null;
-                  })
-                }
-              >
-                {w.fallen
-                  ? "Fall"
-                  : replay.rank
-                    ? "Rank " + (replay.rank + 1)
-                    : "Gen " + (replay.first ? 1 : s.completed)}{" "}
-                replay <X />
-              </button>
-            ) : (
-              <em>{w.fallen ? "Fallen" : "Walker #01"}</em>
-            )}
-
-            <strong>{metres(score(w))}</strong>
+            <em>
+              Gen {gen} · {number(id)}
+              {w.fallen ? " · Fallen" : ""}
+            </em>
+            <strong>Score {metres(score(w))}</strong>
+          </div>
+        )}
+        {replay && (
+          <div className="ar-event ar-film">
+            Replay{replay.comparison ? " · " + teams[s.focus] : ""}
           </div>
         )}
         {match && (
           <div className="ar-event">
-            {match.done
-              ? outcome(match.totals) === "Tie"
-                ? "Tie"
-                : outcome(match.totals) + " wins"
-              : match.courses.length > 1
-                ? "Course " + (match.index + 1) + " / " + match.courses.length
+            {match.courses.length > 1
+              ? "Course " +
+                (match.index + 1) +
+                " / " +
+                match.courses.length +
+                (match.tick === TICKS
+                  ? " · " + outcome(match.results[match.index].scores)
+                  : "")
+              : match.done
+                ? outcome(match.totals) === "Tie"
+                  ? "Tie"
+                  : outcome(match.totals) + " wins"
                 : match.tick === 0
                   ? "6-second race"
                   : match.tick > 5 * HZ
@@ -475,12 +511,35 @@ function Stage({ s, act, canvas }: Controls) {
           <div style={{ width: (100 * s.tick) / TICKS + "%" }} />
         </div>
       </div>
-      {!pair && <Signals w={s.subject} team={s.focus} />}
+      {!pair && !s.warming && (
+        <div className="ar-motion">
+          <span>
+            Body <b>{metres(w.x * 100)}</b>
+          </span>
+          <span>
+            Steps <b>{w.steps}</b>
+          </span>
+          <span>
+            {s.completed ? "Best G" + s.completed : "Team best"}{" "}
+            <b>{lab.champion ? metres(score(lab.champion)) : "pending"}</b>
+          </span>
+        </div>
+      )}
+      <Story s={s} act={act} canvas={canvas} />
+      {!match && !replay && !s.warming && s.tick === TICKS && (
+        <p className="ar-breed">
+          Each team keeps two and varies 22. Watch or train instantly.
+        </p>
+      )}
       <div className="ar-controls">
         <button
           className="ar-primary"
-          disabled={s.warming}
-          onClick={() => act(() => s.toggle())}
+          disabled={s.warming && !held}
+          onClick={() => {
+            confirm(false);
+            if (s.warming) resume();
+            else act(() => s.toggle());
+          }}
         >
           {s.playing ? <Pause /> : <Play />}
           {label}
@@ -497,10 +556,15 @@ function Stage({ s, act, canvas }: Controls) {
                   ? "Advance one generation"
                   : "Finish generation"
           }
-          onClick={() => act(() => s.finish())}
+          onClick={() => {
+            confirm(false);
+            act(() => s.finish());
+          }}
         >
           <StepForward />
-          {match || replay || s.tick !== TICKS ? "Finish" : "+1 gen"}
+          {match || replay || s.tick !== TICKS
+            ? "Skip to result"
+            : "Train 1 now"}
         </button>
         <div className="ar-speed" role="group" aria-label="Simulation speed">
           {[1, 4, 12].map((n) => (
@@ -517,20 +581,48 @@ function Stage({ s, act, canvas }: Controls) {
             </button>
           ))}
         </div>
-        <button
-          className="ar-reset"
-          disabled={s.warming}
-          title={
-            match ? "Reset this event" : "Reset both populations to the start"
-          }
-          aria-label="Reset"
-          onClick={() => act(() => s.reset())}
-        >
-          <RotateCcw />
-        </button>
+        {!replay && (
+          <button
+            className="ar-reset"
+            disabled={s.warming}
+            aria-label={match ? "Reset event" : "Reset teams"}
+            title={match ? "Restart event" : "Reset both teams"}
+            onClick={() => {
+              act(() => {
+                s.playing = false;
+              });
+              confirm(!confirming);
+            }}
+          >
+            <RotateCcw />
+          </button>
+        )}
       </div>
-      <Story s={s} act={act} canvas={canvas} />
+      {confirming && (
+        <div className="ar-confirm">
+          <p>
+            {match
+              ? "Clear this event? Training stays intact."
+              : "Erase both teams’ progress and results? Seeds and mutation stay the same."}
+          </p>
+          <button onClick={() => confirm(false)}>Cancel</button>
+          <button
+            onClick={() => {
+              act(() => s.reset());
+              confirm(false);
+            }}
+          >
+            {match ? "Restart event" : "Erase training"}
+          </button>
+        </div>
+      )}
       <Next s={s} act={act} canvas={canvas} />
+      {!pair && !s.warming && (
+        <details className="ar-feet">
+          <summary>Foot contact &amp; leg controls</summary>
+          <Signals w={s.subject} team={s.focus} />
+        </details>
+      )}
     </section>
   );
 }
@@ -605,7 +697,8 @@ function Trials({ s, act, canvas }: Controls) {
         >
           {lab.ranked.map((w, i) => (
             <option key={i} value={i}>
-              Rank {i + 1} · {w.fallen ? "Fall" : metres(score(w))}
+              Rank {i + 1} · {number(lab.rankedIds[i])} ·{" "}
+              {w.fallen ? "Fall" : metres(score(w))}
             </option>
           ))}
         </select>
@@ -613,7 +706,7 @@ function Trials({ s, act, canvas }: Controls) {
           disabled={s.warming}
           onClick={() => {
             act(() => s.playReplay(false, rank));
-            canvas.current?.scrollIntoView({ block: "nearest" });
+            canvas.current?.scrollIntoView({ block: "start" });
           }}
         >
           <Play />
@@ -654,8 +747,8 @@ function Guide({ s, act, canvas }: Controls) {
           <p>
             <b>Training.</b> Both teams start with independent random weights.
             Reset starts from scratch with the same seeds. Start training
-            watches a full trial. Finish skips to the results. Breed next starts
-            another trial. +1 gen runs it instantly.
+            watches a full trial. Skip to result computes the rest. Breed next
+            starts another trial. Train 1 now computes the same trial instantly.
           </p>
           <p>
             <b>Replays.</b> Choose a rank to inspect any member of the last
@@ -702,7 +795,11 @@ function Setup({
   close,
 }: Omit<Controls, "canvas"> & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [config, edit] = useState(() =>
+    s.labs.map((lab) => ({ ...lab.config, seed: String(lab.config.seed) })),
+  );
   const budget = s.completed > 0 && s.completed <= 48 ? s.completed : 0;
+  const [target, setTarget] = useState(budget);
   const options = Array.from(new Set([0, 1, 4, 8, 12, 24, 48, budget])).sort(
     (a, b) => a - b,
   );
@@ -738,10 +835,36 @@ function Setup({
           </button>
         </div>
         <p>
-          A seed sets the starting controls. Mutation sets how much each child
-          changes. Try the same seed on both teams with low versus high
-          mutation.
+          A seed sets the starting controls and random choices. Higher mutation
+          makes larger changes to inherited settings. It first matters in
+          generation 2.
         </p>
+        <div className="ar-presets">
+          <button
+            type="button"
+            onClick={() => {
+              edit(
+                config.map((c, i) => ({
+                  ...c,
+                  seed: config[0].seed,
+                  mutation: i ? 0.7 : 0.15,
+                })),
+              );
+              setTarget(8);
+            }}
+          >
+            Vary only mutation
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              edit([config[0], { ...config[0] }]);
+              setTarget(8);
+            }}
+          >
+            Identical teams
+          </button>
+        </div>
         {indices.map((i) => (
           <fieldset key={i}>
             <legend style={{ color: paints[i] }}>{teams[i]}</legend>
@@ -755,7 +878,14 @@ function Setup({
                 min={0}
                 max={999999}
                 step={1}
-                defaultValue={s.labs[i].config.seed}
+                value={config[i].seed}
+                onChange={(e) =>
+                  edit(
+                    config.map((c, j) =>
+                      j === i ? { ...c, seed: e.target.value } : c,
+                    ),
+                  )
+                }
               />
             </label>
             <label>
@@ -763,7 +893,14 @@ function Setup({
               <select
                 name={"mutation" + i}
                 aria-label={teams[i] + " mutation"}
-                defaultValue={s.labs[i].config.mutation}
+                value={config[i].mutation}
+                onChange={(e) =>
+                  edit(
+                    config.map((c, j) =>
+                      j === i ? { ...c, mutation: +e.target.value } : c,
+                    ),
+                  )
+                }
               >
                 <option value="0.15">Low · 0.15</option>
                 <option value="0.36">Medium · 0.36</option>
@@ -774,7 +911,11 @@ function Setup({
         ))}
         <label className="ar-budget">
           Fast-forward
-          <select name="generations" defaultValue={budget}>
+          <select
+            name="generations"
+            value={target}
+            onChange={(e) => setTarget(+e.target.value)}
+          >
             {options.map((n) => (
               <option key={n} value={n}>
                 {n
@@ -792,11 +933,8 @@ function Setup({
           <button
             type="button"
             onClick={() => {
-              act(() => {
-                s.switchTo("Train");
-                s.configure(defaults, 0);
-              });
-              close();
+              edit(defaults.map((c) => ({ ...c, seed: String(c.seed) })));
+              setTarget(0);
             }}
           >
             Restore defaults
@@ -816,18 +954,18 @@ const modes: { mode: Mode; Icon: typeof Dna; description: string }[] = [
     mode: "Train",
     Icon: Dna,
     description:
-      "Help two teams learn to walk. Keep the strongest walkers and race their champions.",
+      "You train two teams to walk farther. Each machine controls its own legs.",
   },
   {
     mode: "Race",
     Icon: Flag,
-    description: "Race the two champions on the same six-second course.",
+    description:
+      "Which team walks farther? Race both champions on the same new ground.",
   },
   {
     mode: "Tournament",
     Icon: Trophy,
-    description:
-      "Test both champions on five terrain seeds excluded from training.",
+    description: "Does their walk hold up across five unfamiliar courses?",
   },
 ];
 
@@ -835,9 +973,14 @@ export function Arena({ active }: { active: boolean }) {
   const [s] = useState(() => {
     const session = new Session(defaults, 0);
     session.stopAfterHeat = true;
+    session.wide = true;
     return session;
   });
+  // Ranking reorders the walkers. Retain the starting roster across route
+  // switches, including when a fast-forward spans the first selection.
+  const rosters = useMemo(() => s.labs.map((p) => p.walkers.slice()), [s.labs]);
   const [setup, showSetup] = useState(false);
+  const [held, hold] = useState(false);
   const [, refresh] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const draw = useRef<ReturnType<typeof scene> | null>(null);
@@ -850,20 +993,26 @@ export function Arena({ active }: { active: boolean }) {
   useLayoutEffect(() => {
     if (!active) {
       s.playing = false;
+      if (s.warming) hold(true);
       showSetup(false);
       return;
     }
     const el = canvas.current!;
     draw.current = scene(el);
-    const resize = () => draw.current?.(s);
+    const resize = () => {
+      if (!document.hidden) draw.current?.(s);
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(el);
     resize();
     const hidden = () => {
-      if (document.hidden) {
-        s.playing = false;
-        refresh((n) => n + 1);
+      if (!document.hidden) {
+        resize();
+        return;
       }
+      if (s.warming) hold(true);
+      s.playing = false;
+      refresh((n) => n + 1);
     };
     document.addEventListener("visibilitychange", hidden);
     return () => {
@@ -874,13 +1023,14 @@ export function Arena({ active }: { active: boolean }) {
   }, [active, s]);
 
   useEffect(() => {
-    if (!active || (!playing && !warming)) return;
+    if (!active || held || (!playing && !warming)) return;
     let raf = 0,
       last = 0,
       credit = 0,
       intermission = 0,
       ui = 0;
     const frame = (now: number) => {
+      if (document.hidden) return;
       if (s.warming) s.warm(7);
       else if (s.playing) {
         if (s.match?.tick === TICKS && !s.match.done && intermission < 950) {
@@ -910,7 +1060,7 @@ export function Arena({ active }: { active: boolean }) {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [active, s, playing, warming, speed]);
+  }, [active, s, playing, warming, speed, held]);
 
   if (!active) return null;
   const match = s.match;
@@ -921,33 +1071,45 @@ export function Arena({ active }: { active: boolean }) {
           <h1>Walker arena</h1>
           <p>{modes.find((m) => m.mode === s.mode)!.description}</p>
         </div>
-        <div className="ar-modes" role="group" aria-label="Arena mode">
-          {modes.map(({ mode, Icon }) => (
-            <button
-              key={mode}
-              aria-pressed={mode === s.mode}
-              disabled={s.warming || (!s.completed && mode !== "Train")}
-              title={
-                !s.completed && mode !== "Train"
-                  ? "Train one generation to enter"
-                  : undefined
-              }
-              onClick={() =>
-                act(() => {
-                  if (mode !== s.mode || s.replay) {
-                    s.switchTo(mode);
-                  }
-                })
-              }
-            >
-              <Icon />
-              {mode === "Train" ? "Training" : mode}
-            </button>
-          ))}
+        <div className="ar-modebox">
+          <div className="ar-modes" role="group" aria-label="Arena mode">
+            {modes.map(({ mode, Icon }) => (
+              <button
+                key={mode}
+                aria-pressed={mode === s.mode}
+                disabled={s.warming || (!s.completed && mode !== "Train")}
+                title={
+                  !s.completed && mode !== "Train"
+                    ? "Train one generation to enter"
+                    : undefined
+                }
+                onClick={() =>
+                  act(() => {
+                    if (mode !== s.mode || s.replay) {
+                      s.switchTo(mode);
+                    }
+                  })
+                }
+              >
+                <Icon />
+                {mode === "Train" ? "Training" : mode}
+              </button>
+            ))}
+          </div>
+          {!s.completed && (
+            <small>One round unlocks Race and Tournament.</small>
+          )}
         </div>
       </div>
       <div className="ar-grid">
-        <Stage s={s} act={act} canvas={canvas} />
+        <Stage
+          s={s}
+          act={act}
+          canvas={canvas}
+          rosters={rosters}
+          held={held}
+          resume={() => hold(false)}
+        />
         <section className="ar-side">
           <div className="ar-row ar-sidehead">
             <h2>
@@ -977,13 +1139,30 @@ export function Arena({ active }: { active: boolean }) {
             </button>
           </div>
           {match ? (
-            <Ranking match={match} />
+            <>
+              <p className="ar-fair">
+                {s.labs[0].config.seed === s.labs[1].config.seed
+                  ? s.labs[0].config.mutation === s.labs[1].config.mutation
+                    ? "Same seed and mutation on both teams."
+                    : "Same seed. Kestrel mutation " +
+                      s.labs[0].config.mutation.toFixed(2) +
+                      ", Vesper " +
+                      s.labs[1].config.mutation.toFixed(2) +
+                      "."
+                  : s.labs[0].config.mutation === s.labs[1].config.mutation
+                    ? "Different starting seeds, same mutation. Try varying only mutation in Team setup."
+                    : "Both seed and mutation differ. Try changing just one in Team setup."}
+              </p>
+              <Ranking match={match} />
+            </>
           ) : (
             <Evolution s={s} act={act} canvas={canvas} />
           )}
         </section>
       </div>
-      {!match && <Selection s={s} act={act} canvas={canvas} />}
+      {!match && !s.replay && !warming && (
+        <Selection s={s} act={act} canvas={canvas} />
+      )}
       <Guide s={s} act={act} canvas={canvas} />
       {setup && <Setup s={s} act={act} close={() => showSetup(false)} />}
     </main>

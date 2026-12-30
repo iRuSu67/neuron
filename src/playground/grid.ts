@@ -10,22 +10,22 @@ export const choices = [
   {
     label: "Copies",
     amount: 0,
-    info: "Change nothing. The same controllers should hit the same limits.",
+    info: "Exact copies. Can the same rules beat the same road?",
   },
   {
     label: "Fine",
     amount: 0.3,
-    info: "Make smaller changes to each selected setting. Useful near a record.",
+    info: "Nudge the inherited rules with smaller changes.",
   },
   {
     label: "Mixed",
     amount: 1,
-    info: "Try a mix of small and large changes to the driving rules.",
+    info: "Vary the driving rules by small and large amounts.",
   },
   {
     label: "Bold",
     amount: 2.8,
-    info: "Bigger changes per setting. Risk more crashes to find a new route.",
+    info: "Larger changes can find a new path or cause early exits.",
   },
 ];
 export function garage(track: Track) {
@@ -76,4 +76,47 @@ export function tick(g: Garage) {
 export function skipHeat(g: Garage) {
   evolve(g);
   while (!g.race.done) tick(g);
+}
+
+// The score remembers a peak, even after its car leaves the road. The
+// camera follows the car furthest around the circuit that's still driving.
+export function front(race: Race) {
+  let moving: Car | null = null;
+  for (const c of race.cars)
+    if (c.alive && (!moving || c.progress > moving.progress)) moving = c;
+  return moving ?? race.leader;
+}
+
+// The engine samples on-road positions every third tick. Include its final
+// pose, even if the elimination tick didn't produce a normal trail sample.
+export function trailAt(c: Car, tick: number) {
+  if (c.stopped && tick >= c.stopped) return [c.x, c.y];
+  return c.trail[Math.min(Math.floor(tick / 3), c.trail.length - 1)];
+}
+
+export function gain(g: Garage) {
+  const last = g.results.at(-1),
+    prev = g.results.at(-2);
+  if (!last || !prev) return null;
+  const lap = last.ranking[0].finished,
+    previous = prev.ranking[0].finished;
+  if (lap && !previous) return "Now the fastest lap wins.";
+  if (lap && previous && lap !== previous)
+    return (
+      (Math.abs(lap - previous) / 60).toFixed(2) +
+      " s " +
+      (lap < previous ? "faster" : "slower") +
+      " than last heat."
+    );
+  if (last.best === prev.best)
+    return last.choice === 0
+      ? "Exact copies repeated the best run."
+      : "Same best. No variation beat the returning driver.";
+  const change = (last.best - prev.best) * 100;
+  return (
+    Math.abs(change).toFixed(1) +
+    "% of a lap " +
+    (change > 0 ? "farther" : "shorter") +
+    " than last heat."
+  );
 }

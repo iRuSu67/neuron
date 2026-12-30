@@ -399,6 +399,8 @@ function track(
   p.fill(gravel[0]);
   p.fillStyle = "#020c1c55";
   p.fill(gravel[1]);
+  p.restore();
+  const step = scale > 70 ? 1 : scale > 34 ? 2 : 4;
   for (let m = Math.floor(left) - 1; m <= right + 1; m++) {
     const y = -ground(c, m);
     for (let i = 0; i < 10; i++) {
@@ -406,18 +408,20 @@ function track(
       p.fillStyle = i === 0 ? "#f6dfb6c9" : "#a3d6e680";
       p.fillRect(x, -ground(c, x), 1.4 / scale, i === 0 ? 0.085 : 0.035);
     }
-    if (m >= 0 && (scale > 80 || m % 2 === 0)) {
+    if (m >= 0 && m % step === 0) {
       p.save();
       p.translate(m, y);
       p.scale(1 / scale, 1 / scale);
-      p.font = (scale < 100 ? "10" : "11") + "px Mono, monospace";
+      p.font = (scale < 80 ? "11" : "13") + "px Mono, monospace";
       p.textAlign = "center";
-      p.fillStyle = "#b7cbda";
-      p.fillText(m + "m", 0, 0.081 * scale + 10);
+      const baseLine = 0.065 * scale + 12;
+      p.fillStyle = m === 0 ? "#061321" : "#071423ab";
+      p.fillRect(m === 0 ? -30 : -16, baseLine - 11, m === 0 ? 60 : 32, 15);
+      p.fillStyle = "#f5fcff";
+      p.fillText(m === 0 ? "Start →" : m + " m", 0, baseLine);
       p.restore();
     }
   }
-  p.restore();
 }
 
 export function scene(canvas: HTMLCanvasElement) {
@@ -459,7 +463,10 @@ export function scene(canvas: HTMLCanvasElement) {
         match?.runners ??
         (session.replay?.comparison ? session.replay.walkers : null);
     if (w <= 0 || h <= 0) return;
-    const r = Math.max(1, Math.min(2, window.devicePixelRatio));
+    const r = Math.max(
+      1,
+      Math.min(2, window.devicePixelRatio, Math.sqrt(1120000 / (w * h))),
+    );
     if (w !== width || h !== height || dpr !== r || dual !== !!pair)
       rebuild(w, h, r, !!pair);
     const [a, b] = pair ?? [session.subject, undefined];
@@ -492,7 +499,7 @@ export function scene(canvas: HTMLCanvasElement) {
     layers.forEach((tile, i) => {
       const shift =
         (((center * scale * [0, 0.025, 0.061, 0.145][i]) % w) + w) % w;
-      p.globalAlpha = i === 3 ? 0.87 : 1;
+      p.globalAlpha = i === 3 ? 0.63 : 1;
       p.drawImage(tile, -shift, 0, w, horizon + 5);
       if (shift > 0) p.drawImage(tile, w - shift - 0.5, 0, w, horizon + 5);
     });
@@ -518,6 +525,13 @@ export function scene(canvas: HTMLCanvasElement) {
         (h - y - offset) / scale,
         back,
       );
+      // A notch at the torso's world position moves over the fixed ruler.
+      // It deliberately tracks physical travel, independent of score.
+      p.save();
+      p.translate(agent.x, -ground(course, agent.x));
+      p.scale(1 / scale, 1 / scale);
+      polygon(p, "#ffffff", -5, 1, 5, 1, 0, 7);
+      p.restore();
       walker(
         p,
         agent,
