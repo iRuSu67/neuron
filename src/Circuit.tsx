@@ -456,7 +456,7 @@ export function Circuit({ active }: { active: boolean }) {
                 </strong>
                 <span>
                   {r.done && finished ? "Gen " + r.generation + " · " : ""}
-                  {setup}
+                  {setup} · {playbackRate}×
                   {!r.done &&
                     !idle &&
                     " · " + (playing ? seconds(r.tick) : "Paused")}
@@ -759,7 +759,16 @@ export function Circuit({ active }: { active: boolean }) {
                   checked={auto}
                   onChange={(e) => batch(e.target.checked)}
                 />
-                Auto-evolve until a lap is complete
+                <span>
+                  Auto-evolve until a lap is complete
+                  {auto && !playing && (
+                    <small>
+                      {r.done
+                        ? "Press Evolve to start the next heat."
+                        : "Resume this heat to keep evolving."}
+                    </small>
+                  )}
+                </span>
               </label>
             )}
             {backup?.track === track && (

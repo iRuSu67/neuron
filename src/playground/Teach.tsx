@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  CircleHelp,
   Check,
   Pause,
   Play,
@@ -70,12 +71,25 @@ function LossPlot({
       .join(" ");
   return (
     <div className="pgHistory">
+      <div className="pgLossTicks" aria-hidden="true">
+        <span>{max.toFixed(2)}</span>
+        <span>{(max / 2).toFixed(2)}</span>
+        <span>0</span>
+      </div>
       <svg
         viewBox="-2 0 304 64"
         preserveAspectRatio="none"
         role="img"
         aria-label="Loss across passes. Blue shows practice and orange shows fresh points. Lower is better."
       >
+        {[3, 31.5, 60].map((row) => (
+          <path
+            key={row}
+            d={"M0 " + row + "H300"}
+            stroke="var(--line)"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
         {[run.history, checks].map((frames, i) => (
           <polyline
             key={i}
@@ -102,6 +116,11 @@ function LossPlot({
           d={`M${(epoch * 300) / (last || 1)} 0v64`}
         />
       </svg>
+      <div className="pgPassTicks" aria-hidden="true">
+        <span>Pass 0</span>
+        {last > 1 && <span>Pass {Math.round(last / 2)}</span>}
+        {last > 0 && <span>Pass {last}</span>}
+      </div>
       {last > 0 && (
         <input
           type="range"
@@ -397,7 +416,7 @@ export function Teach({
             aria-expanded={explainCopy}
             onClick={() => whyCopy(!explainCopy)}
           >
-            Copy limits
+            <CircleHelp size={16} /> Why can’t I copy?
           </button>
         ) : (
           <button
@@ -409,9 +428,9 @@ export function Teach({
         )}
         {noisy && explainCopy && (
           <p className="pgCopyInfo">
-            This challenge flips one in five practice labels. Free lab uses the
-            original labels, so it opens separately. Your work here stays in
-            this tab.
+            You can copy Rings, XOR and Spirals to Free lab. Overfitting flips
+            one in five practice labels. Free lab uses the original labels, so
+            this run stays here.
           </p>
         )}
         <p>
@@ -688,9 +707,12 @@ export function Teach({
                   <b>Pass {epoch}</b>
                   {preview === null ? (
                     <span>
-                      {run.cursor
-                        ? "Drag to inspect a pass"
-                        : "Train to see the curve"}
+                      {!run.cursor
+                        ? "Train to see the curve"
+                        : Math.abs(frame.loss - val.loss) < 0.01
+                          ? "Both losses are close"
+                          : "Lower loss · " +
+                            (frame.loss < val.loss ? "Practice" : "Fresh")}
                     </span>
                   ) : (
                     <button onClick={() => inspect(null)}>

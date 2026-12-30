@@ -119,10 +119,11 @@ async function training() {
   const p = await open("training", 390, 844);
   const tap = (name) => btn(p, name).tap();
   await tap("Overfitting");
-  await tap("Copy limits");
+  await tap("Why can’t I copy?");
   await p.locator(".pgCopyInfo").waitFor();
-  await tap("Copy limits");
+  await tap("Why can’t I copy?");
   await tap("Skip to pass 600");
+  assert.match(await p.locator(".pgPassTicks").innerText(), /Pass 600/);
   const slider = p.getByLabel("Inspect training pass");
   await slider.tap({
     position: { x: (await slider.boundingBox()).width * 0.5, y: 32 },
@@ -225,6 +226,10 @@ async function puzzles() {
 async function cars() {
   const p = await open("circuit", 1366, 768, false);
   await btn(p, "Finish heat").click();
+  await p.getByLabel("Auto-evolve until a lap is complete").check();
+  assert.match(await p.locator(".pgAuto").innerText(), /Press Evolve/);
+  await btn(p, "Race speed 16").click();
+  assert.match(await p.locator(".pgHeatName").innerText(), /16×/);
   await p.locator(".pgTelemetry summary").filter({ hasText: "Inside" }).click();
   await p.locator(".pgNotes summary").filter({ hasText: "Parents" }).click();
   await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
