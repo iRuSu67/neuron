@@ -49,6 +49,16 @@ For a complete mark, the suggested switch tests each active, unmuted hidden neur
 
 The Rust weight export reads the same parameters as inference. Unit input products use the preceding layer after masking, sorted by absolute magnitude. The displayed sum includes the selected bias, before ReLU and any mask on that unit. Browser arithmetic may differ from float32 inference in the final decimals.
 
+## Position signal comparison
+
+[Signal X-ray](XRAY.md) opens from the two visible position readings. Without centering, A is original and B is moved. With centering, A is moved and B is the centered remainder. The two Wasm calls use these exact raster arrays and the same current disabled IDs, or no disabled IDs for a built-in case. Copies of the returned layers and masks stay frozen for this view. Blank input stops the comparison. The label never determines which class wins.
+
+Fix p to B’s winner and q to A’s winner, using B’s runner-up instead when the winners agree. For layer-two output h, the raw lead is `bias[p] − bias[q] + Σ h[j] × (W[p,j] − W[q,j])`. Signal j changes the lead by `(B[j] − A[j]) × (W[p,j] − W[q,j])`. Start with the largest positive change among enabled signals. If none exists, use the largest absolute change. Break equal changes by absolute contribution in B, then lower index. An entirely masked layer has no editable candidate.
+
+Viewing a reading changes the diagram. Editing replaces one unmasked, post-ReLU value in a copy of B with its value in A, zero or a nonnegative control value. The other 15 values stay fixed. Recalculate all ten dot products plus biases in JavaScript, subtract their maximum before softmax and resolve exact ties by lowest digit. A third class can win. Undo, matching B exactly or selecting a different signal returns B’s measured Wasm scores. Closing discards the experiment. The shift, switches, model and drawing remain untouched.
+
+Ring and disc areas encode A and B on one fixed scale per layer. A diamond marks the edited dial position. Score bars share a zero-to-one scale with both measured endpoints marked. The highlighted inputs sample up to three largest absolute changes to the selected weighted sum and the largest changed pixel product for each. Their displayed sums use all inputs and the bias before ReLU and masking. Fine fibers are sampled, motion shows direction and the thick exit follows the winning score. These paths illustrate contributions. Only an intervention tests the effect of a replacement.
+
 ## Digit position test
 
 The route `#digits/shift` opens the sample 9. For each built-in digit, all units are active. The 9 × 9 map includes each horizontal and vertical integer offset from −4 through 4. Right and down are positive. With the center as origin, the first view prefers the nearest nonblank change of winner that preserves all ink, then the nearest nonblank change with clipping, then the origin. Squared Euclidean distance and row-major tie order make the selection repeatable.

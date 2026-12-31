@@ -38,6 +38,7 @@ import {
   type Report,
 } from "./shift";
 import "./position.css";
+import { Xray } from "./xray/Xray";
 
 function position({ x, y }: Placement) {
   return (
@@ -119,6 +120,8 @@ function CaseLink({ hash }: { hash: string }) {
 }
 
 function Bench({
+  model,
+  disabled,
   grid,
   target,
   known,
@@ -126,6 +129,8 @@ function Bench({
   digit,
   centeredAtStart,
 }: {
+  model: Model;
+  disabled: number[];
   grid: Placement[];
   target: number;
   known: boolean;
@@ -273,6 +278,16 @@ function Bench({
           <div>
             <strong>{position(current)}</strong>
             <span>{caption}</span>
+            <Xray
+              key={index + mode}
+              model={model}
+              disabled={disabled}
+              first={on ? raw : original}
+              second={read}
+              centered={on}
+              kept={kept}
+              target={target}
+            />
           </div>
           <p>{status}</p>
         </div>
@@ -584,6 +599,8 @@ export function PositionLab({
         </p>
       )}
       <Bench
+        model={model}
+        disabled={digit < 0 && trial ? trial.disabled : []}
         digit={digit}
         centeredAtStart={selection.centered}
         key={digit + "-" + version}
