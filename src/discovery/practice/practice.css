@@ -1,0 +1,160 @@
+.es .es-own-section {
+  border-block: 1px solid var(--es-rule);
+  background: var(--es-sheet);
+}
+.es-final {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  align-items: center;
+  padding-block: clamp(60px, 12vh, 140px);
+}
+.es-try {
+  max-width: 580px;
+  width: 100%;
+  margin: auto;
+}
+.es-trybox,
+.es-pen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.es-pad {
+  width: min(59%, 43vh);
+  position: relative;
+  background-color: var(--es-paper);
+  background-image:
+    linear-gradient(to right, var(--es-rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--es-rule) 1px, transparent 1px);
+  background-size: calc(100% / 12) calc(100% / 12);
+  outline: 1px solid var(--ink);
+  aspect-ratio: 1;
+}
+.es-pad svg {
+  width: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.es-pad span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--soft);
+  font:
+    italic clamp(20px, 2.6vw, 42px) Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.04em;
+}
+.es-own {
+  display: grid;
+  place-items: center;
+  font: clamp(12px, 1.1vw, 16px) Mono;
+  width: 40%;
+  text-align: center;
+}
+.es-own b {
+  font: 630 clamp(84px, 10vw, 144px)/1.22 Space;
+  color: var(--es-blue);
+}
+.es-pen {
+  margin: 8px 0;
+}
+.es-pen button,
+.es-inspect {
+  background: none;
+  padding: 0;
+  border: none;
+  font: 650 14px Space;
+}
+.es-pen button:first-child {
+  margin-right: auto;
+}
+.es-pen button + button {
+  margin-left: 22px;
+}
+.es-inspect {
+  border-top: 1px solid var(--es-rule);
+  min-height: 53px;
+  display: flex;
+  align-items: center;
+  color: var(--secondary);
+}
+.es-inspect a {
+  color: var(--es-blue);
+  min-height: 44px;
+  font-size: 18px;
+}
+.es-links {
+  padding-block: clamp(64px, 10vh, 130px);
+}
+@media (min-width: 801px), (min-width: 600px) and (max-height: 520px) {
+  .es-links h2 {
+    font-size: clamp(34px, 4vw, 67px);
+  }
+}
+.es-links h2 {
+  margin-bottom: 35px;
+}
+.es-links > a {
+  padding: 26px 0;
+  border-block-end: 1px solid var(--es-rule);
+  justify-content: space-between;
+  font: 580 clamp(21px, 1.97vw, 32px)/1.24 Space;
+  letter-spacing: -0.05em;
+}
+.es-links > a:first-of-type {
+  border-top: 1px solid var(--es-rule);
+}
+.es-links > a span + span,
+.es-links > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 640 16px Space;
+  color: var(--es-blue);
+  letter-spacing: -0.03em;
+}
+.es-links > div {
+  justify-content: space-between;
+  margin-top: 26px;
+}
+.es-links > div a {
+  min-height: 44px;
+}
+.es-links svg {
+  width: 20px;
+}
+@media (max-width: 800px) and (min-height: 521px), (max-width: 599px) {
+  .es-final {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding-block: 64px;
+    max-width: 520px;
+  }
+  .es-trybox {
+    justify-content: space-around;
+  }
+  .es-pad {
+    width: 57%;
+  }
+  .es-pen button + button {
+    margin-left: 16px;
+  }
+  .es-links > a {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-block: 20px;
+  }
+  .es-links > a span + span,
+  .es-links > div a,
+  .es-links button.es-text {
+    font-size: 14px;
+    gap: 6px;
+  }
+}
