@@ -1,106 +1,235 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 
-// The page scrolls normally. Derive positions from the actual chapters, including
-// wrapped text, zoom and the extra space below a pinned illustration on phones.
+// Ink plate geometry in a 600 × 440 illustration. The two close-ups share
+// one chapter. The last position holds still while the pad enters the view.
+const poses = [
+  [120, 24, 360],
+  [30, 48, 332],
+  [18, 56, 244],
+  [9, 96, 162],
+  [24, 36, 256],
+  [24, 36, 256],
+  [24, 36, 256],
+];
+const chapters = [0, 1, 1, 2, 3, 4, 5];
+const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const smooth = (x: number) => x * x * (3 - 2 * x);
+export type Stop = number | "sum";
+
 export function useJourney(active: boolean, resume: RefObject<number>) {
   const root = useRef<HTMLElement>(null);
-  const [step, setStep] = useState(0);
-  const [slice, setSlice] = useState(50);
-  const split = useRef(slice);
+  const [pose, setPose] = useState(0);
   const stops = useRef<number[]>([]);
-  const selectors = "[data-beat]";
-  const jump = (n: number) => {
-    const target = root.current!.querySelectorAll<HTMLElement>(selectors)[n];
+  const jump = useCallback((n: Stop) => {
+    const index = n === "sum" ? 2 : chapters.indexOf(n);
+    const target = root.current!.querySelectorAll<HTMLElement>(
+      "[data-scene], .es-own-section",
+    )[index];
     target.focus({ preventScroll: true });
     window.scrollTo({
-      top: stops.current[n],
+      top: stops.current[index],
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
     });
-  };
+  }, []);
   useLayoutEffect(() => {
     if (!active) return;
     const main = root.current!;
-    const frame = main.querySelector<HTMLElement>(".es-frame")!;
-    const header = main.querySelector<HTMLElement>(".es-head")!;
-    const steps = Array.from(main.querySelectorAll<HTMLElement>(selectors));
-    const mobile = matchMedia(
-      "(max-width: 800px) and (min-height: 521px), (max-width: 599px)",
+    const get = (s: string) => main.querySelector<HTMLElement>(s)!;
+    const header = get(".es-head"),
+      progress = get(".es-progress i"),
+      frame = get(".es-frame"),
+      plate = get(".es-plate");
+    const scenes = Array.from(
+      main.querySelectorAll<HTMLElement>("[data-scene], .es-own-section"),
     );
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const clamp = (n: number) => Math.min(1, Math.max(0, n));
+    const groups = Array.from(frame.querySelectorAll<SVGElement>("[data-art]"));
+    const threads = frame.querySelectorAll<SVGPathElement>(".es-thread");
+    const neuron =
+      frame.querySelector<SVGGElement>("[data-neuron]")!.transform.baseVal[0]
+        .matrix;
+    const target = [neuron.e, neuron.f];
+    const ink = get(".es-ink"),
+      stencil = get(".es-stencil");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let raf = 0,
       last = -1,
-      end = 0;
+      end = 1,
+      previous = -1;
+    let width = innerWidth,
+      height = innerHeight,
+      readingY = window.scrollY;
+    let intervals: number[][] = [];
     const paint = () => {
       raf = 0;
       const y = window.scrollY;
-      const pos = stops.current;
-      const phase = (n: number) => clamp((y - pos[n]) / (pos[n + 1] - pos[n]));
-      const t1 = phase(0),
-        t2 = phase(1);
-      const beat = pos.reduce(
-        (current, offset, i) =>
-          i && y >= (offset + pos[i - 1]) / 2 ? i : current,
-        0,
+      readingY = y;
+      progress.style.transform = "scaleX(" + clamp(y / end) + ")";
+      let i = 0;
+      while (i < intervals.length - 1 && y >= intervals[i][1]) i++;
+      const [start, finish] = intervals[i];
+      const t = clamp((y - start) / (finish - start));
+      const time = Math.min(
+        5,
+        reduced.matches ? i + Number(t >= 0.5) : i + smooth(t),
       );
-      if (beat !== last) {
-        last = beat;
-        setStep(beat);
+      const bridge = time > 2.36 && time < 2.8;
+      const next = bridge ? 2 : i === 5 && t >= 0.5 ? 6 : Math.round(time);
+      if (next !== last) {
+        last = next;
+        setPose(next);
       }
-      const blend = reduce.matches ? +(beat >= 1) : clamp((t1 - 0.17) / 0.34);
-      const fold = reduce.matches ? +(beat >= 2) : clamp((t2 - 0.46) / 0.39);
-      const css = main.style;
-      css.setProperty("--ex-progress", String(clamp(y / end)));
-      if (beat > 2 && frame.dataset.done === "yes") return;
-      frame.dataset.done = beat > 2 ? "yes" : "no";
-      css.setProperty("--ex-ink", String((1 - blend) * split.current));
-      css.setProperty("--ex-cover", String(clamp(2 - 2 * blend)));
-      css.setProperty(
-        "--ex-read",
-        String(clamp(3 * blend - 2) * clamp(1 - fold * 3)),
+      if (previous === time) return;
+      previous = time;
+      // Keep labels clear of the moving grid. No two captions
+      // occupy the same space, even if a scroll stops between headings.
+      const position =
+        time < 1
+          ? clamp((time - 0.23) / 0.27)
+          : time < 2
+            ? 1 + clamp((time - 1.1) / 0.4)
+            : time < 3
+              ? 2 + clamp((time - 2.36) / 0.44)
+              : time < 4
+                ? 3 + clamp((time - 3.5) * 2)
+                : time;
+      const a = Math.floor(position),
+        mix = position - a;
+      const [x, top, size] = poses[a].map(
+        (v, k) => v + (poses[a + 1][k] - v) * mix,
       );
-      css.setProperty("--ex-fold", String(fold));
-      css.setProperty("--ex-web", String(clamp((fold - 0.34) * 1.52)));
+      plate.style.transform =
+        "translate(" +
+        x / 3.6 +
+        "%," +
+        top / 3.6 +
+        "%) scale(" +
+        size / 360 +
+        ")";
+      const scene = bridge
+        ? "bridge"
+        : time > 0.23 && time < 0.5
+          ? "count"
+          : String(next);
+      if (frame.dataset.sceneArt !== scene) frame.dataset.sceneArt = scene;
+      if (next === 1) {
+        const p = Number(plate.dataset.cell);
+        const d = `M${x + (size * ((p % 12) + 1)) / 12 + 3} ${top + (size * (Math.floor(p / 12) + 0.5)) / 12}H386L435 159`;
+        threads.forEach((thread) => thread.setAttribute("d", d));
+      }
+      for (const group of groups) {
+        const name = group.dataset.art!;
+        const show =
+          name === "point"
+            ? next === 1 || (next === 2 && !bridge)
+            : name === "stencil"
+              ? next === 2
+              : name === scene;
+        const display = show ? "inline" : "none";
+        if (group.style.display !== display) group.style.display = display;
+      }
+      if (time <= 1 || ink.style.visibility !== "hidden") {
+        ink.style.setProperty("--cover", String(1 - smooth(clamp(time * 2))));
+        ink.style.visibility = time >= 0.5 ? "hidden" : "visible";
+      }
+      if (next === 2) {
+        const close = smooth(clamp((time - 2.36) / 0.44));
+        const size = bridge ? 0.41 - 0.35 * close : 1;
+        const cx = bridge ? 317 + (target[0] - 317) * close : 460;
+        const cy = 178 + (target[1] - 178) * close;
+        stencil.style.transform =
+          "translate(" +
+          (cx - 122 * size) +
+          "px," +
+          (cy - 122 * size) +
+          "px) scale(" +
+          size +
+          ")";
+      }
     };
     const update = () => {
       if (!raf) raf = requestAnimationFrame(paint);
     };
     const layout = () => {
+      const h = header.offsetHeight;
       const top =
-        header.offsetHeight + (mobile.matches ? frame.offsetHeight : 0);
-      // Keep the heading below the sticky figure when a chapter is taller
-      // than the remaining window. The pad follows the end of the figure.
-      stops.current = steps.map((el, i) => {
-        if (i === 0) return 0;
-        const start = el.getBoundingClientRect().top + window.scrollY;
-        if (i === steps.length - 1) return start - header.offsetHeight;
-        const room = Math.max(0, innerHeight - top - el.offsetHeight);
-        return Math.max(1, start - top - room / 2);
+        h + (get(".es-mobile-go").offsetHeight ? frame.offsetHeight : 0);
+      const room = Math.max(1, innerHeight - top);
+      const y = window.scrollY;
+      const starts = scenes.map((s) => s.getBoundingClientRect().top + y - top);
+      const pos = scenes.map((s, i) =>
+        i === 0
+          ? 0
+          : i === 6
+            ? starts[i] + top - h
+            : starts[i] - Math.max(0, (room - s.offsetHeight) / 2),
+      );
+      const old = stops.current;
+      const resized = width !== innerWidth || height !== innerHeight;
+      width = innerWidth;
+      height = innerHeight;
+      stops.current = pos;
+      // Tall or enlarged chapters may be much deeper than one screen.
+      // Change scene as the next heading moves through the reading area.
+      intervals = pos.slice(1).map((to, i) => {
+        const gap = Math.max(2, to - pos[i]),
+          half = Math.min(room * 0.34, gap * 0.38);
+        const mid =
+          i === 0
+            ? to * 0.57
+            : i === 5
+              ? to - Math.min(room * 0.23, gap * 0.28)
+              : Math.min(
+                  to - half,
+                  Math.max(
+                    pos[i] + half,
+                    starts[i + 1] - room * (i === 4 ? 0.61 : 0.49),
+                  ),
+                );
+        return [mid - half, Math.min(to, mid + half)];
       });
       end = Math.max(1, main.offsetHeight - innerHeight);
+      // A rotation can otherwise take the reader straight from the
+      // question to its answer. Preserve the *fraction* between stops
+      // on viewport reflow. No wheel, swipe or scroll event sets scrollY.
+      if (resized && old.length && readingY > 0) {
+        let i = 0;
+        while (i < old.length - 1 && readingY >= old[i + 1]) i++;
+        const part = readingY - old[i];
+        const remapped =
+          pos[i] +
+          (i === old.length - 1
+            ? part
+            : (part * (pos[i + 1] - pos[i])) /
+              Math.max(1, old[i + 1] - old[i]));
+        if (Math.abs(remapped - y) > 1)
+          window.scrollTo({ top: remapped, behavior: "instant" });
+      }
       update();
     };
     const observer = new ResizeObserver(layout);
-    [main, frame, ...steps].forEach((el) => observer.observe(el));
+    [main, frame, header, ...scenes].forEach((el) => observer.observe(el));
     window.addEventListener("resize", layout);
     window.addEventListener("scroll", update, { passive: true });
-    reduce.addEventListener("change", update);
-    window.scrollTo(0, resume.current);
+    reduced.addEventListener("change", update);
     layout();
+    window.scrollTo(0, resume.current);
+    cancelAnimationFrame(raf);
+    paint();
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", layout);
       window.removeEventListener("scroll", update);
-      reduce.removeEventListener("change", update);
+      reduced.removeEventListener("change", update);
       cancelAnimationFrame(raf);
     };
   }, [active, resume]);
-  function wipe(value: number) {
-    split.current = value;
-    setSlice(value);
-    root.current!.style.setProperty("--ex-ink", String(value));
-  }
-  return { root, step, slice, wipe, jump };
+  return { root, step: chapters[pose], pose, jump };
 }
