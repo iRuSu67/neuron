@@ -257,7 +257,7 @@ export function Hub({
           >
             GitHub <ArrowUpRight size={16} />
           </a>
-          <a href="#intro">
+          <a href={import.meta.env.MODE === "story" ? "#story" : "#intro"}>
             <RotateCcw size={15} />
             Replay intro
           </a>

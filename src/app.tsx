@@ -19,6 +19,7 @@ import "./workbench.css";
 import { Arena } from "./arena/Arena";
 import { Brain, type AtlasInput } from "./brain/Brain";
 
+import { Essay } from "./discovery/essay/Essay";
 import { Opening, Wordmark } from "./discovery/Opening";
 import { Hub } from "./discovery/Hub";
 import { destinations as routes, hasVisited } from "./discovery/story";
@@ -38,6 +39,11 @@ if (!model)
 else root.render(<Lab />);
 
 function route() {
+  if (
+    location.hash === "#story" ||
+    (import.meta.env.MODE === "story" && !location.hash)
+  )
+    return { id: "story", title: "How does AI actually work?" };
   if (location.hash.startsWith("#training/run/"))
     return { id: "training", title: "Training lab" };
   if (location.hash === "#intro")
@@ -94,12 +100,14 @@ function Lab() {
     view === "digits" ? startDrawing(location.hash) : undefined,
   );
   const [intro, sendToAtlas] = useState<AtlasInput>();
+  const storyScroll = useRef(0);
   const focusStart = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const change = () => {
       guide.current?.close();
       const next = route();
+      if (current.id === "story") storyScroll.current = window.scrollY;
       if (next.id !== "brain") sendToAtlas(undefined);
       if (next.id === "digits") {
         const fromLesson = current.id === "academy";
@@ -142,11 +150,22 @@ function Lab() {
   return (
     <>
       <div className="ds-start" ref={focusStart} tabIndex={-1} />
+      {visited.has("story") && (
+        <div hidden={view !== "story"}>
+          <Essay
+            model={model!}
+            active={view === "story"}
+            resume={storyScroll}
+            save={save}
+            theme={theme}
+          />
+        </div>
+      )}
       {view === "intro" && (
         <Opening model={model!} sendToAtlas={sendToAtlas} theme={theme} />
       )}
       {view === "explore" && <Hub model={model!} theme={theme} trial={trial} />}
-      {view !== "intro" && view !== "explore" && (
+      {view !== "story" && view !== "intro" && view !== "explore" && (
         <header className="lab-header">
           <div className="nav wrap">
             <div className="ds-home">
@@ -168,7 +187,8 @@ function Lab() {
                   href={"#" + id}
                   aria-current={
                     view === id ||
-                    ((view === "position" || view === "retrain") && id === "digits")
+                    ((view === "position" || view === "retrain") &&
+                      id === "digits")
                       ? "page"
                       : undefined
                   }

@@ -23,6 +23,16 @@ The diagram groups input pixels by row and shows all 32 and 16 hidden units. The
 
 The bare URL opens the introduction unless it was completed or skipped on this device. The explicit routes `#intro` and `#explore` always work. An experiment initializes on first use. Changing routes pauses simulations and retains their state during the tab session. Drawings, muted neurons and training runs are separate from the introduction preference.
 
+## Scroll introduction preview
+
+On this branch, `#story` opens a second introduction. The default build keeps the existing first visit and `#intro`. Building with `vite build --mode story` opens the scroll version at the bare URL and makes Replay intro return to it. This mode leaves direct experiment links available. Scrolling is native, every interaction is optional, and the forward controls can move between chapters with a keyboard. Reduced motion switches the figure at chapter boundaries.
+
+The split view compares the strokes of sample 9 with the 144 intensities actually passed to inference. Moving the divider only changes the illustration. Selecting a square shows its intensity rounded to two decimals. The network groups inputs by row, samples connections and draws both hidden layers. Fill area scales with activation relative to the strongest response in that layer, with a floor of one on the denominator. Line opacity and motion illustrate the route. The guess and displayed score come from the active prediction. A rounded 100.0% score can still be wrong.
+
+The prediction test moves the raster zero, one or two columns right with all switches on. Advancing without a prediction still shows the two-column move. The slider uses the [signal comparison](XRAY.md) rule below to choose a single unit, then interpolates from its moved activation to its original activation. The other 15 final hidden values remain fixed. All ten scores are recomputed and two are shown for comparison. No update is applied to any learned weight.
+
+The final drawing surface has its own temporary ink and no disabled neurons. Only **Look inside this guess** sends the displayed strokes to Digits, replacing the tab’s current trial. Back restores the story, scroll position and temporary ink within that tab. The paired training link starts with the built-in example. Personal ink stays out of training, storage and URLs.
+
 ## Training lab
 
 A seeded generator produces 128 training and 256 independent validation examples of the same shape. Inputs occupy a square from −1 to 1 on each axis. One epoch is one full-batch update with binary cross-entropy from logits and Adam (β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸). The network takes x and y, has zero to three hidden layers of one to ten units each and a single sigmoid output. The validation set never contributes gradients. Its displayed accuracy uses the same threshold of 0.5 as training accuracy.
