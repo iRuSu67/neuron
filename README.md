@@ -1,20 +1,36 @@
 # NEURON
 
-**[Open the lab](https://irusu67.github.io/neuron/#intro)** · [Try the two-pixel test](https://irusu67.github.io/neuron/#digits/shift) · [Read the engineering case study](docs/POSITION.md)
+**[Open the lab](https://irusu67.github.io/neuron/#intro)** · [Move a 9](https://irusu67.github.io/neuron/#digits/shift/9/2/0) · [Train two copies](https://irusu67.github.io/neuron/#digits/retrain/9/2/0) · [Reproduce the results](docs/RETRAIN.md)
 
 NEURON is an interactive neural network lab that fits in one offline HTML file. Draw a digit, trace its signals in 3D, train a network or evolve a driver. Digit inference runs in Rust compiled to WebAssembly. Training and simulation run in TypeScript. No account, API key or inference server is required.
 
-## Can two pixels fool a classifier?
+## Why did a 9 become a 5?
 
-Take a **9** and move it two pixels right. Every pixel survives. The model now reads **5** at **83.8%**. [Try auto-centering](https://irusu67.github.io/neuron/#digits/shift/9/2/0) to see how a change to the input can restore the original guess.
+[Move the 9 two pixels right](https://irusu67.github.io/neuron/#digits/shift/9/2/0). Every pixel of ink survives. The model now reads **5** at **83.82%**.
+
+1. Choose **Why did it change?** and **Restore this signal**. The ink stays put. Putting signal 01 back at its original strength brings **9** to the front at **97.37%**. Open [the calculation](docs/XRAY.md) to see how one activation changes all ten scores.
+2. Choose **Train two copies**. Both start from the original weights. Only one practices on shifted digits. **Train both** for 24 passes. The shifted copy gets this 9 right on pass 11, loses it on 12, then recovers.
+3. Choose **Test on fresh digits** and **See a regression**. The 9 above was excluded from all training and scoring. How often did the change help other digits, and what did it cost?
+
+| Correct on 400 held-out synthetic shapes | Original | Usual practice | Shifted practice |
+| --- | ---: | ---: | ---: |
+| Moved | 146 | 148 | **216** |
+| In place | 397 | **400** | 384 |
+
+Shifted practice fixed 88 moved examples and broke 20 compared with usual practice. It cost 16 correct answers in place. These paired measurements come from a fixed synthetic test set. They cannot predict accuracy on human handwriting. [Training protocol, controls and limits](docs/RETRAIN.md) · [Run the comparison offline](scripts/retrain.mjs)
+
+## What if we center the input instead?
+
+Choose **Try auto-centering** on the [position map](https://irusu67.github.io/neuron/#digits/shift/9/2/0). The weights stay fixed.
 
 [![A 9 becomes a 5 after a two-pixel shift and a 9 again after centering](docs/position.svg)](https://irusu67.github.io/neuron/#digits/shift/9/2/0)
 
-Centering fixed **317** mistakes and broke **20** correct guesses across **810** placements of ten synthetic digits. Most placements cut off part of a stroke. On the 25 moves that kept every pixel, correct guesses rose from 20 to 25. [Watch centering fail on a 6](https://irusu67.github.io/neuron/#digits/shift/6/-3/-1/centered), [inspect the code](src/discovery/shift.ts) or reproduce the table with Node 24.
+In a [separate position study](docs/POSITION.md), centering fixed **317** mistakes and broke **20** correct guesses across **810** placements of ten synthetic digits. Most placements cut off part of a stroke. On the 25 moves that kept every pixel, correct guesses rose from 20 to 25. [Watch centering fail on a 6](https://irusu67.github.io/neuron/#digits/shift/6/-3/-1/centered), [inspect the code](src/discovery/shift.ts) or reproduce the table with Node 24.
 
 ```sh
 npm ci
 npm run evaluate
+npm run retrain
 ```
 
 ## Follow the computation
@@ -23,7 +39,7 @@ npm run evaluate
 | --- | --- | --- |
 | Which neuron changed the answer? | [Turn a 4 into an 8](https://irusu67.github.io/neuron/#intro) with the ink held fixed. | [Rust inference](engine/lib.rs) · [Score differences](src/discovery/understand/evidence.ts) |
 | Did the optimizer take the expected step? | [Train on Rings](https://irusu67.github.io/neuron/#training), then compare a gradient with a numerical slope. | [Backpropagation and Adam](src/learning.ts) · [Gradient tracing](src/studio/trace.ts) |
-| Can a result survive a new environment? | [Train a driver](https://irusu67.github.io/neuron/#circuit) and run the winner on an different circuit. | [Driving physics and selection](src/driving.ts) · [Tests](tests/driving.test.mjs) |
+| Can a result survive a new environment? | [Train a driver](https://irusu67.github.io/neuron/#circuit) and run the winner on a different circuit. | [Driving physics and selection](src/driving.ts) · [Tests](tests/driving.test.mjs) |
 | How does the 3D view scale? | [Inspect the Atlas](https://irusu67.github.io/neuron/#brain), a view that can evaluate a large network while drawing a subset of connections. | [WebGL](src/brain/gl.ts) · [Canvas fallback](src/brain/canvas.ts) |
 
 <details>
@@ -46,7 +62,7 @@ The first three activities show how a prediction is made. The other three let yo
 
 ## Trace one training step
 
-1. In **Train**, finish **Rings** and choose **Copy to lab**. This copies your run so you can keep experimenting without changing the challenge.
+1. In **Train**, finish **Rings** and choose **Copy to Free lab**. This copies your run so you can keep experimenting without changing the challenge.
 2. Select a hidden neuron, expand **Edit network & learning rate** and open **Trace gradient**. Choose a weight and tap a training point to see its contribution to the gradient.
 3. Expand **Numerical check** to compare backpropagation with a measured slope. Read the predicted weight and select **Apply one step** to verify it.
 4. Open **Compare** and slide the divider. Both surfaces use the same camera. The counts show which predictions changed on held-out examples.
@@ -58,6 +74,7 @@ The first three activities show how a prediction is made. The other three let yo
 
 | Component | Implementation |
 | --- | --- |
+| [Digit training](src/discovery/retrain) | Paired training in an inline Web Worker, cooperative fallback, reproducible JSON and checkpoint replay |
 | Training | TypeScript dense network, manual backpropagation and Adam, verified with central differences |
 | Time travel | Immutable weights and optimizer states, scrubbing, replay and branching |
 | Inference | Rust compiled to WebAssembly, 5,338 parameters in the digit classifier |
@@ -83,9 +100,9 @@ npx playwright install --with-deps chromium --only-shell
 npm run smoke
 ```
 
-Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The offline suites cover all six experiments, the opening, saved runs, transfers between labs and interaction across 14 viewport sizes. The [position suite](tests/position-browser.mjs) checks its primary action at 12 sizes, reopens a specific regression and compares the browser CSV byte for byte with the command-line output.
+Open `dist/index.html` offline or use `npm run dev` during development. Set `CHROMIUM_PATH` to use an existing browser executable. The offline suites cover all six experiments, the opening, saved runs, transfers between labs and interaction across 14 viewport sizes. The [retraining suite](tests/retrain-browser.mjs) follows a signal edit into training, checks the per-shift comparison and browser Back, and matches the exported run against the CLI. The [position suite](tests/position-browser.mjs) checks its primary action at 12 sizes, reopens a specific regression and compares the browser CSV byte for byte with the command-line output.
 
-To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run `npm run engine`. To retrain, install `training/requirements.txt` in a Python environment, run `OPENBLAS_NUM_THREADS=1 python training/train.py` and rebuild the engine. The training step regenerates weights and independent reference fixtures.
+To rebuild the engine, install Rust 1.90.0 with the wasm32-unknown-unknown target and run `npm run engine`. To regenerate the original digit classifier, install `training/requirements.txt` in a Python environment, run `OPENBLAS_NUM_THREADS=1 python training/train.py` and rebuild the engine. The training step regenerates weights and independent reference fixtures.
 
 ## Release
 

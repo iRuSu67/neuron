@@ -38,6 +38,7 @@ import {
   type Report,
 } from "./shift";
 import "./position.css";
+import { Xray } from "./xray/Xray";
 
 function position({ x, y }: Placement) {
   return (
@@ -118,7 +119,51 @@ function CaseLink({ hash }: { hash: string }) {
   );
 }
 
+// Only built-in examples can leave this page. Replace the existing history
+// entry just before navigation so Back returns to the actual pose, even
+// after several drags. A modified click must leave the current tab alone.
+function TrainLink({
+  hash,
+  fromSignal = false,
+}: {
+  hash: string;
+  fromSignal?: boolean;
+}) {
+  return (
+    <a
+      className={fromSignal ? "xr-train" : "rt-link"}
+      aria-label={fromSignal ? undefined : "Train a copy"}
+      title="Compare two copies on the raw move before centering"
+      href={hash.replace("#digits/shift/", "#digits/retrain/")}
+      onClick={(e) => {
+        if (
+          e.defaultPrevented ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.altKey ||
+          e.shiftKey ||
+          e.button !== 0
+        )
+          return;
+        try {
+          history.replaceState(history.state, "", hash);
+        } catch {
+          // Some file viewers block replaceState. The anchor still works.
+        }
+      }}
+    >
+      {fromSignal
+        ? hash.endsWith("/centered")
+          ? "Train on the raw move →"
+          : "Train two copies →"
+        : "Train a copy"}
+    </a>
+  );
+}
+
 function Bench({
+  model,
+  disabled,
   grid,
   target,
   known,
@@ -126,6 +171,8 @@ function Bench({
   digit,
   centeredAtStart,
 }: {
+  model: Model;
+  disabled: number[];
   grid: Placement[];
   target: number;
   known: boolean;
@@ -174,8 +221,10 @@ function Bench({
     ? "The entire mark moved out of the frame. Try a smaller move."
     : on
       ? raw.winner === centered.winner
-        ? "Centering kept the same guess. It can move the visible ink, but it can’t recover missing strokes."
-        : "Centering changed the guess from " +
+        ? kept === 1
+          ? "Centering kept the same guess. Try another move."
+          : "Same guess. Centering can’t recover missing ink."
+        : "Centering changed " +
           raw.winner +
           " to " +
           centered.winner +
@@ -183,15 +232,13 @@ function Bench({
             ? centered.winner === target
               ? ". That fixed this mistake."
               : raw.winner === target
-                ? ". This time the fix made it worse."
+                ? ". That made it worse."
                 : ". Both guesses missed the label."
             : ". You decide which looks right.")
       : index === origin
-        ? "Starting position. Use the arrow keys or the map to move one pixel."
+        ? "Starting position. Use arrow keys or the map to move."
         : original.winner === raw.winner
-          ? "The guess held at " +
-            original.winner +
-            ". Try another position or center the remaining ink."
+          ? "The guess held at " + original.winner + ". Try another move."
           : "The guess changed from " +
             original.winner +
             " to " +
@@ -199,7 +246,7 @@ function Bench({
             ". " +
             (kept === 1
               ? "Every pixel of ink is still here."
-              : "Part of the stroke went outside the frame.");
+              : "Some ink was lost.");
   const caption =
     kept === 1
       ? "All ink kept"
@@ -230,39 +277,40 @@ function Bench({
                     "Original"
                   )}
                 </h2>
-                {moved ? (
-                  <div
-                    className="pos-board pos-grab"
-                    tabIndex={0}
-                    role="group"
-                    aria-label="Move the digit with the arrow keys. Home returns it to the start."
-                    onKeyDown={(e) => keys(e)}
-                    onPointerDown={(e) => {
-                      if (!e.isPrimary || e.button !== 0) return;
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      const per = e.currentTarget.clientWidth / 12;
-                      anchor.current = {
-                        x: e.clientX - current.x * per,
-                        y: e.clientY - current.y * per,
-                      };
-                    }}
-                    onPointerMove={(e) => {
-                      if (!e.currentTarget.hasPointerCapture(e.pointerId))
-                        return;
-                      const per = e.currentTarget.clientWidth / 12;
-                      move(
-                        Math.round((e.clientX - anchor.current.x) / per),
-                        Math.round((e.clientY - anchor.current.y) / per),
-                      );
-                    }}
-                  >
-                    <Raster reading={raw} />
-                  </div>
-                ) : (
-                  <div className="pos-board">
-                    <Raster reading={reading} />
-                  </div>
-                )}
+
+                <div
+                  className={
+                    "pos-board" + (moved ? " pos-grab" : on ? " pos-proxy" : "")
+                  }
+                  tabIndex={moved ? 0 : undefined}
+                  role={moved ? "group" : undefined}
+                  aria-label={
+                    moved
+                      ? "Move the digit with the arrow keys. Home returns it to the start."
+                      : undefined
+                  }
+                  onKeyDown={(e) => keys(e)}
+                  onPointerDown={(e) => {
+                    if ((!on && !moved) || !e.isPrimary || e.button !== 0)
+                      return;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    const per = e.currentTarget.clientWidth / 12;
+                    anchor.current = {
+                      x: e.clientX - current.x * per,
+                      y: e.clientY - current.y * per,
+                    };
+                  }}
+                  onPointerMove={(e) => {
+                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                    const per = e.currentTarget.clientWidth / 12;
+                    move(
+                      Math.round((e.clientX - anchor.current.x) / per),
+                      Math.round((e.clientY - anchor.current.y) / per),
+                    );
+                  }}
+                >
+                  <Raster reading={reading} />
+                </div>
                 <Guess reading={reading} />
               </div>
             );
@@ -273,6 +321,17 @@ function Bench({
           <div>
             <strong>{position(current)}</strong>
             <span>{caption}</span>
+            <Xray
+              key={index + mode}
+              model={model}
+              disabled={disabled}
+              first={on ? raw : original}
+              second={read}
+              centered={on}
+              kept={kept}
+              target={target}
+              training={hash && <TrainLink hash={hash} fromSignal />}
+            />
           </div>
           <p>{status}</p>
         </div>
@@ -303,7 +362,10 @@ function Bench({
         <h2>
           Position map <span>{on ? "Centered" : "As moved"}</span>
         </h2>
-        <p>Each square shows one guess. The underlined one marks the start.</p>
+        <p>
+          Tap a square to see that guess. The underline marks the starting
+          point.
+        </p>
         <div
           className="pos-grid"
           ref={measure}
@@ -347,17 +409,26 @@ function Bench({
             );
           })}
         </div>
-        <p className="pos-picked">
-          {position(current)} · {caption} ·{" "}
-          {read.winner < 0 ? "No guess" : "Reads " + read.winner}
-        </p>
+        <div className="pos-picked">
+          <Raster reading={read} />
+          <p>
+            {position(current)} · {caption}
+            <strong>
+              {on ? "Centered" : "As moved"} ·{" "}
+              {read.winner < 0 ? "No guess" : "Reads " + read.winner}
+            </strong>
+          </p>
+        </div>
         <div className="pos-legend">
           <span>Reads {target}</span>
           <span>Other guess</span>
         </div>
-        <div className="pos-total">
-          <b>{count}</b> / {grid.length}{" "}
-          {known ? "correct" : "match the first guess"}
+        <div className="pos-summary">
+          <div className="pos-total">
+            <b>{count}</b> / {grid.length}{" "}
+            {known ? "correct" : "match the first guess"}
+          </div>
+          {hash && <TrainLink hash={hash} />}
         </div>
       </div>
     </div>
@@ -382,7 +453,12 @@ function Results({
   rows: Report;
   inspect: (digit: number, index: number) => void;
 }) {
-  const [group, filter] = useState<keyof typeof groups>("All positions");
+  const [group, filter] = useState<keyof typeof groups>(() => {
+    const saved = history.state?.positionGroup;
+    return typeof saved === "string" && Object.hasOwn(groups, saved)
+      ? (saved as keyof typeof groups)
+      : "All positions";
+  });
   const stats = totals(rows, groups[group]);
   const failures = useMemo(
     () =>
@@ -417,7 +493,17 @@ function Results({
             <button
               key={name}
               aria-pressed={group === name}
-              onClick={() => filter(name)}
+              onClick={() => {
+                filter(name);
+                try {
+                  history.replaceState(
+                    { ...history.state, positionGroup: name },
+                    "",
+                  );
+                } catch {
+                  // Filtering doesn't require write access to history.
+                }
+              }}
             >
               {name}
             </button>
@@ -538,8 +624,8 @@ export function PositionLab({
             Can a small move fool the AI?
           </h1>
           <p>
-            Drag the digit marked “Moved” or pick a square on the map. One step
-            moves it one pixel.
+            Drag “Moved” one pixel at a time. When the guess flips, try “Why did
+            it change?”
           </p>
         </div>
         <label>
@@ -584,6 +670,8 @@ export function PositionLab({
         </p>
       )}
       <Bench
+        model={model}
+        disabled={digit < 0 && trial ? trial.disabled : []}
         digit={digit}
         centeredAtStart={selection.centered}
         key={digit + "-" + version}

@@ -13,6 +13,7 @@ import {
   skipHeat,
   front,
   trailAt,
+  commandAt,
   gain,
 } from "../src/playground/grid.ts";
 import { tracks } from "../src/driving.ts";
@@ -106,6 +107,39 @@ test("a retired record holder can differ from the moving leader and path review 
       assert.match(gain(g), /farther than last heat/);
     }
   }
+});
+
+test("car replays preserve each live sensor scan and steering command through the final partial sample", () => {
+  const g = garage(tracks[0]);
+  const samples = new Map();
+  assert.equal(commandAt(g.race.leader, 0), null);
+  while (!g.race.done) {
+    tick(g);
+    for (const c of g.race.cars) {
+      if (!(c.alive && g.race.tick % 3 === 0) && c.stopped !== g.race.tick)
+        continue;
+      const frames = samples.get(c) ?? [];
+      frames.push([
+        g.race.tick,
+        [c.scanX, c.scanY, c.scanAngle, ...c.sensors, c.steer],
+      ]);
+      samples.set(c, frames);
+    }
+  }
+  let partial = 0;
+  for (const [car, frames] of samples) {
+    if (car.stopped % 3) partial++;
+    assert.equal(commandAt(car, 0), null);
+    for (const [time, expected] of frames) {
+      const c = commandAt(car, time);
+      assert.deepEqual(
+        [c.scanX, c.scanY, c.scanAngle, ...c.sensors, c.steer],
+        expected,
+      );
+    }
+    assert.equal(commandAt(car, car.stopped + 60).steer, car.steer);
+  }
+  assert.ok(partial);
 });
 
 test("first walker, team best and replay are distinct and match conclusions use actual final scores", () => {

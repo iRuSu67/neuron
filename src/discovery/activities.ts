@@ -49,7 +49,7 @@ export const puzzles = [
     intro:
       "Switch off exactly two signals. Tap a bar again to restore it. The ink stays the same.",
     hint: "Turn off neuron 1, then try 15 or 16 as its partner. Test one partner at a time.",
-    take: "This pair put 3 ahead. Other pairs can work too. A signal can help one digit and hold another back.",
+    take: "Here’s what each switch did to the same ink.",
     link: "Can practice make an AI worse?",
   },
   {

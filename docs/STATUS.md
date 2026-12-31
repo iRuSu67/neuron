@@ -1,10 +1,10 @@
 # NEURON · Release progress
 
-Version 2.5 adds a [position test](POSITION.md) inside Digits. Open it from Explore or move the current drawing from the digit pad. The map compares predictions at 81 offsets, with and without centering. Built-in examples have shareable case links. The 810 paired trials can be downloaded or reproduced with `npm run evaluate`. The original introduction, weights and simulation rules are unchanged.
+Version 3.0 connects the [position map](POSITION.md), [signal comparison](XRAY.md) and [training experiment](RETRAIN.md). Move a 9 two pixels right, restore one hidden signal, then train two copies on the same 1,000 shapes. Test the copies on a separate 400 shapes and inspect fixes and regressions. Run `npm run evaluate` for the original 810 placements and `npm run retrain` for the paired training experiment. The intro, bundled weights and simulation rules are unchanged.
 
 **Digits** tests individual switches against the ink on screen. **Why** links straight to the neuron it names. The trained **Atlas** shares the drawing and switches with Digits, and distinguishes an active route from a previous intervention. **Explore** resumes the current experiment in the same tab.
 
-**Puzzles** gives feedback on the current attempt and grades on request. In **Train**, the loss curve lets you inspect a pass and return to your checkpoint. **Cars** keeps the chosen playback speed across generations and keeps the course visible beside the records on desktop. **Walkers** marks the cause and time of each fall, including in tournaments. Its history graph compares both teams at the selected generation. Each tournament course has its own skyline.
+**Puzzles** measures each switch alone and together after a successful pair. In **Train**, choose either score to compare maps, or inspect a recorded pass on the loss curve. **Cars** replays the sensor rays, bars and steering command at the selected position. It keeps the chosen speed across generations. **Walkers** marks the cause and time of each fall, including in tournaments. Its history graph compares both teams at the selected generation. Each tournament course has its own skyline.
 
 The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal journey. The [playground notes](PLAYGROUND.md) explain the challenges, comparisons and scoring. These experiences cover the 14 original goals.
 
@@ -20,7 +20,7 @@ The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal j
 
 ## Next check
 
-On a physical phone, ask a new visitor to reproduce the 9 → 5 result and find one case where centering hurts. Check whether they can distinguish an intact move from a clipped stroke and explain why the 810 positions cannot measure accuracy on new handwriting. Include a device using the Canvas fallback for the Atlas.
+Watch a first-time human visitor on a physical phone. Check whether they find the signal view from Explore, distinguish changing one answer from changing the weights, and can identify an example that training made worse. Check the dense signal diagram and pass controls on a small screen.
 
 ## Known limits
 

@@ -498,6 +498,54 @@ function Activity({
   );
 }
 
+// Try both switches separately on this very same 7. Players can find
+// different working pairs and a single switch can change other scores too.
+function PairResult({
+  model,
+  muted,
+  result,
+}: {
+  model: Model;
+  muted: number[];
+  result: Extract<Result, { kind: "digits" }>;
+}) {
+  const singles = muted.map((id) => model(examples[7], [id]));
+  const cases = [result.reference, ...singles, result.signal];
+  const labels = ["Neither", ...muted.map((id) => String(id - 31)), "Both"];
+  const winner = result.signal.winner;
+  return (
+    <>
+      <table className="ac-pair">
+        <thead>
+          <tr>
+            <th scope="col">Off</th>
+            <th scope="col">Guess</th>
+            <th scope="col">Score for {winner}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cases.map((c, i) => (
+            <tr key={labels[i]}>
+              <th scope="row">{labels[i]}</th>
+              <td>{c.winner}</td>
+              <td>{percent(c.layers[3][winner])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        {singles.every((s) => s.winner !== winner)
+          ? "Neither switch alone puts " +
+            winner +
+            " ahead. Together they change the winner."
+          : "One switch already puts " +
+            winner +
+            " ahead. Compare its score with both off."}
+      </p>
+    </>
+  );
+}
+
 function Puzzle({
   id,
   model,
@@ -619,7 +667,11 @@ function Puzzle({
                   ? observation()
                   : prompt}
           </p>
-          {solved && <p>{puzzle.link}</p>}
+          {solved && result.kind === "digits" ? (
+            <PairResult muted={muted} model={model} result={result} />
+          ) : (
+            solved && <p>{puzzle.link}</p>
+          )}
           {hint && !solved && <p>{puzzle.hint}</p>}
         </div>
         <div className="ac-actions">
@@ -731,7 +783,8 @@ export function Academy({ model }: { model: Model }) {
             aria-current={id === i ? "step" : undefined}
             onClick={() => move(i)}
           >
-            {done.includes(i) ? <Check size={17} /> : <span>{i + 1}</span>}
+            <span>{i + 1}</span>
+            {done.includes(i) && <Check size={15} />}
             <strong>{p.name}</strong>
           </button>
         ))}

@@ -69,6 +69,18 @@ async function ink() {
   assert.equal(await dropdown.inputValue(), String(31 + num));
   await tap("Mute");
   await tap("Compare scores ↑");
+  const scoreChart = p.locator(".dg-bars");
+  assert.ok(
+    await scoreChart.evaluate((el) => {
+      const bounds = el.getBoundingClientRect();
+      return (
+        el.contains(document.activeElement) &&
+        bounds.y >= 0 &&
+        bounds.bottom <= innerHeight
+      );
+    }),
+    "Compare scores must show and focus the actual chart",
+  );
   const digit = await guess();
   const count = await p.locator(".dg-note").innerText();
   assert.match(count, /1 of 48 off/);
@@ -215,9 +227,22 @@ async function puzzles() {
   assert.match(await p.locator(".ac-feedback").innerText(), /no signal/);
   await tap("Restore neuron 14");
   await tap("Silence neuron 1");
+  await tap("Silence neuron 12");
+  await tap("Check answer");
+  assert.match(await p.locator(".ac-feedback").innerText(), /Solved/);
+  assert.deepEqual(
+    await p.locator(".ac-pair tbody td:last-child").allTextContents(),
+    ["<0.1%", "2.6%", "<0.1%", "89.0%"],
+  );
+  await tap("Restore neuron 12");
+  assert.equal(await p.locator(".ac-pair").count(), 0);
   await tap("Silence neuron 16");
   await tap("Check answer");
   assert.match(await p.locator(".ac-feedback").innerText(), /Solved/);
+  assert.equal(
+    await p.locator(".ac-pair tr").last().locator("td").last().innerText(),
+    "99.8%",
+  );
   await p.close();
   console.log(
     "Small-screen puzzles support minimum capacity, dragging and silent bars",

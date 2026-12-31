@@ -215,7 +215,7 @@ export function Archive({
             <div>
               <strong>{e.name}</strong>
               <small>
-                {e.config.shape} · {e.cursor}/{e.schedule.length} epochs ·{" "}
+                {e.config.shape} · {e.cursor}/{e.schedule.length} passes ·{" "}
                 {[2, ...e.config.widths, 1].join(" → ")}
               </small>
             </div>
@@ -312,7 +312,7 @@ export function Trace({
           </select>
         </label>
         <span>
-          Epoch {run.cursor} · Adam · {rate}
+          Pass {run.cursor} · Adam · {rate}
         </span>
       </div>
       <p>
@@ -405,7 +405,7 @@ export function Trace({
         disabled={run.cursor >= maxEpoch}
         onClick={step}
       >
-        {run.cursor < maxEpoch ? "Apply one step" : "Epoch limit reached"}
+        {run.cursor < maxEpoch ? "Apply one step" : "Pass limit reached"}
         <ArrowRight />
       </button>
       {run.cursor < run.history.length - 1 && (
@@ -454,10 +454,10 @@ export function Compare({ run, close }: { run: Run; close: () => void }) {
     choose: (index: number) => void,
   ) => (
     <label>
-      {side} · Epoch {idx}
+      {side} · Pass {idx}
       <strong>{(accuracy * 100).toFixed(1)}%</strong>
       <input
-        aria-label={side + " epoch"}
+        aria-label={side + " pass"}
         type="range"
         value={idx}
         min="0"
@@ -467,9 +467,9 @@ export function Compare({ run, close }: { run: Run; close: () => void }) {
     </label>
   );
   return (
-    <Sheet title="Compare epochs" close={close}>
+    <Sheet title="Compare passes" close={close}>
       <p>
-        Slide the divider to reveal each decision surface. Change either epoch
+        Slide the divider to reveal each decision surface. Change either pass
         to compare accuracy on the same {c.n} validation points.
       </p>
       <div className="splitScene" role="group" aria-label="Decision surfaces">
@@ -478,8 +478,8 @@ export function Compare({ run, close }: { run: Run; close: () => void }) {
         <div style={{ left: cut + "%" }}>
           <ChevronsLeftRight />
         </div>
-        <b>Epoch {left}</b>
-        <b>Epoch {right}</b>
+        <b>Pass {left}</b>
+        <b>Pass {right}</b>
         <input
           type="range"
           min="0"
@@ -496,11 +496,11 @@ export function Compare({ run, close }: { run: Run; close: () => void }) {
       <div className="derivatives">
         <div>
           <small>Now correct</small>
-          <b>+{c.fixed}</b>
+          <b>{c.fixed ? "+" + c.fixed : "0"}</b>
         </div>
         <div>
           <small>Now wrong</small>
-          <b>−{c.lost}</b>
+          <b>{c.lost ? "−" + c.lost : "0"}</b>
         </div>
         <div>
           <small>Net change</small>
@@ -510,7 +510,7 @@ export function Compare({ run, close }: { run: Run; close: () => void }) {
           </b>
         </div>
       </div>
-      {!last && <p>Train at least one step to compare two different epochs.</p>}
+      {!last && <p>Train at least one step to compare two different passes.</p>}
     </Sheet>
   );
 }

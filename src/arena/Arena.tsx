@@ -602,7 +602,7 @@ function Stage({
       {!pair && !s.warming && (
         <div className="ar-motion">
           <span>
-            {number(id)} moved <b>{metres(w.x * 100)}</b>
+            {number(id)} torso <b>{metres(w.x * 100)}</b>
           </span>
           <span>
             {number(id)} steps <b>{w.steps}</b>

@@ -134,6 +134,10 @@ try {
   await see(p, ".pgField b", "124 / 256");
   await see(p, ".pgDelta", "Hidden layer got 130 more right");
   await hit("Back to result");
+  await hit("One line · 124 of 256");
+  await see(p, ".pgField b", "124 / 256");
+  await hit("Hidden layer · 254 of 256");
+  await see(p, ".pgField b", "254 / 256");
   await hit("Try Spirals");
   await hit("Train for one pass");
   await hit("Train for one pass");
@@ -155,7 +159,7 @@ try {
   await p.locator("#stop-options button").nth(1).tap();
   await see(p, ".pgDelta", "252 of 256");
   await see(p, "#stop-options", "252 to 227");
-  assert.equal(await button(p, "Copy to lab").count(), 0);
+  assert.equal(await button(p, "Copy to Free lab").count(), 0);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   console.log(
     "Pinned correction, partial validation, capacity, rate and noisy checkpoint passed under 4× CPU throttling",
@@ -177,9 +181,41 @@ try {
   await hit("Next result");
   await see(p, ".pgBar", "12.38 s");
   await hit("Review best path");
-  await p.getByLabel("Time along best path").press("End");
+  await p.locator(".pgTelemetry summary").click();
+  await see(p, ".pgTelemetry", "At the start");
+  const replayTime = p.getByLabel("Time along best path");
+  const sensors = p.locator(".pgSensors");
+  const heightAtStart = (await sensors.boundingBox()).height;
+  assert.equal(await sensors.locator("i").count(), 0);
+  await replayTime.press("ArrowRight");
+  assert.equal((await sensors.boundingBox()).height, heightAtStart);
+  await see(p, ".pgTelemetry", "Steering at 0.05 s");
+  const bars = () =>
+    p
+      .locator(".pgSensors i")
+      .evaluateAll((els) => els.map((el) => el.style.height));
+  const firstBars = await bars();
+  assert.equal(firstBars.length, 5);
+  await replayTime.press("End");
+  await see(p, ".pgTelemetry", "Steering at 12.38 s");
+  assert.notDeepEqual(await bars(), firstBars);
+  await replayTime.press("Home");
+  await replayTime.press("ArrowRight");
+  assert.deepEqual(await bars(), firstBars);
+  await replayTime.press("End");
+  await p.locator(".pgTelemetry summary").click();
   await see(p, ".pgHUD", "12.38 s");
   await inView(p, p.locator(".pgRoad canvas"));
+  await p
+    .locator(".pgNotes summary")
+    .filter({ hasText: "Parents & records" })
+    .click();
+  await hit("Inspect generation 1");
+  await see(p, ".pgRecords", "Chart only");
+  assert.equal(await p.locator(".pgRecords input").inputValue(), "1");
+  assert.equal(await p.locator(".pgBars [aria-current=true]").innerText(), "1");
+  await hit("Inspect generation 3");
+  assert.equal(await p.locator(".pgRecords input").inputValue(), "3");
   await hit("Switchback");
   await hit("Finish heat");
   await hit("Harbor");
@@ -255,7 +291,7 @@ try {
   practice(lesson, 9, 0.03);
   const link = runFragment(pack(lesson.run, 0.03, "test"));
   const saved = await open(link, 390, 844);
-  const epoch = saved.getByLabel("Training epoch");
+  const epoch = saved.getByLabel("Training pass");
   await epoch.waitFor();
   assert.equal(await epoch.inputValue(), "9");
   await saved.reload();

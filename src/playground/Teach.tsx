@@ -34,7 +34,7 @@ const titles = {
 const prompts = {
   Rings:
     "Can the AI tell circles from squares by position? White rings mark mistakes.",
-  XOR: "Match the shade to each shape. Can one straight line separate opposite corners?",
+  XOR: "Train a straight line. Can it separate the two pairs of opposite corners?",
   Spirals:
     "Can the boundary follow both arms and get 95% right on fresh points?",
   Overfitting:
@@ -216,11 +216,8 @@ export function Teach({
   }, [active, playing, lesson, rate]);
   if (!active) return null;
   const shown = before && linear ? linear : run;
-  const epoch = before
-    ? linear
-      ? run.cursor
-      : 0
-    : (preview ?? (choice || shown.cursor));
+  const end = preview ?? (choice || run.cursor);
+  const epoch = before && !linear ? 0 : end;
   const frame = shown.history[epoch];
   const data = fresh ? shown.validation : shown.data;
   const val =
@@ -241,7 +238,6 @@ export function Teach({
     prediction = guess(shown, epoch, point);
   const err = data.length - hits;
   const mode = fresh ? "fresh" : "practice";
-  const end = preview ?? (choice || run.cursor);
   const base = linear ?? run,
     baseEpoch = linear ? end : 0;
   const current = before ? countRight(run, end, fresh) : hits,
@@ -327,17 +323,22 @@ export function Teach({
     test(value);
     select(firstMiss(shown, epoch, value ? shown.validation : shown.data));
   }
+  function showComparison(baseline: boolean) {
+    play(false);
+    compare(baseline);
+    scrollToMap();
+  }
   function primary() {
+    if (before) {
+      compare(false);
+      return;
+    }
     if (preview !== null) {
       inspect(null);
       return;
     }
     if (playing) {
       play(false);
-      return;
-    }
-    if (before) {
-      compare(false);
       return;
     }
     if (!complete) {
@@ -389,8 +390,8 @@ export function Teach({
     return solved ? "Try " + tasks[index + 1] : "Try medium steps";
   }
   function headline() {
-    if (preview !== null) return "Inspecting pass " + preview;
     if (before) return "Compare predictions";
+    if (preview !== null) return "Inspecting pass " + preview;
     if (solved)
       return {
         Rings: "Rings separated",
@@ -423,7 +424,7 @@ export function Teach({
             title={"Copy " + task + " at pass " + epoch + " to Free lab"}
             onClick={() => open({ ...shown, cursor: epoch })}
           >
-            <SlidersHorizontal size={16} /> Copy to lab
+            <SlidersHorizontal size={16} /> Copy to Free lab
           </button>
         )}
         {noisy && explainCopy && (
@@ -587,11 +588,8 @@ export function Teach({
             {!!run.cursor && !before && (
               <button
                 onClick={() => {
-                  play(false);
-                  inspect(null);
-                  compare(true);
+                  showComparison(true);
                   mainButton.current?.focus({ preventScroll: true });
-                  scrollToMap();
                 }}
               >
                 {linear ? "Compare with one line" : "Show untrained guesses"}
@@ -622,6 +620,13 @@ export function Teach({
                 ))}
               </div>
               <p>
+                {choice > 0 && (
+                  <strong role="status">
+                    {solved
+                      ? "Lowest fresh loss. "
+                      : "That loss is higher. Try a lower value. "}
+                  </strong>
+                )}
                 From pass {stops[1]} to {limit}, practice went from{" "}
                 {countRight(run, stops[1], false)} to{" "}
                 {countRight(run, limit, false)} right. Fresh went from{" "}
@@ -648,14 +653,24 @@ export function Teach({
           <div className="pgDelta">
             {run.cursor ? (
               <>
-                <div className="pgPair">
-                  <span aria-current={before}>
+                <div
+                  className="pgPair"
+                  role="group"
+                  aria-label="Compare predictions on the map"
+                >
+                  <button
+                    aria-pressed={before}
+                    onClick={() => showComparison(true)}
+                  >
                     {linear ? "One line" : "Start"} · {start} of {data.length}
-                  </span>
-                  <span aria-current={!before}>
+                  </button>
+                  <button
+                    aria-pressed={!before}
+                    onClick={() => showComparison(false)}
+                  >
                     {linear ? "Hidden layer" : "Pass " + end} · {current} of{" "}
                     {data.length}
-                  </span>
+                  </button>
                 </div>
                 Same {mode} points · {linear ? "Hidden layer" : "Pass " + end}{" "}
                 {current === start
@@ -759,7 +774,7 @@ export function Teach({
           <small>
             {noisy
               ? "Your separate workspace opens with clean data. Return to Challenges to resume here."
-              : "Resume your separate workspace. To take this run with you, choose Copy to lab above."}
+              : "Resume your separate workspace. To take this run with you, choose Copy to Free lab above."}
           </small>
           <details>
             <summary>How this map works</summary>

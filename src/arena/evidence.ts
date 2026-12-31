@@ -25,7 +25,13 @@ export function credit(w: Walker) {
   if (!score(w)) return "After slip, the distance rounds to zero centimetres.";
   const penalty =
     w.slip < 0.005 ? "under 0.01 m" : "about " + metres(100 * w.slip);
-  return "Planted feet earned distance. Slip cost " + penalty + ".";
+  return (
+    "Supported travel was " +
+    metres(100 * w.progress) +
+    " including the feet. Slip cost " +
+    penalty +
+    "."
+  );
 }
 
 export function verdict(m: Match) {

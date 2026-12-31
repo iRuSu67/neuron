@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { BookOpen, LayoutGrid, Moon, Sun } from "lucide-react";
 import { examples, loadModel } from "./model";
 import { positionRoute } from "./discovery/shift";
+import { retrainRoute } from "./discovery/retrain/recipe";
+import { Retrain } from "./discovery/retrain/Retrain";
 import { PositionLab } from "./discovery/PositionLab";
 import { Digits } from "./discovery/Digits";
 import { Training } from "./Training";
@@ -40,6 +42,8 @@ function route() {
     return { id: "training", title: "Training lab" };
   if (location.hash === "#intro")
     return { id: "intro", title: "How AI reads handwriting" };
+  const retrain = retrainRoute(location.hash);
+  if (retrain) return { id: "retrain", title: "Train a copy", retrain };
   const start = positionRoute(location.hash);
   if (start)
     return {
@@ -163,7 +167,8 @@ function Lab() {
                   title={action}
                   href={"#" + id}
                   aria-current={
-                    view === id || (view === "position" && id === "digits")
+                    view === id ||
+                    ((view === "position" || view === "retrain") && id === "digits")
                       ? "page"
                       : undefined
                   }
@@ -213,6 +218,12 @@ function Lab() {
           model={model!}
           trial={trial}
           start={current.start}
+        />
+      )}
+      {visited.has("retrain") && (
+        <Retrain
+          model={model!}
+          entry={"retrain" in current ? current.retrain : null}
         />
       )}
       {visited.has("digits") && trial && (

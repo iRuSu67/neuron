@@ -121,6 +121,13 @@ function makeRoad(track: Track) {
   };
 }
 type Road = ReturnType<typeof makeRoad>;
+export type Command = {
+  scanX: number;
+  scanY: number;
+  scanAngle: number;
+  steer: number;
+  sensors: number[];
+};
 const car = (road: Road, genes: number[], id: number) => {
   const [x, y] = road.line[0],
     n = road.line[3];
@@ -141,6 +148,7 @@ const car = (road: Road, genes: number[], id: number) => {
     scanY: y,
     scanAngle: 0,
     trail: [[x, y]],
+    commands: [] as Command[],
     finished: 0,
     stuck: 0,
     parent: null as number | null,
@@ -222,7 +230,18 @@ function drive(c: Car, r: Race) {
   }
   c.progress += d;
   c.stuck = d > 0 ? 0 : c.stuck + 1;
-  if (r.tick % 3 === 0) c.trail.push([c.x, c.y]);
+  if (r.tick % 3 === 0) {
+    c.trail.push([c.x, c.y]);
+    // Record the scan that produced this move. The next tick overwrites
+    // the sensor array, so a reference to the live readings would drift.
+    c.commands.push({
+      scanX: c.scanX,
+      scanY: c.scanY,
+      scanAngle: c.scanAngle,
+      steer: c.steer,
+      sensors: c.sensors.slice(),
+    });
+  }
   if (c.progress >= road.length) {
     c.alive = false;
     c.finished = r.tick;

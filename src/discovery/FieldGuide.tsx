@@ -158,7 +158,7 @@ export function FieldGuide({
         {place.id === "training" && (
           <>
             <p>
-              Choose Copy to lab to keep this model and timeline, or Open Free
+              Choose Copy to Free lab to keep this model and timeline, or Open Free
               lab to visit your separate workspace. Select a point to inspect
               its prediction. In 3D, drag or use the orbit buttons to rotate.
               Select a hidden neuron to see where it responds.

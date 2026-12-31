@@ -166,7 +166,7 @@ export function Digits({
     [signal, active, small, flipped, model],
   );
   const custom = !blank && !small && (!named || sample !== 7);
-  const benchTop = useRef<HTMLDivElement>(null);
+  const scorePanel = useRef<HTMLElement>(null);
   const scene = useRef<HTMLElement>(null);
   function findUnit(id: number) {
     select(id);
@@ -176,8 +176,10 @@ export function Digits({
     target?.scrollIntoView({ block: "center" });
   }
   const compareScores = () => {
-    benchTop.current?.focus({ preventScroll: true });
-    benchTop.current?.scrollIntoView({ block: "start" });
+    scorePanel.current
+      ?.querySelector<HTMLButtonElement>(".dg-bars button[tabindex='0']")
+      ?.focus({ preventScroll: true });
+    scorePanel.current?.scrollIntoView({ block: "center" });
   };
   const changedIds = prior
     ? Array.from(new Set([...prior, ...muted])).filter(
@@ -213,7 +215,7 @@ export function Digits({
   return (
     <>
       <main className="wrap digitsLab dg">
-        <div className="dg-title" ref={benchTop} tabIndex={-1}>
+        <div className="dg-title">
           <div>
             <h1>Test an AI on handwriting</h1>
             <p>
@@ -489,7 +491,7 @@ export function Digits({
           </div>
         )}
         {!blank && (
-          <section className="dg-evidence">
+          <section className="dg-evidence" ref={scorePanel}>
             <div>
               <h2>Compare all ten scores</h2>
               <p>{verdict}</p>
@@ -695,7 +697,9 @@ export function Digits({
                   </select>
                 </div>
                 <div className="metric">
-                  <small>Layer strength</small>
+                  <small title="Compared with the strongest neuron in this layer">
+                    This neuron
+                  </small>
                   <strong>
                     {Math.round(
                       (layers[layer][index] * 100) /

@@ -3,6 +3,7 @@ import {
   newGeneration,
   stepRace,
   type Car,
+  type Command,
   type Track,
   type Race,
 } from "../driving.ts";
@@ -92,6 +93,13 @@ export function front(race: Race) {
 export function trailAt(c: Car, tick: number) {
   if (c.stopped && tick >= c.stopped) return [c.x, c.y];
   return c.trail[Math.min(Math.floor(tick / 3), c.trail.length - 1)];
+}
+
+// Trail zero predates the first command. The stopped car keeps the last
+// scan even when it went out between the regular three-tick samples.
+export function commandAt(car: Car, tick: number): Command | null {
+  if (car.stopped && tick >= car.stopped) return car;
+  return car.commands[Math.floor(tick / 3) - 1] ?? null;
 }
 
 export function gain(g: Garage) {

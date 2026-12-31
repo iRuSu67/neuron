@@ -1093,7 +1093,7 @@ export function Training({ active }: { active: boolean }) {
             <svg
               viewBox="0 0 1000 60"
               preserveAspectRatio="none"
-              aria-label="Training loss by epoch"
+              aria-label="Training loss by pass"
             >
               <defs>
                 <linearGradient id="loss" x2="0" y2="1">
@@ -1138,12 +1138,12 @@ export function Training({ active }: { active: boolean }) {
                     "%,100% - 91px)",
                 }}
               >
-                Epoch {rollover} · Loss {history[rollover].loss.toFixed(4)}
+                Pass {rollover} · Loss {history[rollover].loss.toFixed(4)}
               </output>
             )}
             <input
-              aria-valuetext={"Epoch " + cursor + ", loss " + f.loss.toFixed(4)}
-              aria-label="Training epoch"
+              aria-valuetext={"Pass " + cursor + ", loss " + f.loss.toFixed(4)}
+              aria-label="Training pass"
               type="range"
               min={0}
               max={last}
@@ -1158,14 +1158,14 @@ export function Training({ active }: { active: boolean }) {
               </button>
               <button
                 disabled={!cursor}
-                aria-label="Previous epoch"
+                aria-label="Previous pass"
                 onClick={() => jump(cursor - 1)}
               >
                 <ChevronLeft />
               </button>
               <button
                 disabled={cursor === last}
-                aria-label="Next epoch"
+                aria-label="Next pass"
                 onClick={() => jump(cursor + 1)}
               >
                 <ChevronRight />
@@ -1196,9 +1196,9 @@ export function Training({ active }: { active: boolean }) {
           </div>
           <small>
             {cursor < last
-              ? "Training here replaces later epochs. Save a checkpoint to keep a branch."
+              ? "Training here replaces later passes. Save a checkpoint to keep a branch."
               : cursor === maxEpoch
-                ? "Reached 600 epochs. Rewind or reset to train again."
+                ? "Reached 600 passes. Rewind or reset to train again."
                 : !last
                   ? "Start training to record the loss curve."
                   : "Drag the loss curve to rewind. A checkpoint saves a place to return to."}

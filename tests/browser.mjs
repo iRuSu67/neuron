@@ -32,7 +32,7 @@ try {
       page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       );
-    const epoch = page.getByLabel("Training epoch");
+    const epoch = page.getByLabel("Training pass");
     const snap = async (name) => {
       assert.ok(await fits(), name + " overflows");
       await page.screenshot({
@@ -67,7 +67,7 @@ try {
     await press("Spirals");
     await press("Start training");
     await page.getByText("Spirals separated", { exact: true }).waitFor();
-    await press("Copy to lab");
+    await press("Copy to Free lab");
     await epoch.waitFor();
     assert.equal(await epoch.inputValue(), "100");
     await snap("training");
@@ -100,12 +100,16 @@ try {
     await press("Compare");
     await snap("comparison");
     await page.getByLabel("Reveal left surface").press("End");
-    await page.getByLabel("Right epoch").press("Home");
+    await page.getByLabel("Right pass").press("Home");
     assert.equal(
       await page.locator(".sheet .derivatives b").last().innerText(),
       "0 / 256",
     );
-    await page.getByLabel("Left epoch").press("End");
+    assert.deepEqual(
+      (await page.locator(".sheet .derivatives b").allInnerTexts()).slice(0, 2),
+      ["0", "0"],
+    );
+    await page.getByLabel("Left pass").press("End");
     assert.notEqual(
       await page.locator(".sheet .derivatives b").last().innerText(),
       "0 / 256",
@@ -124,8 +128,8 @@ try {
     assert.equal(await epoch.inputValue(), "2");
     await press("Restore 1");
     assert.equal(await epoch.inputValue(), "1");
-    await press("Previous epoch");
-    await press("Next epoch");
+    await press("Previous pass");
+    await press("Next pass");
     await press("2D");
     await page.locator(".field canvas").click();
     await press("Layer 1 neuron 2");
@@ -151,7 +155,7 @@ try {
     await press("Train");
     await page.waitForFunction(
       () =>
-        Number(document.querySelector('[aria-label="Training epoch"]').value) >
+        Number(document.querySelector('[aria-label="Training pass"]').value) >
         3,
     );
     await press("Pause");

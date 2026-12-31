@@ -13,6 +13,7 @@ import { W, H, tracks, rays, type Track } from "./driving";
 import { trackArt, paint } from "./playground/asphalt";
 import {
   choices,
+  commandAt,
   front,
   gain,
   garage,
@@ -117,6 +118,9 @@ function Records({ g }: { g: Garage }) {
     Math.max(0, gen - 10),
   );
   const visible = results.slice(offset, offset + 18);
+  function inspectGeneration(position: number) {
+    select(position === results.length ? null : position);
+  }
   return (
     <section className="pgRecords">
       <div className="pgBetween">
@@ -127,13 +131,18 @@ function Records({ g }: { g: Garage }) {
         {visible.map((result, i) => {
           const position = offset + i + 1;
           return (
-            <div key={position} aria-current={position === gen}>
-              <div>
+            <button
+              key={position}
+              aria-label={"Inspect generation " + position}
+              aria-current={position === gen}
+              onClick={() => inspectGeneration(position)}
+            >
+              <span className="pgColumns">
                 <i style={{ height: pct(result.best) }} />
                 <i style={{ height: pct(result.average) }} />
-              </div>
+              </span>
               <span>{position}</span>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -146,12 +155,13 @@ function Records({ g }: { g: Garage }) {
           max={results.length}
           value={gen}
           disabled={results.length === 1}
-          onChange={(e) =>
-            select(+e.target.value === results.length ? null : +e.target.value)
-          }
+          onChange={(e) => inspectGeneration(+e.target.value)}
         />
       </label>
       <p>
+        {gen !== results.length && (
+          <>Chart only. The track and parents stay on the current heat. </>
+        )}
         Best on the left · {pct(entry.best)}
         {entry.finished ? " in " + seconds(entry.ranking[0].finished) : ""}.
         Average on the right · {pct(entry.average)} of a lap
@@ -236,12 +246,14 @@ function RoadTest({
         <p>
           {driver.finished
             ? "The same driver finished both tracks without more training."
-            : driver.reason +
-              ". Winning on " +
-              original.track.name +
-              " didn’t teach this driver every turn on " +
-              trial.track.name +
-              "."}
+            : driver.skipped
+              ? "Missed the bend. This simulation stops a car when its measured position jumps between sections of road, even if the car still looks on track."
+              : driver.reason +
+                ". Winning on " +
+                original.track.name +
+                " didn’t teach this driver every turn on " +
+                trial.track.name +
+                "."}
         </p>
         <button className="primary" onClick={train}>
           {resume ? "Resume training on " : "Train new drivers on "}
@@ -272,7 +284,12 @@ export function Circuit({ active }: { active: boolean }) {
   const slider = useRef<HTMLInputElement>(null);
   const reviewing = inspect !== null;
   useLayoutEffect(() => {
-    if (active && reviewing) slider.current?.focus({ preventScroll: true });
+    if (!active || !reviewing) return;
+    slider.current?.focus({ preventScroll: true });
+    // Scroll after the review controls take up space in the sticky column.
+    // Measuring on click leaves the top bend offscreen on short laptops.
+    const top = board.current?.getBoundingClientRect().top;
+    if (top !== undefined) window.scrollBy(0, top - 12);
   }, [active, reviewing]);
   function seeRoad() {
     board.current?.scrollIntoView({ block: "nearest" });
@@ -371,6 +388,7 @@ export function Circuit({ active }: { active: boolean }) {
     first && ghost ? Math.max(first.stopped, driver.stopped) : driver.stopped;
   const inspection =
     ready && inspect !== null ? Math.min(inspect, terminal) : null;
+  const command = inspection === null ? car : commandAt(car, inspection);
   function switchTrack(t: Track) {
     play(false);
     batch(false);
@@ -556,33 +574,49 @@ export function Circuit({ active }: { active: boolean }) {
             {!!r.tick && (
               <>
                 <div className="pgSensors">
-                  {car.sensors.map((s, i) => (
+                  {rays.map((ray, i) => (
                     <div key={i}>
                       <div>
-                        <i style={{ height: pct(s) }} />
+                        {command && (
+                          <i
+                            style={{ height: pct(command.sensors[i]) }}
+                            aria-label={pct(command.sensors[i]) + " clear"}
+                            role="img"
+                          />
+                        )}
                       </div>
-                      {rays[i] === 0
+                      {ray === 0
                         ? "Ahead"
-                        : Math.round((Math.abs(rays[i]) * 180) / Math.PI) +
+                        : Math.round((Math.abs(ray) * 180) / Math.PI) +
                           "° " +
-                          (rays[i] < 0 ? "L" : "R")}
+                          (ray < 0 ? "L" : "R")}
                     </div>
                   ))}
                 </div>
-                <p>
-                  Last steering command ·{" "}
-                  {Math.abs(car.steer) < 0.01
-                    ? "straight"
-                    : pct(Math.abs(car.steer)) +
-                      (car.steer < 0 ? " left" : " right")}
-                  .{" "}
-                  {car.parent === null
-                    ? "Random start."
-                    : "From " +
-                      number(car.parent) +
-                      " with " +
-                      car.changes +
-                      " of 42 settings changed."}
+                <p className="pgCommand">
+                  {!command ? (
+                    "At the start. Move forward to see the first recorded command."
+                  ) : (
+                    <>
+                      {inspection === null
+                        ? "Last steering command"
+                        : "Steering at " +
+                          seconds(Math.min(inspection, car.stopped))}{" "}
+                      ·{" "}
+                      {Math.abs(command.steer) < 0.01
+                        ? "straight"
+                        : pct(Math.abs(command.steer)) +
+                          (command.steer < 0 ? " left" : " right")}
+                      .{" "}
+                      {car.parent === null
+                        ? "Random start."
+                        : "From " +
+                          number(car.parent) +
+                          " with " +
+                          car.changes +
+                          " of 42 settings changed."}
+                    </>
+                  )}
                 </p>
               </>
             )}
@@ -592,18 +626,6 @@ export function Circuit({ active }: { active: boolean }) {
             </p>
           </details>
           <div className="pgTools">
-            <div className="pgSpeeds" role="group" aria-label="Heat speed">
-              {[0.5, 1, 4, 16].map((n) => (
-                <button
-                  key={n}
-                  aria-label={"Race speed " + n}
-                  aria-pressed={playbackRate === n}
-                  onClick={() => pace(n)}
-                >
-                  {n}×
-                </button>
-              ))}
-            </div>
             <button
               aria-label="Reset track"
               title={"Reset " + track.name + " only"}
@@ -629,7 +651,6 @@ export function Circuit({ active }: { active: boolean }) {
                 onClick={() => {
                   scrub(0);
                   show(true);
-                  board.current?.scrollIntoView({ block: "start" });
                 }}
               >
                 Review best path
@@ -663,7 +684,9 @@ export function Circuit({ active }: { active: boolean }) {
                           (tied > 1 ? " tied at " : " won in ") +
                           seconds(driver.finished) +
                           ". "
-                        : (driver.skipped ? "No shortcuts. " : "") +
+                        : (driver.skipped
+                            ? "Track position jumped at a bend. This can end a run even on asphalt. "
+                            : "") +
                           pct(1 - driver.fitness) +
                           " of the lap left. ") +
                       (delta ?? "The best four pass on their rules.")}
@@ -687,6 +710,19 @@ export function Circuit({ active }: { active: boolean }) {
                 <StepForward />
                 {r.done ? "Next result" : "Finish heat"}
               </button>
+            </div>
+            <div className="pgSpeeds" role="group" aria-label="Heat speed">
+              <span>Speed</span>
+              {[0.5, 1, 4, 16].map((n) => (
+                <button
+                  key={n}
+                  aria-label={"Race speed " + n}
+                  aria-pressed={playbackRate === n}
+                  onClick={() => pace(n)}
+                >
+                  {n}×
+                </button>
+              ))}
             </div>
             {ready && won && (
               <>

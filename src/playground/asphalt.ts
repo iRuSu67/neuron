@@ -1,5 +1,13 @@
-import { W, H, half, rays, type Race, type Car } from "../driving";
-import { front, trailAt } from "./grid";
+import {
+  W,
+  H,
+  half,
+  rays,
+  type Race,
+  type Car,
+  type Command,
+} from "../driving";
+import { front, trailAt, commandAt } from "./grid";
 import { random } from "../learning";
 type Pen = CanvasRenderingContext2D;
 const aqua = "#6ff9ea",
@@ -189,30 +197,34 @@ export function trackArt(r: Race, location: string) {
   ctx.fill();
   return image;
 }
+function drawScan(ctx: Pen, c: Command) {
+  ctx.save();
+  ctx.translate(c.scanX, c.scanY);
+  ctx.rotate(c.scanAngle);
+  for (let i = 0; i < rays.length; i++) {
+    const x = Math.cos(rays[i]) * c.sensors[i] * 150,
+      y = Math.sin(rays[i]) * c.sensors[i] * 150;
+    ctx.strokeStyle = "#6ff9eaa6";
+    ctx.lineWidth = 1.5;
+    path(ctx, [
+      [0, 0],
+      [x, y],
+    ]);
+    ctx.stroke();
+    ctx.fillStyle = aqua;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function vehicle(ctx: Pen, c: Car, leader: boolean) {
   ctx.save();
   const paint = leader ? aqua : c.alive ? gold : "#ba7180";
   ctx.globalAlpha = leader ? 1 : c.alive ? 0.86 : 0.32;
   if (leader && c.alive) {
-    ctx.save();
-    ctx.translate(c.scanX, c.scanY);
-    ctx.rotate(c.scanAngle);
-    for (let i = 0; i < rays.length; i++) {
-      const x = Math.cos(rays[i]) * c.sensors[i] * 150,
-        y = Math.sin(rays[i]) * c.sensors[i] * 150;
-      ctx.strokeStyle = "#6ff9eaa6";
-      ctx.lineWidth = 1.5;
-      path(ctx, [
-        [0, 0],
-        [x, y],
-      ]);
-      ctx.stroke();
-      ctx.fillStyle = aqua;
-      ctx.beginPath();
-      ctx.arc(x, y, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    drawScan(ctx, c);
   }
   ctx.translate(c.x, c.y);
   ctx.rotate(c.angle);
@@ -369,6 +381,8 @@ export function paint(
   }
   if (inspection === null) vehicle(ctx, leader, true);
   else {
+    const command = commandAt(leader, inspection);
+    if (command) drawScan(ctx, command);
     ctx.fillStyle = aqua;
     ctx.strokeStyle = "#09192c";
     ctx.lineWidth = 4;

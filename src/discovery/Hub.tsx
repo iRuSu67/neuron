@@ -289,7 +289,7 @@ export function Hub({
                 </g>
               ))}
             </svg>
-            Can two pixels fool the AI? <ArrowRight size={17} />
+            Can a 2-pixel shift fool the AI? <ArrowRight size={17} />
           </a>
         </div>
         <p>

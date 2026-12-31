@@ -40,8 +40,8 @@ function trainingNote(s: Session) {
     const gain = last ? best - last.best : 0;
     return (
       (walker.fallen
-        ? "You watched #01 fall. That cancels its distance, so it scores zero."
-        : "You watched #01. " + credit(walker)) +
+        ? "#01 fell and scored zero."
+        : "#01 scored " + metres(score(walker)) + ". " + credit(walker)) +
       " " +
       number(lab.rankedIds[0]) +
       " ranked first at " +

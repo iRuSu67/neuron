@@ -76,8 +76,8 @@ try {
     await hit("Back to result");
     await hit("Test on fresh points");
     await see(".pgField b", "254 / 256");
-    await hit("Copy to lab");
-    const epoch = page.getByLabel("Training epoch");
+    await hit("Copy to Free lab");
+    const epoch = page.getByLabel("Training pass");
     assert.equal(await epoch.inputValue(), "100");
     await hit("Step");
     assert.equal(await epoch.inputValue(), "101");
@@ -135,6 +135,7 @@ try {
     await hit("Train new drivers on Summit");
     await hit("Finish heat");
     await see(".pgRace .pgCoach", "Missed the bend");
+    await see(".pgRace .pgCoach", "Track position jumped");
     await click(page.getByLabel("Auto-evolve until a lap is complete"));
     await hit("Evolve generation 2");
     await see(".pgRace .pgCount", "2 / 3");
