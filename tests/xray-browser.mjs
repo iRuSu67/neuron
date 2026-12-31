@@ -394,18 +394,20 @@ async function mobile() {
 }
 
 async function fromInk(p, mask) {
+  // A touch can finish before hash navigation mounts the position map.
+  // evaluateAll takes an immediate snapshot, so wait for the second board.
+  const boards = p.locator(".pos-board");
+  await boards.nth(1).waitFor({ state: "visible" });
   // Read back the on-screen raster independently of the new input buttons.
-  const images = await p
-    .locator(".pos-board")
-    .evaluateAll((els) =>
-      els.map((el) =>
-        [...el.querySelectorAll("rect")].map((rect) =>
-          rect.getAttribute("fill") === "currentColor"
-            ? Math.fround((+rect.getAttribute("opacity") - 0.13) / 0.87)
-            : 0,
-        ),
+  const images = await boards.evaluateAll((els) =>
+    els.map((el) =>
+      [...el.querySelectorAll("rect")].map((rect) =>
+        rect.getAttribute("fill") === "currentColor"
+          ? Math.fround((+rect.getAttribute("opacity") - 0.13) / 0.87)
+          : 0,
       ),
-    );
+    ),
+  );
   assert.deepEqual(
     images.map((x) => x.length),
     [144, 144],
@@ -480,6 +482,7 @@ async function current() {
   await btn(p, "Try auto-centering").tap();
   await fromInk(p, [32, 47]);
   await p.goBack();
+  await p.locator(".dg:visible").waitFor();
   assert.equal(await pad.innerHTML(), stroke);
   await btn(p, "Clear").tap();
   await pad.tap({ position: { x: 7, y: 7 } });
