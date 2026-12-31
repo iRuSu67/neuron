@@ -224,7 +224,9 @@ export function Hub({
   model,
   theme,
   trial,
+  replay,
 }: {
+  replay: () => void;
   trial?: AtlasInput;
   model: Model;
   theme: React.ReactNode;
@@ -257,7 +259,7 @@ export function Hub({
           >
             GitHub <ArrowUpRight size={16} />
           </a>
-          <a href="#intro">
+          <a href="#story" onClick={replay}>
             <RotateCcw size={15} />
             Replay intro
           </a>
@@ -289,13 +291,13 @@ export function Hub({
                 </g>
               ))}
             </svg>
-            Can a 2-pixel shift fool the AI? <ArrowRight size={17} />
+            Try other digits on the grid <ArrowRight size={17} />
           </a>
         </div>
         <p>
           {resume
-            ? "Your ink and switches are still here. Open Digits or Atlas to pick up where you left off."
-            : "Start with your handwriting, or pick a question to test for yourself."}
+            ? "Digits and Atlas share the same drawing and switches. Pick either to keep going."
+            : "Start with Digits to test a guess, or train an AI in a race."}
         </p>
         <div className="ds-directory">
           {groups.map((group, gi) => (
@@ -349,6 +351,12 @@ export function Hub({
               })}
             </div>
           ))}
+        </div>
+        <div className="ds-quick">
+          <span>What happens if you switch off one neuron?</span>
+          <a href="#intro">
+            Quick demo <ArrowRight size={17} />
+          </a>
         </div>
       </div>
     </main>

@@ -2,7 +2,7 @@ import { FieldGuide } from "./discovery/FieldGuide";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BookOpen, LayoutGrid, Moon, Sun } from "lucide-react";
-import { examples, loadModel } from "./model";
+import { examples, loadModel, type Drawing } from "./model";
 import { positionRoute } from "./discovery/shift";
 import { retrainRoute } from "./discovery/retrain/recipe";
 import { Retrain } from "./discovery/retrain/Retrain";
@@ -19,13 +19,21 @@ import "./workbench.css";
 import { Arena } from "./arena/Arena";
 import { Brain, type AtlasInput } from "./brain/Brain";
 
+import { Essay } from "./discovery/essay/Essay";
 import { Opening, Wordmark } from "./discovery/Opening";
 import { Hub } from "./discovery/Hub";
-import { destinations as routes, hasVisited } from "./discovery/story";
+import {
+  destinations as routes,
+  hasVisited,
+  remember,
+} from "./discovery/story";
 import "./discovery/discovery.css";
 import "./discovery/digits.css";
 import "./discovery/academy.css";
 
+// Snapshot the landing route for this document. Back to a bare URL must
+// still return to the story after the reader has opened their first lab.
+const startWithStory = !hasVisited() || import.meta.env.MODE === "story";
 const root = createRoot(document.getElementById("root")!);
 
 const model = await loadModel().catch(() => null);
@@ -38,6 +46,8 @@ if (!model)
 else root.render(<Lab />);
 
 function route() {
+  if (location.hash === "#story" || (!location.hash && startWithStory))
+    return { id: "story", title: "How does AI actually work?" };
   if (location.hash.startsWith("#training/run/"))
     return { id: "training", title: "Training lab" };
   if (location.hash === "#intro")
@@ -56,9 +66,7 @@ function route() {
     return { id: "digits", title: "Digit lab", draw: true };
   const lab = routes.find((r) => location.hash === "#" + r.id);
   if (lab) return lab;
-  if (location.hash === "#explore" || hasVisited())
-    return { id: "explore", title: "Explore" };
-  return { id: "intro", title: "How AI reads handwriting" };
+  return { id: "explore", title: "Explore" };
 }
 function startDrawing(routeId: string): AtlasInput {
   return {
@@ -79,7 +87,7 @@ function Lab() {
     document.documentElement.dataset.theme = night ? "night" : "day";
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", night ? "#171819" : "#f6f6f3");
+      ?.setAttribute("content", night ? "#141618" : "#faf9f4");
     try {
       localStorage.setItem("neuron.theme", night ? "night" : "day");
     } catch {}
@@ -94,12 +102,24 @@ function Lab() {
     view === "digits" ? startDrawing(location.hash) : undefined,
   );
   const [intro, sendToAtlas] = useState<AtlasInput>();
+  const storyScroll = useRef(0);
+  const paper = useRef<Drawing>([]);
+  const [replay, restart] = useState(0);
   const focusStart = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const change = () => {
       guide.current?.close();
       const next = route();
+      if (current.id === "story" && next.id !== "story") {
+        storyScroll.current = window.scrollY;
+        remember();
+        // Seed a fresh Digits session with the original strokes only. An
+        // existing lab session is replaced only by the explicit Inspect link.
+        const ink = paper.current;
+        if (ink.length)
+          save((old) => old ?? { ink, disabled: [], origin: "digits" });
+      }
       if (next.id !== "brain") sendToAtlas(undefined);
       if (next.id === "digits") {
         const fromLesson = current.id === "academy";
@@ -142,11 +162,34 @@ function Lab() {
   return (
     <>
       <div className="ds-start" ref={focusStart} tabIndex={-1} />
+      {visited.has("story") && (
+        <div hidden={view !== "story"}>
+          <Essay
+            model={model!}
+            active={view === "story"}
+            resume={storyScroll}
+            replay={replay}
+            paper={paper}
+            save={save}
+            theme={theme}
+          />
+        </div>
+      )}
       {view === "intro" && (
         <Opening model={model!} sendToAtlas={sendToAtlas} theme={theme} />
       )}
-      {view === "explore" && <Hub model={model!} theme={theme} trial={trial} />}
-      {view !== "intro" && view !== "explore" && (
+      {view === "explore" && (
+        <Hub
+          model={model!}
+          theme={theme}
+          trial={trial}
+          replay={() => {
+            storyScroll.current = 0;
+            restart((n) => n + 1);
+          }}
+        />
+      )}
+      {view !== "story" && view !== "intro" && view !== "explore" && (
         <header className="lab-header">
           <div className="nav wrap">
             <div className="ds-home">
@@ -168,7 +211,8 @@ function Lab() {
                   href={"#" + id}
                   aria-current={
                     view === id ||
-                    ((view === "position" || view === "retrain") && id === "digits")
+                    ((view === "position" || view === "retrain") &&
+                      id === "digits")
                       ? "page"
                       : undefined
                   }

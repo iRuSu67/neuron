@@ -54,11 +54,11 @@ export const puzzles = [
   },
   {
     name: "New data",
-    goal: "Find the lowest test loss",
+    goal: "Find the lowest validation loss",
     intro:
-      "Some practice answers are wrong on purpose. Tap a point or slide to compare the same unseen test set. Lower is better.",
-    hint: "Look for the valley in the solid test line. Compare the checkpoints on either side.",
-    take: "After 200 passes, practice loss kept falling but test loss rose. Fitting practice mistakes can hurt performance on new data.",
+      "Some practice answers are wrong on purpose. Choose a stopping point using fresh examples. This is validation. Lower loss is better.",
+    hint: "Look for the valley in the solid validation line. Compare the checkpoints on either side.",
+    take: "After 200 passes, practice loss kept falling but validation loss rose. Fitting practice mistakes can hurt performance on new data.",
     link: "Try training a model yourself.",
   },
 ] as const;
@@ -126,11 +126,11 @@ export function assess(
       loss,
       pass,
       response: pass
-        ? `Loss fell by ${fmt(slope.before - loss)}. This step helped.`
+        ? `Loss fell by about ${fmt(slope.before - loss)}. This step helped.`
         : value === 0
           ? "You’re at the start. Try a small change."
-          : `Loss rose by ${fmt(loss - slope.before)}. Move left of zero.`,
-      detail: `This weight starts at ${fmt(slope.weight)} in the spiral network. The starting slope is ${fmt(slope.slope)}. A positive slope means a small decrease in weight should lower the loss.`,
+          : `Loss rose by about ${fmt(loss - slope.before)}. Move left of zero.`,
+      detail: `This weight starts at ${fmt(slope.weight)} in the spiral network. The starting slope is ${fmt(slope.slope)}. Changes use the full values before rounding. A positive slope means a small decrease in weight should lower the loss.`,
     } as const;
   }
   if (id === 3) {
@@ -178,10 +178,10 @@ export function assess(
     runs,
     pass,
     response: pass
-      ? "The test loss is at its lowest."
+      ? "The validation loss is at its lowest."
       : current.epoch < best.epoch
         ? "Still improving. Check a later point."
-        : "Practice improved but test loss rose. Try an earlier checkpoint.",
+        : "Practice improved but validation loss rose. Try an earlier checkpoint.",
     detail:
       "One epoch is a pass through the practice examples. We flip one in five labels. The held-out examples form a validation set. Each chart point is a checkpoint, with a different number of epochs between points.",
   } as const;

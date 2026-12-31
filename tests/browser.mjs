@@ -23,7 +23,7 @@ try {
       if (/^https?:/.test(r.url())) errors.push(r.url());
     });
     page.setDefaultTimeout(20000);
-    await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+    await page.goto(pathToFileURL(resolve("dist/index.html")).href + "#intro");
     const press = async (name) =>
       page.getByRole("button", { name, exact: true }).click();
     const go = async (name) =>

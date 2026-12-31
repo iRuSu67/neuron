@@ -381,6 +381,18 @@ async function academy() {
   await tap("Silence neuron 1");
   await tap("Silence neuron 16");
   await solve();
+  // The horizontal distance between dots measures elapsed passes, not index.
+  const ticks = await p
+    .locator(".ac-chart g[stroke] circle")
+    .evaluateAll((nodes) =>
+      nodes.slice(0, 7).map((n) => +n.getAttribute("cx")),
+    );
+  for (const [i, pass] of [0, 30, 70, 120, 200, 320, 600].entries())
+    assert.ok(
+      Math.abs((ticks[i] - ticks[0]) / (ticks[6] - ticks[0]) - pass / 600) <
+        1e-6,
+    );
+  assert.match(await p.locator(".ac-readout").innerText(), /Validation/);
   // The checkpoint dots are a second way to select a value.
   await p.locator(".ac-chart g[stroke] circle").nth(11).tap();
   assert.equal(await p.getByLabel("Evaluation checkpoint").inputValue(), "4");

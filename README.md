@@ -1,8 +1,14 @@
 # NEURON
 
-**[Open the lab](https://irusu67.github.io/neuron/#intro)** · [Move a 9](https://irusu67.github.io/neuron/#digits/shift/9/2/0) · [Train two copies](https://irusu67.github.io/neuron/#digits/retrain/9/2/0) · [Reproduce the results](docs/RETRAIN.md)
+**[Follow the 9](https://irusu67.github.io/neuron/#story)** · [Six experiments](https://irusu67.github.io/neuron/#explore) · [Move a 9](https://irusu67.github.io/neuron/#digits/shift/9/2/0) · [Train two copies](https://irusu67.github.io/neuron/#digits/retrain/9/2/0) · [Reproduce the results](docs/RETRAIN.md)
 
 NEURON is an interactive neural network lab that fits in one offline HTML file. Draw a digit, trace its signals in 3D, train a network or evolve a driver. Digit inference runs in Rust compiled to WebAssembly. Training and simulation run in TypeScript. No account, API key or inference server is required.
+
+## Can a 9 fool an AI?
+
+[Open the interactive story](https://irusu67.github.io/neuron/#story) and slide the divider across the 9. Pick a pixel and follow its contribution through two layers. Or choose **Move it now** to place your bet. One square right keeps the guess. Two change it. On the signal graph, try steps **22** and **23**. The scores cross while the ink stays still.
+
+Choose **Draw** to try your handwriting. For a repeatable example, use **Use sample 9 → Cover part of it → Find smallest cover**. A 5 × 5 cover can turn this 9 into a 2. Move the same cover and it can stay a 9. Open **How do we know?** to see which placements were checked. [The search](src/discovery/practice/cover.ts) tests square covers that hide some ink and leave at least ten inked cells. Other masks could change the answer with fewer cells.
 
 ## Why did a 9 become a 5?
 

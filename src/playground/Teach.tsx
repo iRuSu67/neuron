@@ -280,7 +280,7 @@ export function Teach({
       if (!choice)
         return "Which pass has the smallest fresh loss? Confident mistakes cost more.";
       return solved
-        ? "After this checkpoint, practice improves but fresh guesses get worse. The model starts fitting bad labels."
+        ? "You caught it fitting bad labels. More practice after this pass hurt its fresh guesses. Try a network of your own in Free lab."
         : "Compare the fresh losses. The smallest of the three is the best stopping point here.";
     }
     if (straight && complete)
@@ -351,8 +351,7 @@ export function Teach({
     }
     if (noisy) {
       if (solved) {
-        go(0);
-        window.scrollTo(0, 0);
+        open();
       } else {
         document
           .querySelector(".pgTeach .pgBar")
@@ -385,7 +384,7 @@ export function Teach({
           ? "Try a straight line"
           : "Start training";
     if (straight) return "Add hidden layer";
-    if (noisy) return solved ? "Back to rings" : "Choose a stopping point";
+    if (noisy) return solved ? "Try Free lab" : "Choose a stopping point";
     if (!fresh) return "Test on fresh points";
     return solved ? "Try " + tasks[index + 1] : "Try medium steps";
   }
@@ -443,7 +442,9 @@ export function Teach({
               ? "The dashed pairs cross. One line can’t separate them. Try combining four cuts."
               : fresh
                 ? "The AI never practiced on these shapes. The background shows its guesses."
-                : prompts[task]}
+                : linear
+                  ? "Four neurons can bend the boundary. Compare their guesses with the straight line."
+                  : prompts[task]}
         </p>
       </div>
       <div className="pgTasks" role="group" aria-label="Choose a challenge">
@@ -689,7 +690,15 @@ export function Teach({
                 )}
               </>
             ) : (
-              "Accuracy is the share of guesses that match their shapes."
+              <>
+                <div className="pgPair" aria-label="Starting score">
+                  <button disabled>
+                    {linear ? "One line" : "Start"} · {start} of {data.length}
+                  </button>
+                  <button disabled>After training</button>
+                </div>
+                Accuracy is the share of guesses that match their shapes.
+              </>
             )}
           </div>
           <p>

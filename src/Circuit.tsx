@@ -188,6 +188,30 @@ function RoadTest({
   const winner = original.race.leader,
     driver = trial.race.leader;
   const [time, seek] = useState(driver.stopped);
+  const [playing, play] = useState(false);
+  // Replay the recorded test at the simulation's 60 ticks per second.
+  // No training or car physics run while scrubbing or replaying.
+  const from = useRef(0);
+  useEffect(() => {
+    if (!playing) return;
+    const started = performance.now();
+    let frame = 0;
+    const advance = (now: number) => {
+      const tick = from.current + Math.floor(Math.max(0, now - started) * 0.06);
+      seek(Math.min(tick, driver.stopped));
+      if (tick >= driver.stopped) play(false);
+      else frame = requestAnimationFrame(advance);
+    };
+    const pause = () => {
+      if (document.hidden) play(false);
+    };
+    document.addEventListener("visibilitychange", pause);
+    frame = requestAnimationFrame(advance);
+    return () => {
+      document.removeEventListener("visibilitychange", pause);
+      cancelAnimationFrame(frame);
+    };
+  }, [driver.stopped, playing]);
   useLayoutEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -222,17 +246,37 @@ function RoadTest({
             inspection={time === driver.stopped ? null : time}
           />
         </div>
-        <label>
-          Replay · {seconds(time)}
-          <input
-            aria-label="Test drive time"
-            type="range"
-            min={0}
-            max={driver.stopped}
-            value={time}
-            onChange={(e) => seek(+e.target.value)}
-          />
-        </label>
+        <div className="pgReplay">
+          <button
+            onClick={() => {
+              from.current = time === driver.stopped ? 0 : time;
+              if (!playing) seek(from.current);
+              play(!playing);
+            }}
+          >
+            {playing ? <Pause size={15} /> : <Play size={15} />}
+            {playing
+              ? "Pause replay"
+              : time === driver.stopped
+                ? "Play replay"
+                : "Play"}
+          </button>
+          <label>
+            {seconds(time)}
+            <input
+              aria-label="Test drive time"
+              type="range"
+              min={0}
+              max={driver.stopped}
+              value={time}
+              aria-valuetext={seconds(time) + " of " + seconds(driver.stopped)}
+              onChange={(e) => {
+                play(false);
+                seek(+e.target.value);
+              }}
+            />
+          </label>
+        </div>
         <div className="pgTransferStats">
           <span>
             {original.track.name}
@@ -698,6 +742,32 @@ export function Circuit({ active }: { active: boolean }) {
                 </div>
               )}
             </div>
+            {r.done && (
+              <div className="pgPlan">
+                <h3>How much should the next drivers change?</h3>
+                <div
+                  className="pgSwitch"
+                  role="group"
+                  aria-label="Change inherited rules next heat"
+                >
+                  {choices.map(({ label }, i) => (
+                    <button
+                      key={label}
+                      disabled={!ready}
+                      aria-pressed={g.choice === i}
+                      onClick={() => {
+                        g.choice = i;
+                        if (!i) batch(false);
+                        refresh();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p role="status">{choices[g.choice].info}</p>
+              </div>
+            )}
             <div className="pgControls">
               <button className="primary" onClick={() => start(false)}>
                 {playing ? <Pause /> : <Play />}
@@ -745,33 +815,6 @@ export function Circuit({ active }: { active: boolean }) {
                   </button>
                 )}
               </>
-            )}
-            {r.done && (
-              <div className="pgPlan">
-                <h3>Next heat · {choices[g.choice].label}</h3>
-                <div
-                  className="pgSwitch"
-                  role="group"
-                  aria-label="Change inherited rules next heat"
-                >
-                  {choices.map(({ label }, i) => (
-                    <button
-                      key={label}
-                      disabled={!ready}
-                      aria-pressed={g.choice === i}
-                      onClick={() => {
-                        g.choice = i;
-                        seeRoad();
-                        if (!i) batch(false);
-                        refresh();
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <p role="status">{choices[g.choice].info}</p>
-              </div>
             )}
             {last && (
               <p className="pgInheritance">

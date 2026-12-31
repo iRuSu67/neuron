@@ -219,7 +219,14 @@ function Plot({
   const min = Math.floor(Math.min(...lines.flat()) * 20) / 20,
     max = Math.ceil(Math.max(...lines.flat()) * 20) / 20;
   const y = (v: number) => 133 - ((v - min) / (max - min)) * 106;
-  const x = (i: number) => 55 + (i / (lines[0].length - 1)) * 288;
+  // The saved passes are irregularly spaced. Keep the chart in units of
+  // training passes and the stepper in units of available checkpoints.
+  const x = (i: number) =>
+    55 +
+    288 *
+      (slope
+        ? i / (lines[0].length - 1)
+        : result.runs[i].epoch / result.runs[result.runs.length - 1].epoch);
   const drag = (e: React.PointerEvent<SVGSVGElement>) => {
     const m = e.currentTarget.getScreenCTM();
     if (!m) return;
@@ -235,10 +242,19 @@ function Plot({
         return;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    const i = Math.max(
-      0,
-      Math.min(lines[0].length - 1, Math.round((hit.x - x(0)) / (x(1) - x(0)))),
-    );
+    const i = slope
+      ? Math.max(
+          0,
+          Math.min(
+            lines[0].length - 1,
+            Math.round((hit.x - x(0)) / (x(1) - x(0))),
+          ),
+        )
+      : result.runs.reduce(
+          (best, _, j) =>
+            Math.abs(hit.x - x(j)) < Math.abs(hit.x - x(best)) ? j : best,
+          0,
+        );
     if (i !== index) set(slope ? (i - 40) / 20 : i);
   };
   return (
@@ -249,7 +265,7 @@ function Plot({
           <b>{fmt(slope ? result.slope.before : result.current.train)}</b>
         </span>
         <span>
-          {slope ? "Loss now" : "Test"}{" "}
+          {slope ? "Loss now" : "Validation"}{" "}
           <b>{fmt(slope ? result.loss : result.current.validation)}</b>
         </span>
       </div>
@@ -264,7 +280,7 @@ function Plot({
         aria-label={
           slope
             ? "Loss by change in one weight. Dotted line marks the starting loss."
-            : "Loss at each saved checkpoint. Dotted practice line and solid test line."
+            : "Loss at each saved checkpoint. Dotted practice line and solid validation line."
         }
       >
         <text x="4" y="15">
@@ -313,9 +329,17 @@ function Plot({
           </g>
         ))}
         <g textAnchor="middle">
-          {(slope ? [-2, -1, 0, 1, 2] : result.runs.map((r) => r.epoch)).map(
+          {(slope ? [-2, -1, 0, 1, 2] : [0, 100, 200, 300, 400, 500, 600]).map(
             (n, i) => (
-              <text x={x(slope ? i * 20 : i)} key={i} y="153">
+              <text
+                x={
+                  slope
+                    ? x(i * 20)
+                    : 55 + (288 * n) / result.runs[result.runs.length - 1].epoch
+                }
+                key={i}
+                y="153"
+              >
                 {n}
               </text>
             ),
@@ -480,7 +504,7 @@ function Activity({
             dial
               ? text + ", output " + result.y.toFixed(2)
               : epoch
-                ? text + ", test loss " + fmt(result.current.validation)
+                ? text + ", validation loss " + fmt(result.current.validation)
                 : text + ", loss " + fmt(result.loss)
           }
           value={value}
@@ -579,7 +603,7 @@ function Puzzle({
           ? "Drag the dot left or right. Can you get it below the dotted line?"
           : result.kind === "digits"
             ? "Try removing one strong signal. What changes?"
-            : "Follow the solid test line. Does it keep falling?";
+            : "Follow the solid validation line. Does it keep falling?";
   const [tried, tryIt] = useState(false);
   function observation() {
     switch (result.kind) {
@@ -598,7 +622,7 @@ function Puzzle({
       case "slope":
         return value === 0
           ? prompt
-          : `Your step ${result.loss < result.slope.before ? "lowered" : "raised"} the penalty by ${fmt(Math.abs(result.loss - result.slope.before))}.`;
+          : `Your step ${result.loss < result.slope.before ? "lowered" : "raised"} the penalty by about ${fmt(Math.abs(result.loss - result.slope.before))}.`;
       case "digits":
         return muted.length > 2
           ? "Leave only two signals off."
@@ -615,7 +639,7 @@ function Puzzle({
                 : prompt;
       case "checkpoints":
         return (
-          "Test loss is " +
+          "Validation loss is " +
           fmt(result.current.validation) +
           ". See whether a nearby checkpoint does better."
         );
@@ -765,7 +789,7 @@ export function Academy({ model }: { model: Model }) {
     <main className="wrap ac" ref={page}>
       <div className="ac-top">
         <h1>
-          Academy <span>· {puzzles[id].name}</span>
+          Puzzles <span>· {puzzles[id].name}</span>
         </h1>
         <div>
           {" "}
@@ -804,7 +828,7 @@ export function Academy({ model }: { model: Model }) {
       <div className="ac-bottom">
         <span>
           {!saved
-            ? "Storage unavailable. Progress lasts until you leave Academy."
+            ? "Storage unavailable. Progress lasts until you leave Puzzles."
             : done.length === puzzles.length
               ? "All five complete. Try your own drawing in Digit Lab."
               : "Progress is saved on this device. Choose any lesson."}

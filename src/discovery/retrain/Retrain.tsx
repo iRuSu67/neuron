@@ -358,7 +358,7 @@ function Experiment({
         {recipe.radius
           ? "Only one copy practices on shifted digits."
           : "Both copies practice in place this time."}{" "}
-        Neither practices on this {digit}.
+        Neither practices on this sample {digit}.
       </p>
       <section className="rt-stage" aria-label="Practice comparison">
         <div className="rt-bench">
@@ -454,7 +454,7 @@ function Experiment({
         <div>
           <h2>
             {cursor
-              ? "Your " + digit + " at pass " + cursor
+              ? "Sample " + digit + " at pass " + cursor
               : "Watch the guesses"}
           </h2>
           <p>
@@ -509,7 +509,7 @@ function Experiment({
           >
             <Raster pixels={demo.moved} label={"Map example " + digit} />
             <span>
-              Review your {digit} · demo only
+              Review sample {digit} · demo only
               <small>
                 Usual {usual.guess} · Shifted {shifted.guess}
               </small>

@@ -17,11 +17,23 @@ The inspector uses one-based unit numbers within each layer. The main strength r
 
 ## First visit and navigation
 
-The [opening](DISCOVERY.md) evaluates the same drawing and parameters with and without unit 08 in the second hidden layer. Its positive weight for 4 and negative weight for 8 explain the direction of the change. Restoring the signal shows the original result. The score comparison uses both predictions for the same two digits. The dot display renders the winning class.
+The [quick demo](DISCOVERY.md) at `#intro` evaluates the same drawing and parameters with and without unit 08 in the second hidden layer. Its positive weight for 4 and negative weight for 8 explain the direction of the change. Restoring the signal shows the original result. The score comparison uses both predictions for the same two digits. The dot display renders the winning class.
 
 The diagram groups input pixels by row and shows all 32 and 16 hidden units. The featured unit moves to the central switch. Filled areas represent activation divided by the maximum in that layer, with the denominator at least one. Curves sample connections for readability. Thickness, color, spacing and moving marks illustrate the path through the network. They do not measure weight, importance or inference time. **Inspect this drawing in 3D** sends the active drawing and switch state to Atlas using the same in-memory handoff as Digit lab.
 
-The bare URL opens the introduction unless it was completed or skipped on this device. The explicit routes `#intro` and `#explore` always work. An experiment initializes on first use. Changing routes pauses simulations and retains their state during the tab session. Drawings, muted neurons and training runs are separate from the introduction preference.
+## Follow the 9
+
+The bare URL starts with the story on the first visit. Leaving it for a lab or the directory records a local preference for Explore on later visits. Within the same document, Back returns to the original landing screen and scroll position. Explicit `#story`, `#intro` and `#explore` links always win. **Replay intro** resets the prediction and intervention without discarding practice ink. Storage errors leave the experiments usable. The optional story build mode always opens the story at the bare URL.
+
+The figure follows native scrolling. Keyboard controls advance between sections. Reduced motion switches the figure at chapter boundaries. **Move it now** and **Draw** jump to the question and the drawing pad. Horizontal gestures and completed taps operate the slider. A vertical swipe can scroll without committing an edit.
+
+The split view compares the strokes of sample 9 with the 144 intensities actually passed to inference. Moving the divider only changes the illustration. Selecting a square shows its intensity rounded to two decimals. The two hidden layers display all 48 activations. Pick a dot or use the previous and next controls to inspect its original value. Inspection leaves the prediction and later intervention unchanged. Fill area scales with activation relative to the strongest response in that layer, with a floor of one on the denominator. Line opacity and motion illustrate the route. The guess and displayed score come from the active prediction. A high score can still be wrong.
+
+The prediction test moves the raster zero, one or two columns right with all switches on. Advancing without a prediction still shows the two-column move. The slider uses the [signal comparison](XRAY.md) rule below to choose a single unit, then interpolates from its moved activation to its original activation. The other 15 final hidden values remain fixed. All ten scores are recomputed and two are shown for comparison. No update is applied to any learned weight.
+
+The [cover experiment](STORY-DISCOVERY.md) starts with separate unmuted ink. Each cover zeros a square of input pixels on a copy. Valid covers hide some ink and leave at least ten nonzero cells. The search tests side lengths 1 through 11 in order and finishes every position of the first successful size. The minimum refers to side length under these rules. It says nothing about irregular masks or other types of change.
+
+On leaving the story, a complete mark seeds an unopened Digits session. Existing lab work is preserved. **Inspect the original in Digits** explicitly replaces the strokes and preserves any switches in the lab. The cover never enters Digits or Atlas. Back restores the story without putting ink into a URL, local storage or any training run. The paired training link always starts from the built-in example.
 
 ## Training lab
 
@@ -93,9 +105,9 @@ A version 1 recipe carries the seed, dataset, hidden widths, activation, initial
 
 The device shelf holds at most 20 recipes in local storage. JSON file import accepts up to 16 KiB and validates each setting and the 600-step limit before reconstruction. A share link encodes the same recipe with a generic name in a URL fragment. The recipient reconstructs the timeline locally. Anyone with the link can read its settings. No drawing, other run or Academy result is included.
 
-## Academy
+## Puzzles
 
-Five independent challenges evaluate the numerical response of a ReLU, validation accuracy after 100 XOR updates, loss after a weight perturbation, a two-unit intervention on the bundled Wasm classifier, and validation loss across seven checkpoints. The last challenge flips every fifth training label starting at index 1 and keeps the validation data clean. The epochs plotted are individual candidates in order, spaced equally. The XOR task asks for the fewest extra neurons among 0, 1, 4 and 8 that sort at least 95% correctly. Smaller choices are evaluated with the same seed and update count. The map draws all 256 validation examples used for the score. The decision boundary samples an 80 × 80 grid. A solved signal puzzle measures the selected pair on the same sample 7 with neither off, each off alone, and both off. It reports each winner and its score for the target digit. Resetting a puzzle clears its current attempt. Resetting saved progress requires confirmation. Only the completed challenge indices are stored. Exercises do not mutate the open training run or digit drawing.
+Five independent challenges evaluate the numerical response of a ReLU, validation accuracy after 100 XOR updates, loss after a weight perturbation, a two-unit intervention on the bundled Wasm classifier, and validation loss across seven checkpoints. The last challenge flips every fifth training label starting at index 1 and keeps the validation data clean. The horizontal axis measures elapsed training passes. Picking the nearest dot or stepping between saved checkpoints selects the same run. The XOR task asks for the fewest extra neurons among 0, 1, 4 and 8 that sort at least 95% correctly. Smaller choices are evaluated with the same seed and update count. The map draws all 256 validation examples used for the score. The decision boundary samples an 80 × 80 grid. A solved signal puzzle measures the selected pair on the same sample 7 with neither off, each off alone, and both off. It reports each winner and its score for the target digit. Resetting a puzzle clears its current attempt. Resetting saved progress requires confirmation. Only the completed challenge indices are stored. Exercises do not mutate the open training run or digit drawing.
 
 ## Neural atlas
 

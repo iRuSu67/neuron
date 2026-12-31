@@ -48,7 +48,7 @@ async function open(extra = {}) {
 try {
   {
     const { p, button, link, score, fits, finish } = await open();
-    await p.goto(url);
+    await p.goto(url + "#intro");
     const guess = ".ds-evidence strong";
     await score(guess, "4");
     await button("Play signals").waitFor();
@@ -66,6 +66,9 @@ try {
     await p.goto(url);
     await p.reload();
     await link("Replay intro").press("Enter");
+    await p.locator(".es-lead").waitFor();
+    await link("6 experiments").press("Enter");
+    await link("Quick demo").press("Enter");
     await button("Switch off highlighted neuron").press("Enter");
     await score(guess, "8");
     await button("Replay").press("Enter");
@@ -184,7 +187,7 @@ try {
         },
       }),
     );
-    await p.goto(url);
+    await p.goto(url + "#intro");
     await button("Switch off highlighted neuron").tap();
     await score(".ds-evidence strong", "8");
     await button("Turn it back on").tap();
@@ -247,7 +250,7 @@ try {
     await button("4").tap();
     await fits();
     await link("Explore").tap();
-    await link("Replay intro").tap();
+    await link("Quick demo").tap();
     await p.locator(".ds-spot").waitFor();
     for (const [width, height] of [
       [320, 640],

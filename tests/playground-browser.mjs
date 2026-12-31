@@ -68,6 +68,7 @@ try {
     await button("Add hidden layer").waitFor();
     await see(".pgField b", "68 / 128");
     await hit("Add hidden layer");
+    await see(".pgTeach .intro", "Four neurons can bend");
     await hit("Start training");
     await see(".pgCoach h2", "XOR solved");
     await hit("Compare with one line");
@@ -101,6 +102,7 @@ try {
     );
     await see(".pgDelta", "252 of 256");
     await see(".pgCoach h2", "Overfitting spotted");
+    await button("Try Free lab").waitFor();
     await snap("overfit");
     await go("Cars");
     await snap("grid");
@@ -126,6 +128,18 @@ try {
     await snap("clear");
     await click(page.getByRole("button", { name: /Test #\d+ on Summit/ }));
     await see(".pgTransferStats", "11.22 s");
+    const time = page.getByLabel("Test drive time");
+    const max = +(await time.inputValue());
+    await hit("Play replay");
+    await page.waitForFunction(() => {
+      const t = document.querySelector(".pgReplay input");
+      return t.valueAsNumber > 0 && t.valueAsNumber < +t.max;
+    });
+    await hit("Pause replay");
+    const paused = +(await time.inputValue());
+    assert.ok(paused > 0 && paused < max);
+    await page.waitForTimeout(80);
+    assert.equal(+(await time.inputValue()), paused);
     await page.getByLabel("Test drive time").press("Home");
     await see(".pgTransfer label", "0.00 s");
     await click(

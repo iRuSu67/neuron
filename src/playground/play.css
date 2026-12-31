@@ -212,6 +212,9 @@
 .pgTeach .pgLink:hover {
   text-decoration: underline;
 }
+.pgTeach .pgDelta {
+  min-height: 95px;
+}
 .pgTeach .pgPair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -309,7 +312,7 @@
   margin-top: 9px;
 }
 .pgRace .pgPlan {
-  margin-top: 16px;
+  margin: 12px 0;
 }
 .pgRace .pgPlan h3 {
   margin: 0;
@@ -374,11 +377,15 @@
   margin-top: 8px;
   color: var(--secondary);
 }
-.pgRace .pgSpeeds span { margin-right: 6px; }
+.pgRace .pgSpeeds span {
+  margin-right: 6px;
+}
 .pgRace .pgSpeeds button {
   min-width: 44px;
   padding: 5px 7px;
-  font: 650 13px Manrope, sans-serif;
+  font:
+    650 13px Manrope,
+    sans-serif;
 }
 .pgRace .pgTools svg {
   width: 16px;
@@ -791,8 +798,29 @@
     12px Mono,
     monospace;
 }
+.pgTransfer .pgReplay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block: 6px;
+}
+.pgReplay button {
+  min-width: 119px;
+  padding-inline: 7px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.pgReplay label {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  gap: 8px;
+}
 .pgTransfer input {
-  min-width: 50px;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+  min-width: 40px;
+  width: 100%;
   flex: 1;
   height: 44px;
 }

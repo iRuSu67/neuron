@@ -1,7 +1,7 @@
 import type { Drawing, loadModel } from "../model";
 export type Model = Awaited<ReturnType<typeof loadModel>>;
 export const featured = { layer: 2, index: 7 };
-const key = "neuron.discovery.1";
+const key = "neuron.discovery.2";
 export function hasVisited() {
   try {
     return localStorage.getItem(key) === "seen";
@@ -27,7 +27,7 @@ export const destinations = [
     title: "Digit lab",
     short: "Digits",
     action: "Test your handwriting",
-    line: "Draw a digit. Can you make the AI change its guess?",
+    line: "Make the AI change its guess by switching off two neurons.",
     next: "Try the sample 7. Switch off two neurons, then test the same switch on your handwriting.",
   },
   {
@@ -40,10 +40,10 @@ export const destinations = [
   },
   {
     id: "academy",
-    title: "Academy",
+    title: "Puzzles",
     short: "Puzzles",
     action: "Solve five puzzles",
-    line: "Turn a dial to discover how a neuron works.",
+    line: "Start with one dial. Can you get the signal to 0.70?",
     next: "The dotted line marks the goal.",
   },
   {
@@ -51,7 +51,7 @@ export const destinations = [
     title: "Training lab",
     short: "Train",
     action: "Teach AI to sort shapes",
-    line: "Show the AI circles and squares, then test it on new ones.",
+    line: "Watch a boundary take shape as the AI learns from wrong guesses.",
     next: "On the first map the AI mistakes the numbered circle for an orange square.",
   },
   {
@@ -59,7 +59,7 @@ export const destinations = [
     title: "Evolution",
     short: "Cars",
     action: "Train a driver",
-    line: "The cars steer themselves. You decide how the next drivers learn.",
+    line: "Race 24 cars. Choose how much the next drivers change.",
     next: "A heat is one race. All 24 cars start in the same spot and steer themselves.",
   },
   {
@@ -67,7 +67,7 @@ export const destinations = [
     title: "Arena",
     short: "Walkers",
     action: "Teach a robot to walk",
-    line: "Train two teams, then race their best walkers.",
+    line: "Race two teams on unfamiliar ground. Will either stay upright?",
     next: "You’ll see one walker while both teams try 24 sets of controls each.",
   },
 ] as const;

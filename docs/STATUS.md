@@ -1,10 +1,12 @@
 # NEURON · Release progress
 
-Version 3.0 connects the [position map](POSITION.md), [signal comparison](XRAY.md) and [training experiment](RETRAIN.md). Move a 9 two pixels right, restore one hidden signal, then train two copies on the same 1,000 shapes. Test the copies on a separate 400 shapes and inspect fixes and regressions. Run `npm run evaluate` for the original 810 placements and `npm run retrain` for the paired training experiment. The intro, bundled weights and simulation rules are unchanged.
+Version 3.1 opens with [Follow the 9](https://irusu67.github.io/neuron/#story). Slide between handwriting and pixels, follow a pixel through the network, or jump to the prediction. Changing one signal can reverse the guess. **Draw** opens the [cover experiment](STORY-DISCOVERY.md) with original handwriting or a built-in sample. It compares two positions for the same size cover when both outcomes exist. The [short switch demo](https://irusu67.github.io/neuron/#intro) remains available from Explore.
+
+The [position map](POSITION.md), [signal comparison](XRAY.md) and [training experiment](RETRAIN.md) extend the story. Test two copies on the same 400 held-out shapes and inspect both improvements and regressions.
 
 **Digits** tests individual switches against the ink on screen. **Why** links straight to the neuron it names. The trained **Atlas** shares the drawing and switches with Digits, and distinguishes an active route from a previous intervention. **Explore** resumes the current experiment in the same tab.
 
-**Puzzles** measures each switch alone and together after a successful pair. In **Train**, choose either score to compare maps, or inspect a recorded pass on the loss curve. **Cars** replays the sensor rays, bars and steering command at the selected position. It keeps the chosen speed across generations. **Walkers** marks the cause and time of each fall, including in tournaments. Its history graph compares both teams at the selected generation. Each tournament course has its own skyline.
+**Puzzles** compares individual switches with pairs and plots validation loss against elapsed passes. In **Train**, choose either score to compare maps, or inspect a recorded pass on the loss curve. **Cars** replays the sensor rays, bars and steering command at the selected position. Its separate road test can replay the same driver on an unfamiliar track without training. **Walkers** marks the cause and time of each fall, including in tournaments. Its history graph compares both teams at the selected generation. Each tournament course has its own skyline.
 
 The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal journey. The [playground notes](PLAYGROUND.md) explain the challenges, comparisons and scoring. These experiences cover the 14 original goals.
 
@@ -20,7 +22,7 @@ The [discovery notes](DISCOVERY.md) cover first visits, drawing and the signal j
 
 ## Next check
 
-Watch a first-time human visitor on a physical phone. Check whether they find the signal view from Explore, distinguish changing one answer from changing the weights, and can identify an example that training made worse. Check the dense signal diagram and pass controls on a small screen.
+Watch a first-time human visitor on a physical phone. Check whether they find the shortcuts, distinguish changing one answer from changing the weights, and can identify an example that training made worse. Check the dense signal diagram and pass controls on a small screen.
 
 ## Known limits
 

@@ -727,6 +727,29 @@
   margin: auto;
   padding-bottom: 38px;
 }
+.ds-quick {
+  display: flex;
+  order: 4;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 26px;
+  font:
+    550 16px/1.45 Space,
+    sans-serif;
+  color: var(--secondary);
+}
+.ds-quick a {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 8px;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 700;
+}
+.ds-quick a:hover {
+  text-decoration: underline;
+}
 .ds-index {
   padding-top: clamp(30px, 5.4svh, 76px);
 }
